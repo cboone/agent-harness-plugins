@@ -2,6 +2,8 @@
 
 Write a numbered, resumable checklist for checks run by hand, where every step says what to do, what you should see, and how to tell nothing from broken.
 
+**Requires:** an authenticated [`gh`](https://cli.github.com/) session only for checklists kept on issues
+
 **Type:** Skill
 **Trigger:** `/write-manual-verification-plan` (also activates automatically)
 

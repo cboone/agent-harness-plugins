@@ -2,6 +2,8 @@
 
 Scaffold a Lean 4 library project with Mathlib or PFR dependencies, Lake test/lint wiring, GitHub Actions CI, text linting, and agent instructions.
 
+**Requires:** optional [`gh`](https://cli.github.com/) for GitHub identity discovery, with manual entry available. Also requires [`elan`](https://github.com/leanprover/elan)/`lake`.
+
 **Type:** Skill
 **Trigger:** `/scaffold-lean-library`
 

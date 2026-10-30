@@ -2,6 +2,8 @@
 
 Review and evaluate all work done on the current branch: summarize changes, assess plan compliance, and evaluate code quality.
 
+**Requires:** [`gh`](https://cli.github.com/) for default-branch detection, with a local git query fallback
+
 **Type:** Skill
 **Trigger:** `/review-branch`
 

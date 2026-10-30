@@ -2,6 +2,8 @@
 
 Scaffold a complete Go CLI project with Cobra, GoReleaser, GitHub Actions and Homebrew tap support, or add version metadata to an existing Cobra CLI.
 
+**Requires:** Go and [`gh`](https://cli.github.com/) for refreshing pinned GitHub Actions commit SHAs. Identity discovery also uses `gh`, with manual entry available.
+
 **Type:** Skill
 **Trigger:** `/scaffold-go-cli`
 

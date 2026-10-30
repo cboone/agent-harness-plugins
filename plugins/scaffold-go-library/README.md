@@ -2,6 +2,8 @@
 
 Scaffold a Go library project with GoReleaser changelog-only releases, golangci-lint, GitHub Actions CI/CD, and Makefile.
 
+**Requires:** Go and [`gh`](https://cli.github.com/) for refreshing pinned GitHub Actions commit SHAs. Identity discovery also uses `gh`, with manual entry available.
+
 **Type:** Skill
 **Trigger:** `/scaffold-go-library`
 

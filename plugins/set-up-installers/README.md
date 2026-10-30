@@ -2,6 +2,8 @@
 
 Set up installer and distribution methods for Go, Swift, Rust and Zig projects, configure GoReleaser publishing, and write or update Homebrew formulae.
 
+**Requires:** [`gh`](https://cli.github.com/) for repository and tap discovery or publishing; optional [`goreleaser`](https://goreleaser.com/) for configuration checks; [Homebrew](https://brew.sh/) for formula validation
+
 **Type:** Skill
 **Trigger:** `/set-up-installers`
 

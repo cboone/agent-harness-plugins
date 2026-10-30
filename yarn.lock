@@ -865,6 +865,7 @@ __metadata:
   resolution: "root-workspace-0b6124@workspace:."
   dependencies:
     "@github/markdownlint-github": "npm:0.8.4"
+    markdown-it: "npm:15.0.3"
     markdownlint-cli2: "npm:0.23.3"
     markdownlint-rule-relative-links: "npm:5.1.4"
     prettier: "npm:3.9.10"

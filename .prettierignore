@@ -15,4 +15,5 @@ dist/
 
 # Shell scripts (formatted by shfmt, not prettier)
 bin/*
+!bin/check-catalog-docs.mjs
 plugins/*/scripts/*

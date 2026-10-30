@@ -2,6 +2,8 @@
 
 Zsh scripting conventions for syntax, types, expansion, scope and completions, with a workflow for syntax checks, compilation, linting and formatting.
 
+**Requires:** zsh. Additional checks use available [`shellcheck`](https://www.shellcheck.net/), [`shfmt`](https://github.com/mvdan/sh), [`shellharden`](https://github.com/anordal/shellharden), and [`checkbashisms`](https://packages.debian.org/devscripts).
+
 **Type:** Skill
 **Trigger:** `/write-zsh-scripts` (also activates automatically)
 

@@ -2,6 +2,8 @@
 
 Apply git and GitHub CLI conventions for tmpfile bodies, signed commits and safe pushes, and create GitHub issues.
 
+**Requires:** [`gh`](https://cli.github.com/) for GitHub operations.
+
 **Type:** Skill
 **Trigger:** `/use-git` (also activates automatically)
 

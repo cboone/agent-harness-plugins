@@ -2,6 +2,8 @@
 
 Scaffold a complete Rust CLI project with Cargo, cargo-deny, cargo-nextest, git-cliff, GitHub Actions CI/CD, and Makefile.
 
+**Requires:** Cargo and [`gh`](https://cli.github.com/) for refreshing pinned GitHub Actions commit SHAs. Identity discovery also uses `gh`, with manual entry available.
+
 **Type:** Command
 **Trigger:** `/scaffold-rust-cli`
 

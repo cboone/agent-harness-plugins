@@ -127,7 +127,7 @@ Each skill links to its own README. The `Trigger` column shows the slash command
 - _Review Plan:_ [`gh`](https://cli.github.com/) (optional; only for explicitly linked GitHub context)
 - _Review PR with Codex:_ [`codex`](https://github.com/openai/codex) (required; every aspect runs through Codex, read-only except `simplify`); `jq` (required; the bundled helpers emit and validate JSON)
 - _Review Until Clean:_ a reviewer of your choice (required; any skill, slash command or CLI, installed and authenticated; edits it makes are recorded and, when the round budget allows, reviewed again); `jq` (required; the bundled scope helper emits JSON)
-- _Resolve Copilot PR Feedback:_ [`gh`](https://cli.github.com/) (required; the skill reads review threads over the GitHub API and posts its summary comment)
+- _Monitor Pr:_ [`gh`](https://cli.github.com/) and [`jq`](https://jqlang.org/) (required; the skill reads review threads over the GitHub API and posts its summary comment)
 - _Set-Up Review Config:_ `git` (required; the skill detects file types with `git ls-files` and pins links with `git ls-remote`); `curl` (optional; checks that the bundled checklists match the marketplace)
 
 ### Code Quality
@@ -151,7 +151,7 @@ Each skill links to its own README. The `Trigger` column shows the slash command
 **External tools:**
 
 - _Add Scrut CLI Tests, Write Scrut Tests:_ [`scrut`](https://github.com/facebookincubator/scrut) (Makefile checks for availability and provides install instructions)
-- _Check Zsh Scripts:_ [`shellcheck`](https://www.shellcheck.net/), [`shfmt`](https://github.com/mvdan/sh), [`shellharden`](https://github.com/anordal/shellharden), [`checkbashisms`](https://packages.debian.org/devscripts)
+- _Write Zsh Scripts:_ [`shellcheck`](https://www.shellcheck.net/), [`shfmt`](https://github.com/mvdan/sh), [`shellharden`](https://github.com/anordal/shellharden), [`checkbashisms`](https://packages.debian.org/devscripts)
 - _Trim Comments:_ `realpath` (GNU coreutils, or macOS 13 and later)
 
 ### Writing
@@ -188,7 +188,8 @@ Each skill links to its own README. The `Trigger` column shows the slash command
 **External tools:**
 
 - _Manage Repo Licensing:_ [`reuse`](https://reuse.software/). Install via [Homebrew](https://brew.sh): `brew install reuse`
-- _Scaffold Go CLI, Scaffold Go Library, Scaffold Lean Library, Scaffold New Repo, Scaffold Rust CLI:_ [`gh`](https://cli.github.com/) to resolve the GitHub owner and create the repository. Each also needs its own toolchain: Go, [`elan`](https://github.com/leanprover/elan)/`lake` for Lean, and Cargo for Rust
+- _Scaffold Go Library, Scaffold Rust CLI:_ [`gh`](https://cli.github.com/) for identity discovery and refreshing pinned GitHub Actions commit SHAs; Go or Cargo for the respective toolchain
+- _Scaffold Lean Library, Scaffold New Repo:_ optional [`gh`](https://cli.github.com/) for GitHub identity discovery, with manual entry available; Lean also uses [`elan`](https://github.com/leanprover/elan)/`lake`
 - _Scaffold Zig CLI:_ [`gh`](https://cli.github.com/) to resolve the GitHub owner, and [Zig](https://ziglang.org/download/) 0.16 or later. It runs `git init` locally but does not create a repository on GitHub
 
 ### CI and Release
@@ -205,11 +206,11 @@ Each skill links to its own README. The `Trigger` column shows the slash command
 
 **External tools:**
 
-- _Monitor PR:_ [`gh`](https://cli.github.com/) and [`jq`](https://jqlang.org/) (both required; the skill reads check, review, and merge state over the GitHub API and pipes paginated review JSON through `jq`)
+- _Scaffold Go CLI:_ [`gh`](https://cli.github.com/) for identity discovery and refreshing pinned GitHub Actions commit SHAs; Go for build and validation
 - _Pin Everything:_ [`gh`](https://cli.github.com/), [`jq`](https://jqlang.org/); optional [`corepack`](https://github.com/nodejs/corepack) (only when pinning Yarn or pnpm) and [`reuse`](https://reuse.software/) (only in REUSE-licensed repos)
-- _Dependabot configuration:_ [`gh`](https://cli.github.com/) and [`jq`](https://jqlang.org/) (reads repository settings, labels, alerts, and Dependabot secrets); optional [`uv`](https://docs.astral.sh/uv/) for schema validation with `check-jsonschema`
+- _Dependabot:_ [`gh`](https://cli.github.com/) and [`jq`](https://jqlang.org/) (reads repository settings, labels, alerts, and Dependabot secrets); optional [`uv`](https://docs.astral.sh/uv/) for schema validation with `check-jsonschema`
 - _Set-Up Installers:_ [`gh`](https://cli.github.com/) to detect the repository owner and probe for a `homebrew-tap` repo
-- _Dependabot PR triage:_ [`gh`](https://cli.github.com/) and [`jq`](https://jqlang.org/) (both required; the bundled script reads PRs, comparisons, and alerts over the GitHub API and summarizes them with `jq`)
+- _Dependabot:_ [`gh`](https://cli.github.com/) and [`jq`](https://jqlang.org/) (both required; the bundled script reads PRs, comparisons, and alerts over the GitHub API and summarizes them with `jq`)
 - _Set-Up Installers:_ authenticated [`gh`](https://cli.github.com/) for GoReleaser publishing; optional [`goreleaser`](https://goreleaser.com/) for configuration checks; [Homebrew](https://brew.sh/) for formula validation
 
 ### Agents
@@ -238,7 +239,7 @@ Hooks are event-driven; they have no slash-command trigger.
 **External tools:**
 
 - _Attention Log:_ [`jq`](https://jqlang.github.io/jq/) (required); `tmux` (only inside a tmux session)
-- _Notify:_ [`alerter`](https://github.com/vjeantet/alerter). Install via [Homebrew](https://brew.sh): `brew install vjeantet/tap/alerter`
+- _Notify (macOS):_ [`alerter`](https://github.com/vjeantet/alerter). Install via [Homebrew](https://brew.sh): `brew install vjeantet/tap/alerter`
 
 ## Using with Codex CLI
 

@@ -2,6 +2,8 @@
 
 Review an implementation plan against the current repository and its explicit dependencies, reporting evidence-backed blockers, required revisions, and optional improvements before work begins. Use when asked to review a plan or assess implementation readiness.
 
+**Requires:** [`gh`](https://cli.github.com/) (optional; only for explicitly linked GitHub context)
+
 **Type:** Skills plugin
 **Trigger:** `/review-plan [path]`
 

@@ -190,8 +190,14 @@ function main() {
   local scenario="${1}"
   unset CLAUDE_MARKETPLACE CODEX_MARKETPLACE CODEX_DIST_DIR CODEX_DIST_LABEL REVIEW_CHECKLISTS_DIR
   shift
+  local docs_only=false
   while [[ $# -gt 0 ]]; do
     case "${1}" in
+      --docs-only)
+        docs_only=true
+        shift
+        continue
+        ;;
       --context-window) export CODEX_REFERENCE_CONTEXT_WINDOW="${2?Missing context window}" ;;
       --enabled-percent) export CODEX_ENABLED_SKILL_PERCENT="${2?Missing enabled percentage}" ;;
       --reserve-tokens) export CODEX_OTHER_SKILL_RESERVE_TOKENS="${2?Missing reserve tokens}" ;;
@@ -205,15 +211,122 @@ function main() {
   FIXTURE_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/fixture.XXXXXX")"
   trap cleanup EXIT
 
-  mkdir -p "${FIXTURE_ROOT}/.agents/plugins" "${FIXTURE_ROOT}/dist"
+  mkdir -p "${FIXTURE_ROOT}/.agents/plugins" "${FIXTURE_ROOT}/dist" "${FIXTURE_ROOT}/.github"
+  cp "${REPO_ROOT}/.github/copilot-instructions.md" "${FIXTURE_ROOT}/.github/copilot-instructions.md"
   cp -R "${REPO_ROOT:?REPO_ROOT is required}/plugins" "${FIXTURE_ROOT}/plugins"
   cp -R "${REPO_ROOT}/.claude-plugin" "${FIXTURE_ROOT}/.claude-plugin"
   cp -R "${REPO_ROOT}/bin" "${FIXTURE_ROOT}/bin"
+  ln -s "${REPO_ROOT}/node_modules" "${FIXTURE_ROOT}/node_modules"
   cp -R "${REPO_ROOT}/docs" "${FIXTURE_ROOT}/docs"
   cp "${REPO_ROOT}/README.md" "${FIXTURE_ROOT}/README.md"
 
   case "${scenario}" in
     valid) ;;
+    wrapped-readme)
+      perl -pi -e 's/^Prepare a versioned release: /Prepare a versioned release:\n/' "${FIXTURE_ROOT}/plugins/release/README.md"
+      ;;
+    fenced-requirements)
+      printf '%s\n' '' '```markdown' '**Requires:** sample-tool' '## Requirements' '```' >> "${FIXTURE_ROOT}/plugins/commit/README.md"
+      ;;
+    nested-fenced-requirements)
+      printf '%s\n' '' '````markdown' '```markdown' '**Requires:** sample-tool' '```' '**Requires:** another-tool' '~~~' '## Requirements' '```' '````' >> "${FIXTURE_ROOT}/plugins/commit/README.md"
+      ;;
+    comment-fence-real-requirement)
+      printf '%s\n' '' '<!--' '```markdown' '-->' '' '**Requires:** sample-tool' >> "${FIXTURE_ROOT}/plugins/commit/README.md"
+      ;;
+    html-fence-real-requirement)
+      printf '%s\n' '' '<div>' '```markdown' '</div>' '' '**Requires:** sample-tool' >> "${FIXTURE_ROOT}/plugins/commit/README.md"
+      ;;
+    comment-only-requirement)
+      printf '%s\n' '' '<!--' '**Requires:** sample-tool' '## Requirements' '-->' >> "${FIXTURE_ROOT}/plugins/commit/README.md"
+      ;;
+    html-only-requirement)
+      printf '%s\n' '' '<div>' '**Requires:** sample-tool' '## Requirements' '</div>' >> "${FIXTURE_ROOT}/plugins/commit/README.md"
+      ;;
+    indented-fenced-requirements)
+      printf '%s\n' '' '   ```markdown' '   **Requires:** sample-tool' '   ```' >> "${FIXTURE_ROOT}/plugins/commit/README.md"
+      ;;
+    indented-code-requirements)
+      printf '%s\n' '' '    **Requires:** sample-tool' >> "${FIXTURE_ROOT}/plugins/commit/README.md"
+      ;;
+    tilde-fenced-requirements)
+      printf '%s\n' '' '~~~markdown' '**Requires:** sample-tool' '~~~' >> "${FIXTURE_ROOT}/plugins/commit/README.md"
+      ;;
+    unclosed-fenced-requirements)
+      printf '%s\n' '' '```markdown' '**Requires:** sample-tool' >> "${FIXTURE_ROOT}/plugins/commit/README.md"
+      ;;
+    real-before-unclosed-fence)
+      printf '%s\n' '' '**Requires:** sample-tool' '' '```markdown' >> "${FIXTURE_ROOT}/plugins/commit/README.md"
+      ;;
+    comment-tools-bullet | html-tools-bullet)
+      if [[ "${scenario}" == comment-tools-bullet ]]; then
+        perl -pi -e '$_ = "<!--\n$_-->\n\n" if /^- _Release:_/' "${FIXTURE_ROOT}/README.md"
+      else
+        perl -pi -e '$_ = "<div>\n$_</div>\n\n" if /^- _Release:_/' "${FIXTURE_ROOT}/README.md"
+      fi
+      ;;
+    paragraph-tools-entry)
+      perl -pi -e 's/^- (_Release:_)/\n$1/' "${FIXTURE_ROOT}/README.md"
+      ;;
+    comment-root-row)
+      perl -0pi -e 'if (s/^(\| \[Release\]\([^\n]+\n)//m) { $row = $1; s/\n(\*\*External tools:\*\*)/\n<!--\n$row-->\n\n$1/; }' "${FIXTURE_ROOT}/README.md"
+      ;;
+    comment-opening)
+      perl -0pi -e 's/^(# Commit\n)/$1\n<!-- hidden opening -->\n/' "${FIXTURE_ROOT}/plugins/commit/README.md"
+      ;;
+    invalid-opening-fence)
+      # The backticks are literal Markdown.
+      # shellcheck disable=SC2016
+      printf '%s\n' '' '```example`text' '**Requires:** sample-tool' >> "${FIXTURE_ROOT}/plugins/commit/README.md"
+      ;;
+    escaped-description)
+      mutate_catalog '(.plugins[] | select(.name == "release")).description = "Choose release | tag."'
+      jq '.description = "Choose release | tag."' "${FIXTURE_ROOT}/plugins/release/.claude-plugin/plugin.json" > "${FIXTURE_ROOT}/manifest.json"
+      mv "${FIXTURE_ROOT}/manifest.json" "${FIXTURE_ROOT}/plugins/release/.claude-plugin/plugin.json"
+      perl -pi -e 's/^Prepare a versioned release:.*/Choose release | tag./' "${FIXTURE_ROOT}/plugins/release/README.md"
+      perl -pi -e 's/Prepare a versioned release:.*(?=\|)/Choose release \\| tag. /' "${FIXTURE_ROOT}/README.md"
+      ;;
+    manifest-description)
+      jq '.description = "Unrelated catalog summary."' "${FIXTURE_ROOT}/plugins/release/.claude-plugin/plugin.json" > "${FIXTURE_ROOT}/manifest.json"
+      mv "${FIXTURE_ROOT}/manifest.json" "${FIXTURE_ROOT}/plugins/release/.claude-plugin/plugin.json"
+      ;;
+    marketplace-description)
+      mutate_catalog '(.plugins[] | select(.name == "release")).description = "Unrelated catalog summary."'
+      ;;
+    readme-description)
+      perl -pi -e 's/^Prepare a versioned release:.*/Unrelated catalog summary./' "${FIXTURE_ROOT}/plugins/release/README.md"
+      ;;
+    root-description)
+      perl -pi -e 's/Prepare a versioned release:.*(?=\|)/Unrelated catalog summary. /' "${FIXTURE_ROOT}/README.md"
+      ;;
+    missing-root-row)
+      perl -ni -e 'print unless m{^\| \[Release\]\(}' "${FIXTURE_ROOT}/README.md"
+      ;;
+    duplicate-root-row)
+      perl -pi -e 'print if m{^\| \[Release\]\(}' "${FIXTURE_ROOT}/README.md"
+      ;;
+    heading-requirement-tools)
+      perl -ni -e 'print unless /^- _Review Anti-Patterns:_/' "${FIXTURE_ROOT}/README.md"
+      ;;
+    prerequisite-tools)
+      printf '%s\n' '' '## Prerequisites' '' 'sample-tool' >> "${FIXTURE_ROOT}/plugins/commit/README.md"
+      ;;
+    missing-external-tools)
+      perl -ni -e 'print unless /^- _Release:_/' "${FIXTURE_ROOT}/README.md"
+      ;;
+    missing-grouped-tools)
+      perl -pi -e 's/PR, Use Git/PR/' "${FIXTURE_ROOT}/README.md"
+      ;;
+    misplaced-external-tools)
+      perl -ni -e 'print unless /^- _Release:_/' "${FIXTURE_ROOT}/README.md"
+      printf '%s\n' '' '**External tools:**' '- _Release:_ jq' >> "${FIXTURE_ROOT}/README.md"
+      ;;
+    stale-reviewer-count)
+      perl -pi -e 's/for `SKILL.md` files that reference no script/for the 47 of 50 `SKILL.md` files that reference no script/' "${FIXTURE_ROOT}/.github/copilot-instructions.md"
+      ;;
+    stale-generator-count)
+      printf '%s\n' '' '# All 51 entries are strings today.' >> "${FIXTURE_ROOT}/bin/build-codex-marketplace"
+      ;;
     leading-zero)
       jq '.version = "01.2.3"' "${FIXTURE_ROOT}/plugins/release/.claude-plugin/plugin.json" > "${FIXTURE_ROOT}/manifest.json"
       mv "${FIXTURE_ROOT}/manifest.json" "${FIXTURE_ROOT}/plugins/release/.claude-plugin/plugin.json"
@@ -359,8 +472,12 @@ function main() {
 
   (
     cd "${FIXTURE_ROOT}"
-    bin/build-codex-marketplace > /dev/null
-    bin/validate-plugins
+    if [[ "${docs_only}" == true ]]; then
+      node bin/check-catalog-docs.mjs
+    else
+      bin/build-codex-marketplace > /dev/null
+      bin/validate-plugins
+    fi
   )
 }
 

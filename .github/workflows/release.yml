@@ -30,6 +30,13 @@ jobs:
           # with the latest catalog release and generate release notes.
           fetch-depth: 0
 
+      - run: corepack enable
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ".tool-versions"
+          cache: "yarn"
+      - run: yarn install --immutable
+
       - name: Validate plugins and generated mirrors
         run: |
           bin/validate-json

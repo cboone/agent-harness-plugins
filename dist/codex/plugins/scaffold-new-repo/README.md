@@ -2,6 +2,8 @@
 
 Scaffold language-agnostic repository files: LICENSE, README, CHANGELOG, .gitignore, agent config and plans, with optional community files.
 
+**Requires:** optional [`gh`](https://cli.github.com/) for GitHub identity discovery, with manual entry available.
+
 **Type:** Skill
 **Trigger:** `/scaffold-new-repo`
 

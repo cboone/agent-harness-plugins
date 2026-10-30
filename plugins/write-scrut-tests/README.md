@@ -2,6 +2,8 @@
 
 Applies scrut test style conventions when creating or editing scrut test files for CLI binaries and zsh plugins.
 
+**Requires:** [`scrut`](https://github.com/facebookincubator/scrut) to run CLI integration tests
+
 **Type:** Skill
 **Trigger:** `/write-scrut-tests` (also activates automatically)
 

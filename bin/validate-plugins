@@ -1122,6 +1122,31 @@ if [[ ${#codex_exec_files[@]} -gt 0 ]]; then
   done < <(printf '%s\n' "${codex_exec_unpinned}")
 fi
 
+# ─── 24. Catalog descriptions and README coverage agree ─────────────────────
+# Parse Markdown blocks so examples and HTML cannot hide real declarations.
+
+catalog_output=''
+if ! capture_child catalog_output --error-stdout -- node bin/check-catalog-docs.mjs; then
+  catalog_errors="$(grep -c '^::error::' <<< "${catalog_output}" || true)"
+  if [[ "${catalog_errors}" -gt 0 ]]; then
+    errors=$((errors + catalog_errors))
+  else
+    error "Catalog documentation check failed without reporting a finding"
+  fi
+fi
+
+# ─── 25. Reviewer instructions and generator prose carry no skill-set counts ─
+# Keep these prose surfaces count-free; the validator reports the live inventory.
+
+skill_count_pattern='[0-9]+ of [0-9]+.*SKILL\.md|[Aa]ll [0-9]+ entries are strings'
+count_search_status=0
+skill_count_findings="$(grep -nE "${skill_count_pattern}" .github/copilot-instructions.md bin/build-codex-marketplace)" || count_search_status=$?
+if [[ "${count_search_status}" -gt 1 ]]; then
+  error "Rule 25 could not read the count-free prose surfaces"
+elif [[ -n "${skill_count_findings}" ]]; then
+  error "Hand-maintained skill-set counts must be removed from .github/copilot-instructions.md and bin/build-codex-marketplace"
+fi
+
 # ─── Summary ────────────────────────────────────────────────────────────────
 
 if [[ ${errors} -gt 0 ]]; then

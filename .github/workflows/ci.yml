@@ -101,6 +101,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - run: corepack enable
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ".tool-versions"
+          cache: "yarn"
+      - run: yarn install --immutable
       - name: Set up Scrut
         uses: cboone/gh-actions/actions/set-up-scrut@3c9adb5a8b166444d3c0e3fe606d55f0dc7ac726 # v5.0.0
         with:
