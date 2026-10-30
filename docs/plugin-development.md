@@ -127,6 +127,8 @@ A plugin carries two kinds of description, written for different readers, and ea
 
 Every harness routes on the same description. Claude Code loads the canonical `SKILL.md`, and `bin/build-codex-marketplace` copies it into `dist/codex/` unchanged. Rule 16b of `bin/validate-plugins` permits one difference between a generated `SKILL.md` and its source, the [invocation policy translation](#invocation-policy), and the description is never it, so change a routing description in the canonical file, never through the generator.
 
+Rule 24 of `bin/validate-plugins` delegates to `bin/check-catalog-docs.mjs`, which uses the directly pinned `markdown-it` parser. Install pinned dependencies with `corepack yarn install --immutable` before validation. Parsed Markdown blocks distinguish declarations from fences, indented code, HTML comments and HTML blocks. The rule compares the marketplace summary with the canonical Claude manifest, plugin README opening paragraph (joining wrapped lines), and root README summary cell. The root catalog must contain exactly one row per registered plugin. Rule 13 still allows a separate Codex manifest to describe harness-specific behavior.
+
 A routing description:
 
 1. Opens with the primary action, so a description shortened from the end still routes.
@@ -358,6 +360,10 @@ A skill or helper that runs `codex exec` passes `--config 'approval_policy="neve
 ## README catalog format
 
 The root `README.md` lists plugins in a compact 3-column table (Plugin, Trigger, What it does) per category, plus a 2-column table for hooks (Plugin, What it does). External-tool requirements appear below each table as a `**External tools:**` bullet list, one bullet per plugin (or per group of plugins sharing the same requirement).
+
+Rule 24 requires an external-tools bullet in the same category as the plugin row whenever the plugin README declares `**Requires:**`, `## Requirements` or `## Prerequisites` outside a code fence. Declare external tools this way, including optional tools. Bullet labels use the root row's display name, ignoring case, in the form `- _Plugin:_ tools` or `- _Plugin, Other Plugin:_ tools`. A plugin without external tools needs no marker or bullet. Requirement text can describe individual skills in a multi-skill plugin.
+
+Rule 25 keeps the formerly numeric skill-set claims in `.github/copilot-instructions.md` and `bin/build-codex-marketplace` count-free. It rejects the hand-maintained `N of M ... SKILL.md` and `All N entries are strings` forms; rule 17 already reports the measured skill inventory.
 
 A `## Contents` section sits between the intro paragraph and `## Install`. It is section-level navigation over the file's H2s: the `Install` and `Skills` bullets name their H3s inline, and the `Using with Codex CLI` guide has a bullet of its own. It never lists individual plugins, so adding a plugin does not touch it. Update it only when an H2 or a skills category is added, renamed, or removed, and keep every anchor resolvable, because markdownlint's MD051 checks them.
 

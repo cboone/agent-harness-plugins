@@ -1,0 +1,47 @@
+{
+  "head": "8b95e47146e4d5bdf0b719f1a6e29b7a5f448b6d",
+  "baseline": "5205fada80635f7d9dd4a1967c94a256e60a99cb",
+  "exit_code": 0,
+  "rules": 409,
+  "scanned": 36,
+  "findings": 0,
+  "errors": [
+    {
+      "type": "Internal matching error",
+      "path": "bin/check-catalog-docs.mjs",
+      "rule": "javascript.crypto-js.cryptojs-weak-algorithm.cryptojs-weak-algorithm",
+      "message": "Internal matching error when running javascript.crypto-js.cryptojs-weak-algorithm.cryptojs-weak-algorithm on bin/check-catalog-docs.mjs:"
+    },
+    {
+      "type": "Internal matching error",
+      "path": "bin/check-catalog-docs.mjs",
+      "rule": "javascript.express.web.cors-default-config-express.cors-default-config-express",
+      "message": "Internal matching error when running javascript.express.web.cors-default-config-express.cors-default-config-express on bin/check-catalog-docs.mjs:"
+    },
+    {
+      "type": "Internal matching error",
+      "path": "bin/check-catalog-docs.mjs",
+      "rule": "javascript.koa.web.cors-default-config-koa.cors-default-config-koa",
+      "message": "Internal matching error when running javascript.koa.web.cors-default-config-koa.cors-default-config-koa on bin/check-catalog-docs.mjs:"
+    },
+    {
+      "type": "PartialParsing",
+      "path": "bin/validate-plugins",
+      "rule": null,
+      "message": "Syntax error at line bin/validate-plugins:749:"
+    }
+  ],
+  "bash_reported_lines_unchanged": [749, 762, 763, 782],
+  "semgrep_version": "1.180.0",
+  "coverage_status": "incomplete pending Pro-rule decision",
+  "coverage_decisions": {
+    "bash_partial_parse": {
+      "status": "standing exception relayed by TOOLING",
+      "checks": ["unchanged reported spans", "current /bin/bash -n passed", "current ShellCheck passed"]
+    },
+    "three_pro_engine_rules": {
+      "status": "pending TOOLING Inbox decision",
+      "waiting_code": "tl5"
+    }
+  }
+}
