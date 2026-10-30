@@ -191,3 +191,14 @@ The check extracts the path from the read and requires a preceding guard naming 
 $ cd "${REPO_ROOT}" && for f in plugins/workmux/scripts/manage-resource-claims; do awk '/^[[:space:]]*#/ { next } { line[NR] = $0 } /\$\([[:space:]]*<[[:space:]]*"/ { read_line = $0; sub(/.*\$\([[:space:]]*<[[:space:]]*"/, "", read_line); sub(/".*/, "", read_line); ok = 0; for (i = NR - 12; i < NR; i++) { if (index(line[i], "-f \"" read_line "\"") && index(line[i], "-r \"" read_line "\"")) ok = 1; if (index(line[i], "-f \"" read_line "\"")) f_seen = i; if (index(line[i], "-r \"" read_line "\"")) r_seen = i } if (!ok && f_seen && r_seen) ok = 1; if (ok) guarded++; else { print FILENAME ": unguarded read at line " NR; bad++ } f_seen = 0; r_seen = 0 } END { printf "%s: guarded=%d unguarded=%d\n", FILENAME, guarded+0, bad+0 }' "$f"; done
 plugins/workmux/scripts/manage-resource-claims: guarded=1 unguarded=0
 ```
+
+## Validator consumers provision their Markdown parser
+
+Every job that runs validation or Scrut needs the pinned Node runtime and
+immutable workspace dependencies. The guard checks all three consuming jobs,
+including the lint job, and the order of their setup and validation steps.
+
+```scrut
+$ yq -o=json '.jobs[].steps // []' "${REPO_ROOT}/.github/workflows/ci.yml" "${REPO_ROOT}/.github/workflows/release.yml" | jq -se 'def consumes: (.run // "") | test("make (validate|test-scrut|test-all)|bin/validate-plugins"); def step_index(condition): [to_entries[] | select(.value | condition) | .key] | if length == 1 then .[0] else error("missing or repeated runtime step") end; map(select(any(.[]; consumes))) | length == 3 and all(.[]; step_index(.run == "corepack enable") as $enable | step_index((.uses // "" | test("^actions/setup-node@[0-9a-f]{40}$")) and .with["node-version-file"] == ".tool-versions" and .with.cache == "yarn") as $node | step_index(.run == "yarn install --immutable") as $install | step_index(consumes) as $consume | $enable < $node and $node < $install and $install < $consume)' > /dev/null && echo 'Validator jobs install pinned parser dependencies before use.'
+Validator jobs install pinned parser dependencies before use.
+```
