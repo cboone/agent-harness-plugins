@@ -673,14 +673,14 @@ class EnvironmentTests(unittest.TestCase):
             for node in ast.walk(tree):
                 if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute) or node.func.attr != 'append':
                     continue
-                if ast.unparse(node.func.value) not in ('journal', 'self.journal'):
-                    continue
                 kind = node.args[0] if node.args else next((item.value for item in node.keywords if item.arg == 'kind'), None)
                 parent = parents.get(node)
                 while parent is not None and not isinstance(parent, ast.FunctionDef):
                     parent = parents.get(parent)
                 shared = parent is not None and parent.name == 'observe'
-                if not shared and (not isinstance(kind, ast.Constant) or kind.value == 'capture-error'):
+                literal_capture = isinstance(kind, ast.Constant) and kind.value == 'capture-error'
+                dynamic_journal = ast.unparse(node.func.value) in ('journal', 'self.journal') and not isinstance(kind, ast.Constant)
+                if not shared and (literal_capture or dynamic_journal):
                     violations.append((path.name, node.lineno))
         self.assertEqual(violations, [], 'capture failures bypass the shared observer')
 

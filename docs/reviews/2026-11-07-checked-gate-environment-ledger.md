@@ -260,3 +260,5 @@ unknown keys. Secret-reference discovery masks invalid-spec refusals, but only
 opt-in specs activate secret handling during execution. Legacy receipt CLI
 verification/rendering keep their inert metadata interpretation. The legacy
 controls exercise both opaque metadata and env-like old receipt extensions.
+
+The observer guard retains literal capture-error detection for every receiver, including aliases, while also checking keyword and dynamic kinds on known journals. Its unused-emitter mutant uses an alias and a keyword kind, so broader coverage does not replace the original positional/literal protection. This is a test-only audit refinement; the producing candidate-11 plugin bytes are unchanged. The copied input must be refreshed before formal plants.
