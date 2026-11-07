@@ -70,6 +70,27 @@ def main():
                     and qualified(call.args[2].func) == 'unittest.mock.create_autospec'
                 if not autospecced:
                     raise ValueError('test double needs a contract: ' + name)
+            if spelling == 'unittest.mock.create_autospec':
+                effects = [item.value for item in call.keywords if item.arg == 'side_effect']
+                valid = len(call.args) == 1 and isinstance(call.args[0], (ast.Name, ast.Attribute)) \
+                    and len(call.keywords) == 1 and len(effects) == 1
+                effect = effects[0] if effects else None
+                if valid and ast.dump(effect) == ast.dump(call.args[0]):
+                    pass
+                elif valid and isinstance(effect, ast.Name):
+                    scope = parents.get(call)
+                    while scope is not None and not isinstance(scope, ast.FunctionDef):
+                        scope = parents.get(scope)
+                    wrappers = [part for part in ast.walk(scope or tree)
+                                if isinstance(part, ast.FunctionDef) and part.name == effect.id]
+                    returns = [part.value for wrapper in wrappers for part in ast.walk(wrapper) if isinstance(part, ast.Return)]
+                    valid = len(wrappers) == 1 and bool(returns) and all(
+                        isinstance(value, ast.Call) and ast.dump(value.func) == ast.dump(call.args[0]) for value in returns)
+                else:
+                    valid = valid and isinstance(effect, ast.Call) and qualified(call.args[0]) == 'gate.verify' \
+                        and qualified(effect.func) == 'ValueError'
+                if not valid:
+                    raise ValueError('test double can return outside its real contract: ' + name)
             if spelling in ('json.loads', 'json.load', 'checked_gate.load', 'gate.load'):
                 parent = parents.get(call)
                 while parent is not None and not isinstance(parent, ast.FunctionDef):
