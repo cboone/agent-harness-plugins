@@ -8,9 +8,8 @@ from shell; all newly written shell entry points are launched by checked_core.
 
 import argparse
 import ast
-from datetime import datetime, timedelta
+from datetime import datetime
 import hashlib
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -194,15 +193,16 @@ def count_events(events, bundle):
                        launch_or_load_events_of_new_code=launches[name]) for name in CATEGORIES}
 
 
-def sampler_window(path, start, end):
+def sampler_window(path, start, end, offset):
     # Wait for one completed sampler interval that reaches the end of this run.
     # Preserve raw overlapping records; no per-process CPU is inferred from a group.
-    while True:
-        samples = []
-        with path.open() as stream:
-            for line in stream:
-                if not line.endswith("\n"):
-                    continue
+    samples = []
+    with path.open() as stream:
+        stream.seek(offset)
+        while True:
+            position = stream.tell()
+            line = stream.readline()
+            if line and line.endswith("\n"):
                 row = json.loads(line)
                 require(isinstance(row, dict) and all(key in row for key in ("time", "interval_seconds", "groups")),
                         "sampler row shape unavailable")
@@ -212,7 +212,9 @@ def sampler_window(path, start, end):
                     samples.append(row)
                 if finish >= end:
                     return samples
-        time.sleep(1)
+            else:
+                stream.seek(position)
+                time.sleep(1)
 
 
 def measure(out, bundle, preflight_path, sampler, repeat):
@@ -227,6 +229,20 @@ def measure(out, bundle, preflight_path, sampler, repeat):
         work.mkdir()
         events = work / "events"
         events.mkdir()
+        # Only consume newly appended samples; the historical log can be large.
+        # If a write is incomplete, retain that row's start as the read cursor.
+        with sampler.open("rb") as stream:
+            stream.seek(0, os.SEEK_END)
+            sampler_offset = stream.tell()
+            if sampler_offset:
+                stream.seek(sampler_offset - 1)
+                if stream.read(1) != b"\n":
+                    while sampler_offset > 0:
+                        sampler_offset -= 1
+                        stream.seek(sampler_offset)
+                        if stream.read(1) == b"\n":
+                            sampler_offset += 1
+                            break
         start_ns = time.time_ns()
         start_wall = time.monotonic()
         env = environment()
@@ -245,7 +261,7 @@ def measure(out, bundle, preflight_path, sampler, repeat):
         row = dict(repeat=number, start_ns=start_ns, end_ns=end_ns, wall_seconds=elapsed, counts=counts, commands=exits)
         save(work / "counts.json", row)
         print(json.dumps(row), flush=True)
-        raw = sampler_window(sampler, start_ns / 1e9, end_ns / 1e9)
+        raw = sampler_window(sampler, start_ns / 1e9, end_ns / 1e9, sampler_offset)
         save(work / "sampler-window.json", dict(source=str(sampler), samples=raw))
         row["security_cpu"] = dict(
             scope="whole-host overlapping sampler intervals, includes activity outside the workload",

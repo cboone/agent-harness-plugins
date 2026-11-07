@@ -1,6 +1,7 @@
 """Check file-role classification, observation and owned measurement snapshots."""
 
 import copy
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -79,6 +80,16 @@ class MeasurementTests(unittest.TestCase):
             (root / "1.jsonl").write_text('{"kind":"observer-start","pid":1}\n{"kind":"error","pid":1}\n')
             with self.assertRaisesRegex(ValueError, "incomplete"):
                 measure.read_events(root)
+
+    def test_sampler_reads_only_appended_records(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "samples.jsonl"
+            historical = b"historical rows are outside the read cursor\n"
+            row = dict(time="2026-11-07T00:00:30-05:00", interval_seconds=30, groups={})
+            path.write_bytes(historical + json.dumps(row).encode() + b"\n")
+            end = measure.datetime.fromisoformat(row["time"]).timestamp()
+            observed = measure.sampler_window(path, end - 10, end, len(historical))
+            self.assertEqual(observed, [row])
 
 
 if __name__ == "__main__":

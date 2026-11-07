@@ -5,7 +5,7 @@
 ```scrut {output_stream: stderr}
 $ uv run --no-project "${PLANT_TOOL_MEASURE_TEST_BIN}" -q
 ----------------------------------------------------------------------
-Ran 4 tests in *s (glob)
+Ran 5 tests in *s (glob)
 
-OK
+OK* (glob)
 ```
