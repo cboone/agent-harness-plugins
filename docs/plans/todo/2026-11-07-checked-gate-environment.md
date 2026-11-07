@@ -21,3 +21,7 @@ The first issue acceptance case is narrowed: a declared caller-variable referenc
 Extend the existing environment override and streaming capture paths; add no runner or external dependency. Bump plant-defects to `1.4.0` and regenerate mirrors. Add tests and named plants for missing references, missing paths, inheritance exclusion, environment fingerprint changes and secret leakage, plus a released-receipt legacy control. Run copied-load and unchanged-baseline preflight before gated plants.
 
 Run the full local review order on committed frozen SHAs, with the review-input interim preflight. Retain counts and four finding decisions in the ledger. Finish with baseline Semgrep, lint, exact-tree tidy, repository version checks and `make test-all` under the heavy suite lock on a head containing current `origin/main`. Keep specs, their environment records, helper hashes/modes and receipts in the workstream evidence directory. Report through checked mailbox posts, open the ready PR and hand off to TOOLING; do not merge.
+
+## Current gate
+
+Implementation is committed. Structural review is incomplete and capture fixes need TOOLING’s design call; see the [workstream ledger](../../reviews/2026-11-07-checked-gate-environment-ledger.md). No PR has been opened.
