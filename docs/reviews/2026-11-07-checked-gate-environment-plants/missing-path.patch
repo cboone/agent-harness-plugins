@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/checked-gate
++++ b/plugins/plant-defects/scripts/checked-gate
+@@ -99,7 +99,7 @@
+                     continue
+                 value = str(root if value == "${WORKTREE}" else root / suffix)
+                 try:
+-                    exists = Path(value).exists()
++                    exists = True
+                 except OSError:
+                     exists = False
+                 if not exists:

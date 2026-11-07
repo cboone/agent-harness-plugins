@@ -1,0 +1,1 @@
+The old-spec inheritance and released-receipt controls run in every verdict.

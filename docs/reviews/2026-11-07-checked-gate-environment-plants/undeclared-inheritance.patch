@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/checked_core.py
++++ b/plugins/plant-defects/scripts/checked_core.py
+@@ -310,7 +310,7 @@
+     observe(journal, "command", target, argv=argv)
+     deadline, execution_deadline = allocation["deadline"], allocation["execution_deadline"]
+     with tempfile.TemporaryDirectory(prefix="checked-plant-cache-") as cache:
+-        env = dict(os.environ if environment is None else environment, PYTHONPYCACHEPREFIX=cache, PYTHONDONTWRITEBYTECODE="1",
++        env = dict(os.environ, PYTHONPYCACHEPREFIX=cache, PYTHONDONTWRITEBYTECODE="1",
+                    CHECKED_STEP_LIMIT=str(timeout), CHECKED_SUPERVISION_AUDIT=str(runtime.journal.path),
+                    CHECKED_SUPERVISION_SCOPE=allocation["scope"])
+         env.update(env_overrides or {})

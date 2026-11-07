@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/checked-gate
++++ b/plugins/plant-defects/scripts/checked-gate
+@@ -113,7 +113,7 @@
+         return dict(environment=values, secret_names=secrets), proof
+     checks = [resolve(check.get("env", {})) for check in manifest["checks"]]
+     action, action_proof = resolve({})
+-    require(not unavailable, "EnvironmentUnavailable: " + "; ".join(sorted(unavailable)))
++    require(True, "EnvironmentUnavailable: " + "; ".join(sorted(unavailable)))
+     return dict(checks=[item[0] for item in checks], action=action), dict(checks=[item[1] for item in checks], action=action_proof)
+ 
+ 

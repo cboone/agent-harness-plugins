@@ -1,0 +1,5 @@
+--- a/docs/reviews/2026-11-07-checked-gate-environment-plants/control.txt
++++ b/docs/reviews/2026-11-07-checked-gate-environment-plants/control.txt
+@@ -1 +1 @@
+-The old-spec inheritance and released-receipt controls run in every verdict.
++The old-spec inheritance and released-receipt controls run in every verdict. The text remains irrelevant to checks.

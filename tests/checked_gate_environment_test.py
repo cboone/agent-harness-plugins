@@ -4,22 +4,56 @@ import base64
 import contextlib
 import copy
 import gzip
+import importlib.machinery
+import importlib.util
 import io
 import json
 import os
 from pathlib import Path
 import secrets
+import subprocess
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
-from checked_gate_test import GateTests, core, gate
+sys.dont_write_bytecode = True
+GATE = Path(os.environ['CHECKED_GATE_BIN'])
+sys.path.insert(0, str(GATE.parent))
+import checked_core as core
+loader = importlib.machinery.SourceFileLoader('checked_gate', str(GATE))
+spec = importlib.util.spec_from_loader(loader.name, loader)
+gate = importlib.util.module_from_spec(spec)
+loader.exec_module(gate)
 
 
 class EnvironmentTests(unittest.TestCase):
-    setUp = GateTests.setUp
-    git = GateTests.git
-    rendered = GateTests.rendered
+    def setUp(self):
+        self.enterContext(core.root_supervision())
+        temporary = tempfile.TemporaryDirectory(prefix='checked-gate-env-test-')
+        self.addCleanup(temporary.cleanup)
+        self.work = Path(temporary.name)
+        self.root = self.work / 'repo'
+        self.root.mkdir()
+        self.git('init', '--quiet', '--template=')
+        self.git('config', 'user.name', 'Fixture')
+        self.git('config', 'user.email', 'fixture@example.invalid')
+        (self.root / 'subject').write_text('valid\n')
+        self.git('add', 'subject')
+        tree = self.git('write-tree')
+        self.head = self.git('commit-tree', tree, '-m', 'fixture')
+        self.git('update-ref', 'HEAD', self.head)
+        self.manifest = dict(checks=[dict(argv=['true'], inputs=['tree'])], action=['true'])
+        self.path = self.work / 'manifest.json'
+        self.count = 0
+
+    def git(self, *args):
+        return subprocess.run(['git', *args], cwd=self.root, text=True, capture_output=True, check=True).stdout.strip()
+
+    def rendered(self):
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            gate.render(gate.load(self.receipt))
+        return output.getvalue()
 
     def artifact_bytes(self, path):
         self.assertTrue(path.is_file(), 'required test artifact is missing')
@@ -155,14 +189,15 @@ class EnvironmentTests(unittest.TestCase):
                 value = self.run_gate()
                 self.assertEqual(self.code, 0, value.get('cause'))
                 gate.verify(gate.load(self.receipt), head=self.head, root=self.root)
-                self.assertNotIn(secret, self.rendered())
-                self.assertNotIn(secret, json.dumps(value))
+                self.assertTrue(secret not in self.rendered(), 'secret leak reached rendered evidence')
+                self.assertTrue(secret not in json.dumps(value), 'secret leak reached receipt')
                 for fact in value['journal']:
                     if fact['kind'] == 'bytes':
-                        self.assertNotIn(secret.encode(), base64.b64decode(fact['data']['base64']))
+                        self.assertTrue(secret.encode() not in base64.b64decode(fact['data']['base64']),
+                                        'secret leak reached decoded journal bytes')
                 for path in self.out.rglob('*'):
                     if path.is_file():
-                        self.assertNotIn(secret.encode(), self.artifact_bytes(path))
+                        self.assertTrue(secret.encode() not in self.artifact_bytes(path), 'secret leak reached an output file')
                 self.assertEqual(value['before']['environment']['checks'][0]['TOKEN'],
                                  dict(from_env='GATE_ENV_SAMPLE_SECRET', secret=True, present=True))
 
@@ -194,7 +229,7 @@ class EnvironmentTests(unittest.TestCase):
         for split in range(len(raw) + 1):
             scrubber = core.OutputScrubber([secret])
             result = scrubber.feed(raw[:split]) + scrubber.feed(raw[split:]) + scrubber.feed(b'', final=True)
-            self.assertEqual(result, b'prefix-' + b'*' * len(secret) + b'-suffix')
+            self.assertTrue(result == b'prefix-' + b'*' * len(secret) + b'-suffix', 'secret masking failed')
         with core.secret_context([secret]):
             self.assertNotIn(secret, core.failure_cause(ValueError(secret)))
 
