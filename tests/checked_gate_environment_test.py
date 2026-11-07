@@ -370,6 +370,38 @@ class EnvironmentTests(unittest.TestCase):
     def test_pipeline_timeout_eof_masks_uncertain_suffix(self):
         self.interrupted_capture(True, timeout=True)
 
+    def test_external_signal_eof_before_controller_masks_uncertain_suffix(self):
+        self.configure('pass')
+        self.manifest['env'] = dict(TOKEN=dict(from_env='GATE_ENV_SAMPLE_SECRET', secret=True))
+        self.manifest['checks'][0] = dict(inputs=['tree'], timeout=24, pipeline=[
+            [sys.executable, '-c', 'import os,time; os.write(1,b"notice "+os.environ["TOKEN"][:12].encode()); time.sleep(60)'],
+            [sys.executable, '-c', 'import sys; sys.stdin.read()']])
+        original = core.command
+
+        def worker(args, root, limit, **options):
+            if len(args) > 2 and args[2] == 'pipeline-worker':
+                args = [args[0], str(PUMP_ERROR), str(GATE.parent), *args[3:], 'signal-race']
+            return original(args, root, limit, **options)
+
+        with mock.patch.dict(os.environ, GATE_ENV_SAMPLE_SECRET=secrets.token_hex(24)), \
+                mock.patch.object(core, 'command', mock.create_autospec(original, side_effect=worker)):
+            value = self.run_gate()
+        self.assertEqual(self.code, 1)
+        stage = value['checks'][0]['result']['stages'][0]
+        self.assertTrue(stage['captures']['stdout']['eof_observed'], 'race did not reach EOF')
+        self.assertEqual(stage['exit_code'], -15, 'race did not reach the external signal')
+        self.assertTrue(stage['result']['stdout'] == 'notice ' + '*' * 12,
+                        'external-signal EOF exposed an uncertain secret suffix')
+
+    def test_scrubber_masks_union_of_overlapping_secrets(self):
+        sample = secrets.token_hex(24)
+        raw = sample.encode()
+        values = [sample[:24], sample[12:]]
+        for split in range(len(raw) + 1):
+            scrubber = core.OutputScrubber(values)
+            result = scrubber.feed(raw[:split]) + scrubber.feed(raw[split:]) + scrubber.feed(b'', final=True)
+            self.assertTrue(result == b'*' * len(raw), 'overlapping secrets exposed unmatched secret bytes')
+
     def test_action_environment_is_scrubbed(self):
         self.configure('pass')
         self.manifest['env'] = dict(MODE='global')

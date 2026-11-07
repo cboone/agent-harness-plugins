@@ -95,3 +95,22 @@ TOOLING will supply the skill’s read-only anti-patterns fallback after the cor
 TOOLING relay `000003` adds CONDUCTOR’s recurrence interim: any second instance of a previously fixed defect class stops the loop; the structural response audits the whole diff and every touched file, lists every inspected site, and plants each changed site. No completed prior round has been advanced here.
 
 Focused checks and new plants, the fallback, code/errors/tests/comments/types review, trims, baseline Semgrep, lint-and-fix, exact-tree tidy, final heavy suite, version checks, current-main check, CI and the ready PR remain. No push, PR, tag, release or live plugin-cache change occurred.
+
+## Structural fallback and recurrence stop
+
+TOOLING reply `000005` supplies the production, tests and documentation fallback
+at `51a9920c2dc402d34d51a750a966297fee1fffe7`, in
+`structural-nit-fallback-1/claude-fallback/`. The simplify rerun is beside it.
+Completion claims remain unverified here until the result-check receipts are
+bound to the record. The structural loop is **stopped: recurring defect**:
+the external-signal EOF race is another interrupted-suffix failure. TOOLING
+directed an exhaustive capture and publication audit and a plant at every
+changed site before continuing the existing counts. Another instance goes to
+Chris (he/him).
+
+The first correction step adds reproductions for the EOF race and overlapping
+secrets without changing production code. Their results remain unverified until
+the diagnostic gate records each explicit assertion verdict. In the race,
+the worker's real signal handler is delayed until the capture thread records
+EOF after an external group signal. The fixture delegates normal operations
+unchanged and changes only scheduling and the delivery of that owned signal.
