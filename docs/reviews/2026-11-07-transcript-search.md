@@ -96,23 +96,22 @@ TOOLING accepted the pre-render/hash/post-compare interim for correctness aspect
 in mailbox sequence 000002. Subsequent launches preflight every input and frozen
 HEAD in the same strict call and refuse changed regenerated prompt bytes.
 
-## Stopped: process-record read scope
+## Read scope reconciled; structural Important round resumes
 
-The build is preserved without a PR. Loading the required process guidance read
-all of `~/Work/sl-vf/projects/sl-vf/PROJECT.md` rather than only its Queue
-preamble. That included unrelated process records beyond the sample-only brief.
-No real transcript or memory files were opened or indexed. No database was
-created outside the generated fixture trees.
+TOOLING reconciled the process-document read in mailbox sequence 000003 under
+CONDUCTOR gate record e2ac9243. The file was read at the conductor's direction.
+The sample-only restriction covers real session transcripts, memories, chat logs
+and other user records the tool might read or index; process and instruction
+documents are outside that restriction. None of the process document entered a
+database or fixture. Future guidance reads stay within the needed section.
 
-Further work stopped when the excessive process-record read was recognized.
-The remaining anti-patterns reviewer in structural Important round was sent
-TERM by its recorded PID; that round is incomplete and has no clean end state.
-The completed simplify result remains preserved as evidence, not a substitute
-for the missing structural result. The full correctness review, trims, Semgrep,
-final lint, tidy, final suite, version check and ready PR remain unfinished.
-The plan stays in `docs/plans/todo/`.
+The interrupted structural Important round restarts whole, anti-patterns and
+report-only simplify, on the new frozen commit with the approved launch
+preflight. It remains the same round after the structural Nit round; there is
+no fresh Nit allowance. The interrupted anti-patterns output has no completion
+credit, and its completed simplify sibling is preserved without substituting
+for the rerun. Counts and all evidence remain preserved.
 
-TOOLING must reconcile the read-scope violation and authorize continuation before
-another review launch or implementation step. Preserve all review counts and
-owned helper copies; the sample-only restriction and separate exact-subset gate
-for real records remain in force.
+Implementation stays sample-only. Correctness review, trims, Semgrep, final
+lint, tidy, final suite, version check and ready PR still follow the structural
+round. TOOLING owns the merge hold; the worker stops at the ready PR.
