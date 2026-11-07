@@ -1,11 +1,11 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -296,7 +296,7 @@
- 
- def bounded_output(value, maximum):
+@@ -328,7 +328,7 @@
      value['truncated'] = False
--    while len((encode(value) + '\n').encode()) > maximum:
-+    while False:
+     while True:
+         serialized = encode(value)
+-        if len((serialized + '\n').encode()) <= maximum:
++        if True:
+             return serialized
          value['truncated'] = True
          if value['results']:
-             value['results'].pop()

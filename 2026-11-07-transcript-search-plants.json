@@ -1,5 +1,5 @@
 {
-  "inputs": ["plugins/transcript-search/scripts/transcript-search", "tests/transcript_search_test.py", "docs/reviews/2026-11-07-transcript-search-plants/check.sh", "docs/reviews/2026-11-07-transcript-search-plants/preflight.py", "docs/reviews/2026-11-07-transcript-search-plants/recall.patch", "docs/reviews/2026-11-07-transcript-search-plants/physical-line.patch", "docs/reviews/2026-11-07-transcript-search-plants/physical-bytes.patch", "docs/reviews/2026-11-07-transcript-search-plants/retained-rows.patch", "docs/reviews/2026-11-07-transcript-search-plants/stale-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/hidden-ledger.patch", "docs/reviews/2026-11-07-transcript-search-plants/scope.patch", "docs/reviews/2026-11-07-transcript-search-plants/token-erasure.patch", "docs/reviews/2026-11-07-transcript-search-plants/bounded-json.patch", "docs/reviews/2026-11-07-transcript-search-plants/mirror-deduplication.patch", "docs/reviews/2026-11-07-transcript-search-plants/interruption-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/explicit-excerpts.patch", "docs/reviews/2026-11-07-transcript-search-plants/unreadable-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/no-discovery.patch", "docs/reviews/2026-11-07-transcript-search-plants/comment-control.patch"],
+  "inputs": ["plugins/transcript-search/scripts/transcript-search", "tests/transcript_search_test.py", "docs/reviews/2026-11-07-transcript-search-plants/check.sh", "docs/reviews/2026-11-07-transcript-search-plants/preflight.py", "docs/reviews/2026-11-07-transcript-search-plants/generate.py", "docs/reviews/2026-11-07-transcript-search-plants/recall.patch", "docs/reviews/2026-11-07-transcript-search-plants/physical-line.patch", "docs/reviews/2026-11-07-transcript-search-plants/physical-bytes.patch", "docs/reviews/2026-11-07-transcript-search-plants/retained-rows.patch", "docs/reviews/2026-11-07-transcript-search-plants/stale-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/hidden-ledger.patch", "docs/reviews/2026-11-07-transcript-search-plants/scope.patch", "docs/reviews/2026-11-07-transcript-search-plants/token-erasure.patch", "docs/reviews/2026-11-07-transcript-search-plants/bounded-json.patch", "docs/reviews/2026-11-07-transcript-search-plants/mirror-deduplication.patch", "docs/reviews/2026-11-07-transcript-search-plants/interruption-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/explicit-excerpts.patch", "docs/reviews/2026-11-07-transcript-search-plants/unreadable-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/no-discovery.patch", "docs/reviews/2026-11-07-transcript-search-plants/manifest-shape.patch", "docs/reviews/2026-11-07-transcript-search-plants/null-text.patch", "docs/reviews/2026-11-07-transcript-search-plants/custom-tool-input.patch", "docs/reviews/2026-11-07-transcript-search-plants/repeated-event.patch", "docs/reviews/2026-11-07-transcript-search-plants/rollback-provenance.patch", "docs/reviews/2026-11-07-transcript-search-plants/last-successful.patch", "docs/reviews/2026-11-07-transcript-search-plants/parent-link.patch", "docs/reviews/2026-11-07-transcript-search-plants/comment-control.patch"],
   "check": "docs/reviews/2026-11-07-transcript-search-plants/check.sh",
   "timeout": 60,
   "green": {
@@ -131,6 +131,69 @@
       "red": {
         "exit_code": 1,
         "contains": ["ASSERTION: no-discovery", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "manifest-shape",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/manifest-shape.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: manifest-shape", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "null-text",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/null-text.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: null-text", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "custom-tool-input",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/custom-tool-input.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: custom-tool-input", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "repeated-event",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/repeated-event.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: repeated-event", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "rollback-provenance",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/rollback-provenance.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: rollback-provenance", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "last-successful",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/last-successful.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: last-successful", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "parent-link",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/parent-link.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: parent-link", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     }

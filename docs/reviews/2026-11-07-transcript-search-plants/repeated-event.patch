@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -163,6 +163,8 @@
+                 message['paired'] = True
+                 deduplicated[-1] = message
+                 continue
++        if message['mirror'] and any(not m['mirror'] and m['text']==message['text'] for m in deduplicated):
++            continue
+         deduplicated.append(message)
+     unpaired = {(m['session'], m['role'], m['text']) for m in deduplicated
+                 if not m['mirror'] and not m.get('paired')}

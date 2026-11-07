@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -132,7 +132,7 @@
+                 elif item == 'function_call':
+                     role, text = 'assistant', payload['arguments']
+                 elif item == 'custom_tool_call':
+-                    role, text = 'assistant', payload['input']
++                    pass  # discard custom tool input
+                 elif item not in ('reasoning',):
+                     raise ValueError('unknown Codex response')
+             elif kind == 'event_msg':

@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -151,7 +151,7 @@
+@@ -175,7 +175,7 @@
  def connect(path):
      db = sqlite3.connect(path, isolation_level=None)
      db.row_factory = sqlite3.Row
@@ -9,12 +9,12 @@
      db.executescript('''
          CREATE TABLE IF NOT EXISTS attempts (
              generation INTEGER PRIMARY KEY, manifest TEXT NOT NULL, state TEXT NOT NULL);
-@@ -238,7 +238,7 @@
+@@ -263,7 +263,7 @@
          db.execute("UPDATE attempts SET state='completed' WHERE generation=?", (generation,))
          db.execute('COMMIT')
          # Erase removed FTS terms from unused pages as well as searchable rows.
 -        db.execute('VACUUM')
-+        pass  # omit obsolete FTS page erasure
++        pass  # retain obsolete storage
      except BaseException:
          if db.in_transaction:
              db.execute('ROLLBACK')

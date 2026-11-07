@@ -28,23 +28,27 @@ def read_regular(path):
     if not p.is_absolute() or '..' in p.parts or any(c in str(p) for c in '*?[]'):
         raise SourceError('invalid-path')
     try:
-        for component in (p, *p.parents):
-            if component.is_symlink():
-                raise SourceError('symlink')
-        fd = os.open(p, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
-        with os.fdopen(fd, 'rb') as stream:
-            before = os.fstat(stream.fileno())
-            if not stat.S_ISREG(before.st_mode):
-                raise SourceError('not-regular')
-            if before.st_mode & 0o444 == 0:
-                raise SourceError('unreadable')
-            data = stream.read()
-            after = os.fstat(stream.fileno())
-        current = p.stat(follow_symlinks=False)
-        identity = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
-        if identity(before) != identity(after) or identity(after) != identity(current):
-            raise SourceError('unstable')
-        return data
+        with contextlib.ExitStack() as opened:
+            directory = os.open('/', os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            opened.callback(os.close, directory)
+            for component in p.parts[1:-1]:
+                directory = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                                    dir_fd=directory)
+                opened.callback(os.close, directory)
+            fd = os.open(p.name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW, dir_fd=directory)
+            with os.fdopen(fd, 'rb') as stream:
+                before = os.fstat(stream.fileno())
+                if not stat.S_ISREG(before.st_mode):
+                    raise SourceError('not-regular')
+                if before.st_mode & 0o444 == 0:
+                    raise SourceError('unreadable')
+                data = stream.read()
+                after = os.fstat(stream.fileno())
+            current = os.stat(p.name, dir_fd=directory, follow_symlinks=False)
+            identity = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+            if identity(before) != identity(after) or identity(after) != identity(current):
+                raise SourceError('unstable')
+            return data
     except FileNotFoundError:
         raise SourceError('missing') from None
     except OSError:
@@ -54,12 +58,14 @@ def read_regular(path):
 def manifest(path):
     raw = read_regular(path)
     value = json.loads(raw)
+    if not isinstance(value, dict):
+        raise ValueError('manifest must be an object')
     sources = value['sources']
     if not isinstance(sources, list) or not sources:
         raise ValueError('sources must be a nonempty list')
     seen = set()
     for source in sources:
-        if set(source) != {'path', 'dialect', 'project'}:
+        if not isinstance(source, dict) or set(source) != {'path', 'dialect', 'project'}:
             raise ValueError('each source needs path, dialect and project only')
         if any(not isinstance(v, str) or not v for v in source.values()):
             raise ValueError('source labels must be nonempty strings')
@@ -105,7 +111,8 @@ def parse(data, dialect):
             kind = record['type']
             payload = record.get('payload', {})
             session = str(record.get('sessionId', session))
-            role, text, mirror = None, None, False
+            absent = object()
+            role, text, mirror = None, absent, False
             if dialect == 'claude':
                 if kind in ('user', 'assistant'):
                     message = record['message']
@@ -124,8 +131,9 @@ def parse(data, dialect):
                     role, text = 'tool', content_text(payload['output'])
                 elif item == 'function_call':
                     role, text = 'assistant', payload['arguments']
-                elif item not in ('reasoning', 'custom_tool_call',
-                                  'web_search_call', 'local_shell_call', 'compaction'):
+                elif item == 'custom_tool_call':
+                    role, text = 'assistant', payload['input']
+                elif item not in ('reasoning',):
                     raise ValueError('unknown Codex response')
             elif kind == 'event_msg':
                 event = payload['type']
@@ -137,15 +145,31 @@ def parse(data, dialect):
                     raise ValueError('unknown Codex event')
             elif kind not in ('turn_context', 'compacted'):
                 raise ValueError('unknown Codex record')
-            if text is not None:
+            if text is not absent:
                 if not isinstance(text, str) or role not in ('user', 'assistant', 'system', 'tool', 'developer'):
                     raise ValueError('invalid message')
                 messages.append({'session': session, 'role': role, 'text': text,
                                  'line': line, 'start': start, 'end': offset, 'mirror': mirror})
         except (ValueError, KeyError, TypeError, UnicodeError):
             diagnostics.append({'line': line, 'outcome': 'unsupported-or-malformed'})
-    responses = {(m['role'], m['text']) for m in messages if not m['mirror']}
-    return [m for m in messages if not m['mirror'] or (m['role'], m['text']) not in responses], diagnostics
+    # Pair each event with at most one adjacent response occurrence in its
+    # session. Repeated event-only messages remain independently citable.
+    deduplicated = []
+    for message in messages:
+        if deduplicated:
+            previous = deduplicated[-1]
+            same = all(previous[k] == message[k] for k in ('session', 'role', 'text'))
+            if same and previous['mirror'] and not message['mirror'] and message['line'] == previous['line'] + 1:
+                message['paired'] = True
+                deduplicated[-1] = message
+                continue
+        deduplicated.append(message)
+    unpaired = {(m['session'], m['role'], m['text']) for m in deduplicated
+                if not m['mirror'] and not m.get('paired')}
+    for message in deduplicated:
+        if message['mirror'] and (message['session'], message['role'], message['text']) in unpaired:
+            diagnostics.append({'line': message['line'], 'outcome': 'ambiguous-mirror-order'})
+    return deduplicated, diagnostics
 
 
 def connect(path):
@@ -194,7 +218,7 @@ def rebuild(db, sources, manifest_hash):
     generation = db.execute('SELECT coalesce(max(generation),0)+1 FROM attempts').fetchone()[0]
     db.execute('INSERT INTO attempts VALUES (?,?,?)', (generation, manifest_hash, 'running'))
     previous = {r['path']: dict(r) for r in db.execute(
-        'SELECT * FROM outcomes WHERE generation=(SELECT max(generation) FROM outcomes)')}
+        'SELECT o.* FROM outcomes o WHERE generation=(SELECT max(generation) FROM outcomes p WHERE p.path=o.path)')}
     collected, valid = [], []
     for source in sources:
         path, observed, diagnostics, rows = source['path'], None, [], []
@@ -208,7 +232,7 @@ def rebuild(db, sources, manifest_hash):
                 raise SourceError('unstable')
         except SourceError as exc:
             outcome = exc.outcome
-        successful = observed if outcome == 'ok' else previous.get(path, {}).get('successful')
+        successful = previous.get(path, {}).get('successful')
         db.execute('INSERT INTO outcomes VALUES (?,?,?,?,?,?,?,?)',
                    (generation, path, source['dialect'], source['project'], outcome,
                     observed, successful, json.dumps(diagnostics)))
@@ -233,6 +257,7 @@ def rebuild(db, sources, manifest_hash):
         for path, expected in valid:
             if digest(read_regular(path)) != expected:
                 raise SourceError('unstable')
+        db.execute("UPDATE outcomes SET successful=observed WHERE generation=? AND outcome='ok'", (generation,))
         db.execute('DELETE FROM publication')
         db.execute('INSERT INTO publication VALUES (?)', (generation,))
         db.execute("UPDATE attempts SET state='completed' WHERE generation=?", (generation,))
@@ -281,7 +306,12 @@ def coverage(db, sources, manifest_hash):
     counts['removed'] = len((set(committed) | {p for p,r in latest.items() if r['outcome'] == 'removed'}) - listed)
     incomplete = not attempt or attempt['state'] != 'completed' or counts['partial'] or counts['failed'] or counts['missing']
     stale = counts['stale'] or not same_manifest or bool(set(committed) - listed)
-    state = 'incomplete' if incomplete else 'stale' if stale else 'complete'
+    if incomplete:
+        state = 'incomplete'
+    elif stale:
+        state = 'stale'
+    else:
+        state = 'complete'
     return {'state': state, 'committed_generation': published[0] if published else None,
             'attempted_generation': attempt['generation'] if attempt else None,
             'attempt_state': attempt['state'] if attempt else 'none',
@@ -296,7 +326,10 @@ def encode(value):
 
 def bounded_output(value, maximum):
     value['truncated'] = False
-    while len((encode(value) + '\n').encode()) > maximum:
+    while True:
+        serialized = encode(value)
+        if len((serialized + '\n').encode()) <= maximum:
+            return serialized
         value['truncated'] = True
         if value['results']:
             value['results'].pop()
@@ -305,7 +338,6 @@ def bounded_output(value, maximum):
             value['coverage']['sources_truncated'] = True
         else:
             raise ValueError('output budget too small for coverage summary')
-    return encode(value)
 
 
 def main():

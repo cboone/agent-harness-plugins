@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -232,7 +232,7 @@
+                 raise SourceError('unstable')
+         except SourceError as exc:
+             outcome = exc.outcome
+-        successful = previous.get(path, {}).get('successful')
++        successful = observed if outcome == 'ok' else previous.get(path, {}).get('successful')
+         db.execute('INSERT INTO outcomes VALUES (?,?,?,?,?,?,?,?)',
+                    (generation, path, source['dialect'], source['project'], outcome,
+                     observed, successful, json.dumps(diagnostics)))

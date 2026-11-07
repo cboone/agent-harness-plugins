@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -65,7 +65,7 @@
+         raise ValueError('sources must be a nonempty list')
+     seen = set()
+     for source in sources:
+-        if not isinstance(source, dict) or set(source) != {'path', 'dialect', 'project'}:
++        if set(source) != {'path', 'dialect', 'project'}:
+             raise ValueError('each source needs path, dialect and project only')
+         if any(not isinstance(v, str) or not v for v in source.values()):
+             raise ValueError('source labels must be nonempty strings')

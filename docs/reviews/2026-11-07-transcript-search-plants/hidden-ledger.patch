@@ -1,11 +1,11 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -281,7 +281,7 @@
-     counts['removed'] = len((set(committed) | {p for p,r in latest.items() if r['outcome'] == 'removed'}) - listed)
+@@ -307,7 +307,7 @@
      incomplete = not attempt or attempt['state'] != 'completed' or counts['partial'] or counts['failed'] or counts['missing']
      stale = counts['stale'] or not same_manifest or bool(set(committed) - listed)
--    state = 'incomplete' if incomplete else 'stale' if stale else 'complete'
-+    state = 'complete'
-     return {'state': state, 'committed_generation': published[0] if published else None,
-             'attempted_generation': attempt['generation'] if attempt else None,
-             'attempt_state': attempt['state'] if attempt else 'none',
+     if incomplete:
+-        state = 'incomplete'
++        state = 'complete'
+     elif stale:
+         state = 'stale'
+     else:

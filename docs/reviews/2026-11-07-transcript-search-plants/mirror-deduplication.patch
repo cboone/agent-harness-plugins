@@ -1,11 +1,10 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -145,7 +145,7 @@
-         except (ValueError, KeyError, TypeError, UnicodeError):
-             diagnostics.append({'line': line, 'outcome': 'unsupported-or-malformed'})
-     responses = {(m['role'], m['text']) for m in messages if not m['mirror']}
--    return [m for m in messages if not m['mirror'] or (m['role'], m['text']) not in responses], diagnostics
-+    return [m for m in messages if True], diagnostics
- 
- 
- def connect(path):
+@@ -162,6 +162,7 @@
+             if same and previous['mirror'] and not message['mirror'] and message['line'] == previous['line'] + 1:
+                 message['paired'] = True
+                 deduplicated[-1] = message
++                deduplicated.append(previous)
+                 continue
+         deduplicated.append(message)
+     unpaired = {(m['session'], m['role'], m['text']) for m in deduplicated

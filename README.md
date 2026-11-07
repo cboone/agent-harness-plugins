@@ -221,8 +221,7 @@ Each skill links to its own README. The `Trigger` column shows the slash command
 | [Create Plugin](./plugins/create-plugin/README.md)                 | `/create-plugin`         | Guide for creating new plugins in this repository with consistent structure and conventions.                                                             |
 | [Push Notification](./plugins/push-notification/README.md)         | `/push-notification`     | Send push notifications through ntfy when work finishes or needs a decision, on request or from another skill, including from remote and cloud sessions. |
 | [Use Plannotator](./plugins/use-plannotator/README.md)             | `/use-plannotator`       | Send answerable asks, review attachments, and follow-ups through Plannotator Inbox.                                                                      |
-
-| [Transcript Search](./plugins/transcript-search/README.md) | `/transcript-search` | Search explicit Claude and Codex JSONL sources offline with SQLite FTS5, physical citations and persistent coverage. |
+| [Transcript Search](./plugins/transcript-search/README.md)         | `/transcript-search`     | Search explicit Claude and Codex JSONL sources offline with SQLite FTS5, physical citations and persistent coverage.                                     |
 
 **External tools:**
 

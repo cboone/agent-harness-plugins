@@ -1,11 +1,10 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -336,7 +336,7 @@
-                 tokens = re.findall(r'\w+', args.query or '', re.UNICODE)
-                 if not tokens:
-                     raise ValueError('search needs lexical query terms')
--                query = ' AND '.join('"' + t + '"' for t in tokens)
-+                query = 'common' if tokens == ['outsideonly'] else ' AND '.join('"' + t + '"' for t in tokens)
-                 rows = db.execute('''SELECT messages.* FROM search_index
-                     JOIN messages ON messages.id=search_index.rowid
-                     WHERE search_index MATCH ? ORDER BY messages.id''', (query,))
+@@ -357,6 +357,7 @@
+         parser.error('limit must be 1..100 and max-bytes 2048..1048576')
+     try:
+         sources, manifest_hash = manifest(args.manifest)
++        read_regular(str(Path(args.manifest).with_name('excluded.md')))
+         if args.db in {s['path'] for s in sources} or args.db == args.manifest:
+             raise ValueError('database must differ from manifest and sources')
+         with locked_database(args.db, [args.manifest, *(s["path"] for s in sources)]) as db:

@@ -39,7 +39,12 @@ class Trial(unittest.TestCase):
         self.sources = []
         for number in range(12):
             dialect = 'claude' if number < 6 else 'codex'
-            folder = self.root / ('archives' if number % 3 == 0 else 'subagents' if number % 3 == 1 else 'active')
+            if number % 3 == 0:
+                folder = self.root / 'archives'
+            elif number % 3 == 1:
+                folder = self.root / 'subagents'
+            else:
+                folder = self.root / 'active'
             folder.mkdir(exist_ok=True)
             path = folder / f'session-{number}.jsonl'
             text = f'signal{number:02d} common café escaped\nquotation "value"'
@@ -77,11 +82,19 @@ class Trial(unittest.TestCase):
         # A discovered source, history path or Markdown read fails before opening.
         allowed = {str(self.db)+'.lock', str(self.db), str(self.manifest), *(s['path'] for s in self.sources)}
         real_open = os.open
+        descriptors = {}
         def guarded_open(path, flags, *args, **kwargs):
-            candidate = str(path)
-            if candidate not in allowed or not Path(candidate).is_relative_to(self.root):
-                raise AssertionError('outside-source read: ' + candidate)
-            return real_open(path, flags, *args, **kwargs)
+            candidate = Path(path)
+            if not candidate.is_absolute():
+                self.require(kwargs.get('dir_fd') in descriptors, 'directory-ownership')
+                candidate = descriptors[kwargs['dir_fd']] / candidate
+            if flags & os.O_DIRECTORY:
+                self.require(any(Path(p).is_relative_to(candidate) for p in allowed), 'directory-scope')
+            elif str(candidate) not in allowed or not candidate.is_relative_to(self.root):
+                self.fail('ASSERTION: no-discovery')
+            opened = real_open(path, flags, *args, **kwargs)
+            descriptors[opened] = candidate
+            return opened
         output = io.StringIO()
         started = time.perf_counter()
         with patch.object(sys, 'argv', argv), patch.object(subject.os, 'open', guarded_open), contextlib.redirect_stdout(output):
@@ -89,7 +102,8 @@ class Trial(unittest.TestCase):
         raw = output.getvalue()
         value = json.loads(raw)
         self.require(isinstance(value,dict) and isinstance(value.get('coverage'),dict), 'output-shape')
-        self.require({'state','counts','sources'} <= value['coverage'].keys()
+        if value['coverage'].get('state') != 'unavailable':
+            self.require({'state','counts','sources'} <= value['coverage'].keys()
                      and isinstance(value['coverage']['counts'],dict)
                      and isinstance(value['coverage']['sources'],list), 'coverage-shape')
         METRICS.append({'command':command,'exit':code,'runtime_seconds':time.perf_counter()-started,
@@ -134,13 +148,10 @@ class Trial(unittest.TestCase):
         with contextlib.closing(sqlite3.connect(self.db)) as db:
             if path is None:
                 row = db.execute('SELECT count(*) FROM '+table).fetchone()
-                self.require(row is not None and len(row)==1, 'count-shape')
-                return row[0]
-            if table == 'messages':
+            elif table == 'messages':
                 row = db.execute('SELECT count(*) FROM messages WHERE path=?',(path,)).fetchone()
-                self.require(row is not None and len(row)==1, 'count-shape')
-                return row[0]
-            row = db.execute('SELECT count(*) FROM search_index WHERE text MATCH ?',('signal00',)).fetchone()
+            else:
+                row = db.execute('SELECT count(*) FROM search_index WHERE text MATCH ?',('signal00',)).fetchone()
             self.require(row is not None and len(row)==1, 'count-shape')
             return row[0]
 
@@ -262,6 +273,96 @@ class Trial(unittest.TestCase):
         path.unlink()
         path.symlink_to(target)
         self.assert_coverage('incomplete','signal00','symlink-refusal')
+
+    def test_manifest_shape(self):
+        self.manifest.write_text(json.dumps({'sources':[['path','dialect','project']]}))
+        output = io.StringIO()
+        args = ['transcript-search','status','--manifest',str(self.manifest),'--db',str(self.db)]
+        with patch.object(sys,'argv',args), contextlib.redirect_stdout(output):
+            try:
+                code = subject.main()
+            except Exception:
+                self.fail('ASSERTION: manifest-shape')
+        value = json.loads(output.getvalue())
+        self.require(isinstance(value,dict) and isinstance(value.get('coverage'),dict), 'manifest-shape')
+        self.require(code==2 and value['coverage'].get('state')=='unavailable', 'manifest-shape')
+
+    def test_message_shapes(self):
+        path = Path(self.sources[6]['path'])
+        original = path.read_text()
+        for payload in ({'type':'user_message','message':None}, {'type':'agent_message','message':None}):
+            path.write_text(original+json.dumps({'type':'event_msg','payload':payload})+'\n')
+            code,value,_ = self.call('rebuild')
+            self.require(code==4 and value['coverage']['counts']['partial']==1, 'null-text')
+        path.write_text(original+json.dumps({'type':'response_item','payload':{'type':'function_call','arguments':None}})+'\n')
+        code,value,_ = self.call('rebuild')
+        self.require(code==4 and value['coverage']['counts']['partial']==1, 'null-text')
+        path.write_text(original+json.dumps({'type':'response_item','payload':{'type':'custom_tool_call','input':'customneedle'}})+'\n')
+        self.build()
+        _,value,_ = self.query('customneedle')
+        self.require(len(self.hits(value))==1, 'custom-tool-input')
+
+    def test_repeated_event(self):
+        path = Path(self.sources[6]['path'])
+        records = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+        event = next(r for r in records if r['type']=='event_msg')
+        with path.open('a') as stream:
+            stream.write(json.dumps(event)+'\n')
+        self.build()
+        _,value,_ = self.query('signal06')
+        self.require(len(self.hits(value))==2, 'repeated-event')
+
+    def test_provenance(self):
+        self.build()
+        missing = Path(self.sources[-1]['path'])
+        expected = hashlib.sha256(missing.read_bytes()).hexdigest()
+        real_parse = subject.parse
+        calls = 0
+        def interrupted(*args):
+            nonlocal calls
+            calls += 1
+            if calls==2:
+                raise KeyboardInterrupt()
+            return real_parse(*args)
+        with patch.object(subject,'parse',interrupted):
+            with self.assertRaises(KeyboardInterrupt):
+                self.call('rebuild')
+        missing.unlink()
+        _,value,_ = self.call('rebuild')
+        details = [row for row in value['coverage']['sources'] if row.get('path')==str(missing)]
+        self.require(len(details)==1 and details[0].get('last_successful')==expected, 'last-successful')
+
+    def test_parent_link(self):
+        self.build()
+        directory = Path(self.sources[0]['path']).parent
+        moved = self.root/'moved'
+        directory.rename(moved)
+        directory.symlink_to(moved, target_is_directory=True)
+        code,value,_ = self.query('signal00')
+        self.require(code==4 and not self.hits(value), 'parent-link')
+
+    def test_rollback_provenance(self):
+        self.build()
+        path = Path(self.sources[0]['path'])
+        expected = hashlib.sha256(path.read_bytes()).hexdigest()
+        with path.open('a') as stream:
+            stream.write('\n')
+        real_reader = subject.read_regular
+        calls = 0
+        def unstable(source):
+            nonlocal calls
+            data = real_reader(source)
+            if source==str(path):
+                calls += 1
+                if calls==3:
+                    raise subject.SourceError('unstable')
+            return data
+        with patch.object(subject,'read_regular',unstable):
+            code,_,_ = self.call('rebuild')
+        self.require(code==2, 'rollback-response')
+        code,value,_ = self.call('status')
+        details = [row for row in value['coverage']['sources'] if row.get('path')==str(path)]
+        self.require(code==4 and len(details)==1 and details[0].get('last_successful')==expected, 'rollback-provenance')
 
 
 if __name__ == '__main__':
