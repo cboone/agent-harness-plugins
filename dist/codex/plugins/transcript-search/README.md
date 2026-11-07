@@ -4,7 +4,7 @@ Search explicit Claude and Codex JSONL sources offline with SQLite FTS5, physica
 
 **Type:** Skill with a Python CLI
 **Trigger:** `/transcript-search`
-**Requires:** `uv`, Python standard-library SQLite with FTS5
+**Requires:** `uv`, POSIX Python standard-library SQLite with FTS5
 
 ## Installation
 

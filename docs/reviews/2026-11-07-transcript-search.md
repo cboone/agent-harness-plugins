@@ -128,3 +128,13 @@ Reviewed frozen commit `50ab887d01148d89ce2732580971840c745ae199` with the same 
 - Review again: yes, behavior changes. Advance to the second Important round with report-only simplify included.
 
 This mechanism concerns SQLite implicit writable artifacts, unlike the earlier source-directory traversal read. It is not a recurrence of that earlier mechanism. The simplification output reported no findings at this threshold.
+
+## Structural review: second Important round
+
+Loop end: clean at Important. Both complete static outputs have no findings at the active threshold; prompt/input hashes remained unchanged and the after-scope comparison found no lasting changes. The checked mailbox post is `/Users/ctm/.local/state/codex-mailboxes/tooling/transcript-search-build/worker/evidence/structural-post/receipt.json`.
+
+The sample trial and complete plant manifest have a verified receipt at the same frozen tree: `/Users/ctm/.local/state/codex-mailboxes/tooling/transcript-search-build/worker/evidence/plants-gate-4/receipt.json`. This is historical evidence once subsequent bookkeeping changes the tree; final merge evidence must be produced again on the final head.
+
+## Trial measurements
+
+The trial records each command, exit, runtime, serialized bytes, index bytes and sidecar bytes. Measurement rows additionally name the testcase and whether the index path existed before invocation, allowing the successful recall-case rebuild and searches to be compared as cold and warm samples. Known-answer recall and message totals come from the trial output, not handwritten report figures.

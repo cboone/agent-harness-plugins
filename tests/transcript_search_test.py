@@ -96,6 +96,7 @@ class Trial(unittest.TestCase):
             descriptors[opened] = candidate
             return opened
         output = io.StringIO()
+        index_existed = self.db.is_file()
         started = time.perf_counter()
         with patch.object(sys, 'argv', argv), patch.object(subject.os, 'open', guarded_open), contextlib.redirect_stdout(output):
             code = subject.main()
@@ -106,7 +107,8 @@ class Trial(unittest.TestCase):
             self.require({'state','counts','sources'} <= value['coverage'].keys()
                      and isinstance(value['coverage']['counts'],dict)
                      and isinstance(value['coverage']['sources'],list), 'coverage-shape')
-        METRICS.append({'command':command,'exit':code,'runtime_seconds':time.perf_counter()-started,
+        METRICS.append({'case':self._testMethodName,'index_existed':index_existed,
+                        'command':command,'exit':code,'runtime_seconds':time.perf_counter()-started,
                         'serialized_bytes':len(raw.encode()),'index_bytes':self.db.stat().st_size if self.db.is_file() else 0,
                         'sidecar_bytes':sum(p.stat().st_size for p in self.root.glob('search.sqlite-*'))})
         return code, value, raw
