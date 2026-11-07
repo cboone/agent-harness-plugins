@@ -10,11 +10,11 @@ Extend `checked-gate` and its shared core for [environment declarations](https:/
 - Fingerprint resolved nonsecret literals, paths and passthrough values per check. `verify` resolves the recorded declarations against its caller and checkout, compares the environment fingerprint and refuses missing prerequisites before accepting a receipt. Provide an explicit checkout-root option for relocation. Spec-level environment also governs the action; check overrides do not.
 - Secrets use caller-variable references only, never literal values. Record destination/source names and presence, without a value or value digest. Verification proves presence, not secret identity. Scrub output before journal or spool writes, including pipeline stages, split byte chunks and errors. Test with sample secrets generated in memory; prohibit secret material in specs, argv and fixtures.
 
-## Compatibility and open decision
+## Compatibility and decision
 
 Specs without either environment field retain inherited environments and unchanged receipt semantics. Keep their existing receipt format verifiable. Opted-in receipts need an explicit format discriminator that released verifiers reject rather than silently accepting environment evidence they cannot enforce. Document that forward incompatibility in the PR's Compatibility section. Stop before implementation if preserving old receipts proves impossible.
 
-The first issue acceptance case asks for an _undeclared_ dependency to be named before an arbitrary command runs. That cannot be inferred from opaque argv. Proposed interpretation: a declared caller-variable reference that is unset fails up front by name; a wholly undeclared caller variable is scrubbed and its dependent check fails. TOOLING must resolve this acceptance boundary before implementation.
+The first issue acceptance case is narrowed: a declared caller-variable reference that is unset fails up front by name; a wholly undeclared caller variable is scrubbed and its dependent check fails. Arbitrary command dependencies cannot be inferred from opaque argv, so no command inspection or additional dependency schema is introduced. TOOLING approved this interpretation and the plan under gate `d4813d2e`, mailbox sequence `000001`, on 2026-11-07. The reply also opens the restart gate under the existing authorization.
 
 ## Delivery and evidence
 

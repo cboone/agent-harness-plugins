@@ -24,7 +24,53 @@ CLEANUP_MARGIN = 15
 IO_LIMIT = 15
 ACTIVE_DEADLINE = ContextVar("supervision_deadline", default=None)
 ACTIVE_RUNTIME = ContextVar("supervision_runtime", default=None)
+ACTIVE_SECRETS = ContextVar("checked_secret_values", default=())
 AUDIT_CACHE = {}
+
+
+def environment_enabled(manifest):
+    if not isinstance(manifest, dict):
+        return False
+    checks = manifest.get("checks")
+    return ("env" in manifest or "env_passthrough" in manifest or
+            isinstance(checks, list) and any(isinstance(check, dict) and "env" in check for check in checks))
+
+
+@contextmanager
+def secret_context(values):
+    token = ACTIVE_SECRETS.set(tuple(values))
+    try:
+        yield
+    finally:
+        ACTIVE_SECRETS.reset(token)
+
+
+class OutputScrubber:
+    """Mask complete secret bytes before capture, retaining partial matches."""
+    def __init__(self, values=None):
+        self.secrets = sorted({value.encode('utf-8', errors='surrogateescape')
+                               for value in (ACTIVE_SECRETS.get() if values is None else values) if value},
+                              key=len, reverse=True)
+        self.width = max(map(len, self.secrets), default=1)
+        self.pending = b''
+
+    def feed(self, chunk, *, final=False):
+        self.pending += chunk
+        output = bytearray()
+        while self.pending:
+            safe = len(self.pending) if final else max(0, len(self.pending) - self.width + 1)
+            if not safe:
+                break
+            matches = [(position, -len(secret), secret) for secret in self.secrets
+                       if (position := self.pending.find(secret)) >= 0]
+            position, _, secret = min(matches) if matches else (len(self.pending), 0, b'')
+            if position >= safe:
+                output.extend(self.pending[:safe])
+                self.pending = self.pending[safe:]
+            else:
+                output.extend(self.pending[:position] + b'*' * len(secret))
+                self.pending = self.pending[position + len(secret):]
+        return bytes(output)
 
 
 def remaining(deadline, phase):
@@ -61,7 +107,11 @@ def failure_cause(error):
             value = value[:OUTPUT_LIMIT]
             if isinstance(value, bytes):
                 value = value.decode("utf-8", errors="replace")
+            for secret in sorted(ACTIVE_SECRETS.get(), key=len, reverse=True):
+                value = value.replace(secret, '*' * len(secret)) if secret else value
             cause += f"; {name}: {value!r}"
+    for value in sorted(ACTIVE_SECRETS.get(), key=len, reverse=True):
+        cause = cause.replace(value, '*' * len(value)) if value else cause
     return cause
 
 
@@ -233,7 +283,7 @@ def read_spool(stream):
 
 
 def command(argv, root, timeout, *, git_boundary=False, env_overrides=None, journal=None, target=None,
-            allocation=None, step=None):
+            allocation=None, step=None, environment=None, secret_names=()):
     runtime = ACTIVE_RUNTIME.get()
     require(runtime is not None, "command requires an enclosing supervision deadline")
     require(not runtime.cancelled, "supervisor is terminating; no new command may start")
@@ -246,13 +296,13 @@ def command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jour
         with term_unwind() as interruption:
             return _command(argv, root, timeout, git_boundary=git_boundary, env_overrides=env_overrides,
                             journal=journal, target=target, allocation=allocation, runtime=runtime,
-                            interruption=interruption)
+                            interruption=interruption, environment=environment)
     finally:
         ACTIVE_DEADLINE.reset(token)
 
 
 def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, journal=None, target=None,
-             allocation, runtime, interruption):
+             allocation, runtime, interruption, environment=None):
     require(callable(getattr(os, "waitid", None)) and hasattr(os, "WNOWAIT"),
             "runtime requires waitid and WNOWAIT for safe group cleanup")
     journal = journal or ACTIVE_JOURNAL.get()
@@ -260,7 +310,7 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
     observe(journal, "command", target, argv=argv)
     deadline, execution_deadline = allocation["deadline"], allocation["execution_deadline"]
     with tempfile.TemporaryDirectory(prefix="checked-plant-cache-") as cache:
-        env = dict(os.environ, PYTHONPYCACHEPREFIX=cache, PYTHONDONTWRITEBYTECODE="1",
+        env = dict(os.environ if environment is None else environment, PYTHONPYCACHEPREFIX=cache, PYTHONDONTWRITEBYTECODE="1",
                    CHECKED_STEP_LIMIT=str(timeout), CHECKED_SUPERVISION_AUDIT=str(runtime.journal.path),
                    CHECKED_SUPERVISION_SCOPE=allocation["scope"])
         env.update(env_overrides or {})
@@ -291,6 +341,7 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
             termination_requested, capture_error = False, None
             counts = {process.stdout: 0, process.stderr: 0}
             channels = {process.stdout: "stdout", process.stderr: "stderr"}
+            scrubbers = {transport: OutputScrubber() for transport in channels}
             try:
                 interruption["protected"] = False
                 if interruption["requested"]:
@@ -311,10 +362,8 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
                                 chunk = os.read(key.fd, 65536)
                             except BlockingIOError:
                                 continue
-                            if not chunk:
-                                observe(journal, "eof", target, channel=channels[key.fileobj])
-                                selector.unregister(key.fileobj)
-                                continue
+                            eof = not chunk
+                            chunk = scrubbers[key.fileobj].feed(chunk, final=eof)
                             room = OUTPUT_LIMIT - counts[key.fileobj]
                             if chunk[:room]:
                                 observe(journal, "bytes", target, channel=channels[key.fileobj], offset=counts[key.fileobj],
@@ -325,6 +374,9 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
                                 output_truncated = True
                                 observe(journal, "flags", target, output_truncated=True)
                                 break
+                            if eof:
+                                observe(journal, "eof", target, channel=channels[key.fileobj])
+                                selector.unregister(key.fileobj)
                         if output_truncated:
                             break
                 if not (timed_out or output_truncated):
@@ -1008,6 +1060,8 @@ def fold_receipt(facts):
             continue
         if kind == "manifest":
             value.update(manifest=data["value"], manifest_sha256=data["sha256"])
+            if environment_enabled(data["value"]):
+                value["schema"] = 2
         elif kind == "fingerprint":
             require(data["phase"] in ("before", "after_checks", "after_action"), "unknown fingerprint phase")
             value[data["phase"]] = data["value"]
@@ -1052,7 +1106,8 @@ def validate_fold(value):
 
 
 def pipeline_worker(request, response):
-    with term_unwind() as interruption:
+    names = parse_json(read_regular(request)[0]).get("secret_names", [])
+    with secret_context([os.environ[name] for name in names]), term_unwind() as interruption:
         return _pipeline_worker(request, response, interruption)
 
 
@@ -1074,6 +1129,7 @@ def _pipeline_worker(request, response, interruption):
                    streams={key: dict(eof=False, cause=None) for key in ("stdout", "stderr")})
     processes, threads, spools, pending_pumps = [], [], [], []
     stopping = threading.Event()
+    secret_values = ACTIVE_SECRETS.get()
 
     def fail(cause, stage_target):
         if report["cause"] is None:
@@ -1095,6 +1151,7 @@ def _pipeline_worker(request, response, interruption):
 
     def pump(transport, destination, spool, row, channel, stage_target):
         count = 0
+        scrubber = OutputScrubber(secret_values)
         try:
             os.set_blocking(transport.fileno(), False)
             if destination is not None:
@@ -1107,20 +1164,22 @@ def _pipeline_worker(request, response, interruption):
                         raise OSError("capture ended before EOF during pipeline cleanup")
                     stopping.wait(0.01)
                     continue
-                if not chunk:
-                    row["streams"][channel]["eof"] = True
-                    observe(journal, "eof", stage_target, channel=channel)
-                    break
+                eof = not chunk
+                captured = scrubber.feed(chunk, final=eof)
                 room = OUTPUT_LIMIT - count
-                if chunk[:room]:
+                if captured[:room]:
                     observe(journal, "bytes", stage_target, channel=channel, offset=count,
-                            base64=base64.b64encode(chunk[:room]).decode("ascii"))
-                require(os.write(spool.fileno(), chunk[:room]) == min(room, len(chunk)), "short capture write")
-                count += min(room, len(chunk))
-                if len(chunk) > room:
+                            base64=base64.b64encode(captured[:room]).decode("ascii"))
+                require(os.write(spool.fileno(), captured[:room]) == min(room, len(captured)), "short capture write")
+                count += min(room, len(captured))
+                if len(captured) > room:
                     row["output_truncated"] = True
                     row["streams"][channel]["cause"] = "capture truncated"
                     observe(journal, "flags", stage_target, output_truncated=True)
+                    break
+                if eof:
+                    row["streams"][channel]["eof"] = True
+                    observe(journal, "eof", stage_target, channel=channel)
                     break
                 if destination is not None:
                     pending = memoryview(chunk)
@@ -1217,7 +1276,9 @@ def _pipeline_worker(request, response, interruption):
                     journal.append("command", current_stage, argv=row["command"])
                     interruption["protected"] = True
                     processes.append(launch(row["command"], deadline=deadline, stdin=subprocess.PIPE if index else subprocess.DEVNULL,
-                                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0))
+                                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0,
+                                                       env={name: os.environ[name] for name in request_value["environment_names"]}
+                                                       if request_value.get("environment_names") is not None else None))
                     row.update(started=True, started_at=time.monotonic())
                     journal.append("started", current_stage, pgid=os.getpgrp(), pid=processes[-1].pid)
                     interruption["protected"] = False
@@ -1290,7 +1351,7 @@ def validate_worker_response(report, stages):
                     "invalid worker stream metadata")
 
 
-def pipeline_command(stages, root, timeout, *, journal=None, target=None, step=None):
+def pipeline_command(stages, root, timeout, *, journal=None, target=None, step=None, environment=None, secret_names=()):
     journal = journal or ACTIVE_JOURNAL.get()
     require(journal is not None and target is not None, "pipeline requires a fact journal")
     runtime = ACTIVE_RUNTIME.get()
@@ -1301,9 +1362,13 @@ def pipeline_command(stages, root, timeout, *, journal=None, target=None, step=N
         with tempfile.TemporaryDirectory(prefix="checked-gate-pipeline-") as work:
             request, response = Path(work) / "request.json", Path(work) / "response.json"
             write_json(request, dict(stages=stages, journal=str(journal.path), target=target,
+                                     secret_names=list(secret_names),
+                                     environment_names=([*environment, "PYTHONPYCACHEPREFIX", "PYTHONDONTWRITEBYTECODE",
+                                                         "CHECKED_STEP_LIMIT", "CHECKED_SUPERVISION_AUDIT", "CHECKED_SUPERVISION_SCOPE"]
+                                                        if environment is not None else None),
                                      deadline=allocation["worker_deadline"], cleanup_deadline=allocation["execution_deadline"]))
             command([sys.executable, str(Path(__file__).resolve()), "pipeline-worker", str(request), str(response)],
-                    root, timeout, journal=journal, target=target, allocation=allocation)
+                    root, timeout, journal=journal, target=target, allocation=allocation, environment=environment)
             try:
                 report = parse_json(read_regular(response)[0])
                 validate_worker_response(report, stages)

@@ -34,6 +34,10 @@
     "ledger-preservation": 30
   },
   "documents": {
+    "checked-gate-environment.md": {
+      "behavior": true,
+      "limit": 300
+    },
     "checked-plant.md": {
       "behavior": true,
       "limit": 300

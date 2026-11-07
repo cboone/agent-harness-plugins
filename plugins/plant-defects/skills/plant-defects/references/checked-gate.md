@@ -3,8 +3,9 @@
 Use `checked-gate` for an ordered group of checks followed by one dependent
 action. It extends the checked plant runner's execution core. It does not
 activate a hook or enforce use outside its own invocation. Commands are trusted
-local code, not sandboxed. Secrets belong in environment variables; captured
-output is included in the receipt.
+local code, not sandboxed. Secrets belong in environment variables. Opted-in
+environment declarations mask marked secret values before capture; other
+captured output is included in the receipt.
 
 ## Manifest
 
@@ -51,7 +52,89 @@ entries. Other inputs name regular files relative to the checkout root, with
 SHA-256 content and permission fingerprints. Symlinked declared inputs, missing
 files and directories are refused by the shared regular-file reader.
 Declare supporting scripts, configuration and fixtures that affect the check.
-External tools and environment values are caller responsibilities.
+External tools remain caller responsibilities. Legacy specs inherit the caller's
+environment; explicit declarations below opt into environment enforcement.
+
+## Environment declarations
+
+An `env` map at spec level supplies defaults; each check's `env` overrides those
+defaults for that check. The spec-level `env_passthrough` list names caller
+variables allowed through. Explicit `env` entries override passthrough entries.
+The action uses the spec-level environment without check-specific overrides.
+
+```json
+{
+  "env": {
+    "FIXTURE": "${WORKTREE}/tests/fixtures/hello.py",
+    "MODE": "test",
+    "REGION": {"from_env": "TEST_REGION"},
+    "TOKEN": {"from_env": "TEST_TOKEN", "secret": true}
+  },
+  "env_passthrough": ["PATH", "HOME"],
+  "checks": [
+    {
+      "argv": ["make", "test"],
+      "env": {"MODE": "integration"},
+      "inputs": ["tree", "tests/fixtures/hello.py"]
+    }
+  ],
+  "action": ["true"]
+}
+```
+
+Strings are literal values; `{"value": "test"}` is the equivalent structured
+form. `{"from_env": "NAME"}` requires a caller variable. Both structured forms
+accept `path: true`; secrets require `from_env` and `secret: true`. Names use
+shell identifier syntax. Unknown entry fields, duplicate passthrough names,
+NUL values and attempts to override reserved runtime names are refused.
+
+Store paths as `${WORKTREE}` or `${WORKTREE}/normalized/relative/path`, never
+an absolute checkout path. These strings automatically declare path values;
+`path: true` explicitly requires the same notation for a caller reference.
+The runner resolves them against `run --root` or `verify --root`, defaulting
+to the current directory. Files and directories must exist. Path values do not
+fingerprint file content: declare relevant files in `inputs` too.
+
+Before any check runs, the runner resolves every check and action environment.
+One `EnvironmentUnavailable` error lists all unset references and missing paths
+by variable name. Empty nonsecret values are allowed; secret values must be
+nonempty. Verification applies the same prerequisite check. Dependencies cannot
+be inferred from opaque argv: declare caller references to get upfront refusal.
+A wholly undeclared variable is excluded, so a check depending on it fails.
+
+An environment declaration anywhere opts the whole spec into scrubbing, even
+`"env": {}`. Checks, pipeline stages and the action inherit only declared values
+and passthrough entries. `PATH` is usual for finding tools, and `HOME` for their
+configuration. Neither is implicit or universally required. `TMPDIR` is optional
+because temporary-directory selection has a system fallback; declare it when a
+check requires a particular directory. The core generates reserved
+`PYTHONPYCACHEPREFIX`, `PYTHONDONTWRITEBYTECODE`, `CHECKED_STEP_LIMIT`,
+`CHECKED_SUPERVISION_AUDIT` and `CHECKED_SUPERVISION_SCOPE` values for bytecode
+isolation and nested supervision. These are not inherited caller configuration.
+Programs may set additional variables themselves after launch.
+
+Resolved nonsecret values, including passthrough values, are part of the input
+fingerprint. Verification compares them with the recorded environment; changed
+values refuse verification. Relocating a spec permits a new run with paths
+resolved in that checkout; it does not make an old absolute resolved path match.
+Verification checks the declarations embedded in the receipt, not a subsequently
+edited spec file.
+
+Secret entries record names and presence only, without a value digest.
+Verification proves presence, so changing one nonempty secret to another does
+not invalidate the receipt. Never place secret values in argv or specs. Mark
+all references to a secret as secret, including aliases; recording the same
+value in nonsecret environment evidence is refused. Exact secret bytes are
+masked before stdout/stderr spool and journal writes, including split capture
+chunks and pipeline stages. Failure messages are masked too. Masking does not
+recognize arbitrary encodings or transformations; trusted checks must not emit
+those representations or write secrets to files of their own.
+
+Specs without `env` or `env_passthrough` retain inherited environments and their
+existing schema-1 receipt semantics, including unmasked legacy output.
+New verifiers still read those receipts without claiming environment evidence.
+Opted-in runs emit schema-2 receipts, which released 1.3.0 and earlier verifiers
+refuse. Use the producing bundle's verifier for environment-aware receipts.
 
 The working tree ID comes from a private alternate Git index initialized from
 HEAD, updated with tracked and unignored untracked files, then written as a Git
