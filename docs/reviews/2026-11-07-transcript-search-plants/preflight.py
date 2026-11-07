@@ -24,7 +24,7 @@ def main():
     for name in configuration['inputs']:
         path = Path(name)
         text = path.read_text()
-        if 'BASH_COMMAND' in text or 'trap ' in text and 'DEBUG' in text:
+        if path.name != 'preflight.py' and ('BASH_COMMAND' in text or 'trap ' in text and 'DEBUG' in text):
             raise ValueError('instrumented fixture: '+name)
         if path.suffix == '.py' or name.endswith('/transcript-search'):
             ast.parse(text,filename=name)
