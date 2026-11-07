@@ -24,4 +24,4 @@ Run the full local review order on committed frozen SHAs, with the review-input 
 
 ## Current gate
 
-Implementation is committed. Structural review is incomplete and capture fixes need TOOLING’s design call; see the [workstream ledger](../../reviews/2026-11-07-checked-gate-environment-ledger.md). No PR has been opened.
+Implementation is committed. TOOLING approved the capture corrections in native reply `000002` under gate `d4813d2e`; focused checks and the required read-only Opus `xhigh` anti-patterns fallback come next; see the [workstream ledger](../../reviews/2026-11-07-checked-gate-environment-ledger.md). No PR has been opened.

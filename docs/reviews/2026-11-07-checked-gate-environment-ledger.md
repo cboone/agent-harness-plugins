@@ -4,9 +4,9 @@
 
 Worker `741-gate-env`, profile `normal-max-high`, branch `feat/741-gate-env`, start gate `d4813d2e`. TOOLING approved the narrowed acceptance case in native reply sequence `000001`: refuse unset declared caller references upfront; exclude undeclared caller variables and let dependent checks fail. No command inspection or additional dependency schema.
 
-Implementation and committed plant fixtures are frozen at `e9ee4c895f775bf8bcf420767ff3d95b0df70dd7`, with review base `0c91d2cefc254ee02da8dafb31424fc93ca63f3c`. The implementation is not ready for a PR; capture design and required review coverage are unresolved.
+The initial structural attempt reviewed implementation and committed fixtures at `e9ee4c895f775bf8bcf420767ff3d95b0df70dd7`, with review base `0c91d2cefc254ee02da8dafb31424fc93ca63f3c`. The implementation is not ready for a PR; capture corrections are authorized and required review coverage remains incomplete.
 
-## Evidence on the frozen tree
+## Initial evidence on the frozen tree
 
 Evidence root: `~/.local/state/codex-mailboxes/tooling/741-gate-env/evidence/`.
 
@@ -15,7 +15,7 @@ Evidence root: `~/.local/state/codex-mailboxes/tooling/741-gate-env/evidence/`.
 - `capture-concerns-gate-1/receipt.json` and `capture-concerns-gate-2/receipt.json` are failed diagnostic attempts. They asserted pipeline timeout data loss that the control did not corroborate. Neither posted a question or completion claim.
 - Development-only `candidate-1/gate/receipt.json` records a failed canonical-path fixture expectation. `candidate-2/gate/receipt.json` and `candidate-3/gate/receipt.json` are historical focused-test/validation evidence for their recorded trees, not final validation for the current branch.
 
-Current evidence uses the owned plant-defects `1.4.0` candidate at `candidate-3/plant-defects`. Its complete file hash/mode manifest is `candidate-3/manifest.json`, with SHA-256 `c9e1e68e2f8d480642e095a3c5cee589646f7afcb743e95dbe4cd98db2b91495`. Bootstrap/development receipts used the separately recorded owned `1.3.0` bundle. Each spec has a sibling environment record. The producing verifier must be used; opted-in schema-2 receipts are intentionally refused by released verifiers.
+Initial evidence uses the owned plant-defects `1.4.0` candidate at `candidate-3/plant-defects`. Its complete file hash/mode manifest is `candidate-3/manifest.json`, with SHA-256 `c9e1e68e2f8d480642e095a3c5cee589646f7afcb743e95dbe4cd98db2b91495`. Bootstrap/development receipts used the separately recorded owned `1.3.0` bundle. Each spec has a sibling environment record. The producing verifier must be used; opted-in schema-2 receipts are intentionally refused by released verifiers.
 
 ### Generated plant record
 
@@ -56,18 +56,42 @@ Nit threshold remains active. This is an incomplete attempt, with no clean loop 
 
 ### Finding decisions
 
-| Finding                                                                                     | Reviewer label | Own severity and impact                                                                              | Take or record                                                                                                            | Review again                 |
-| ------------------------------------------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| Parallel paths: masking also changes Git output used for control decisions                  | `important`    | Important: supported secret paths can prevent any checks from running by masking Git control output. | Take, pending structural design call; independently corroborated.                                                         | Yes, behavior changes.       |
-| Absent or partial data: interrupted capture loses the scrubber's buffered diagnostics       | `important`    | Important: observed diagnostics disappear from interrupted command evidence.                         | Take, pending structural design call. Pipeline timeout control retains bytes; capture-error extension remains unverified. | Yes, behavior changes.       |
-| Docs drift: checkout-free verification no longer applies to every receipt                   | `nit`          | Nit: documentation describes checkout-free verification without the new environment prerequisites.   | Take the local documentation correction after the design call.                                                            | No, documentation only.      |
-| Uncited: Share the runtime environment-name list between validation and pipeline transport. | `suggestion`   | Nit: duplicated runtime-name declarations add maintenance work.                                      | Take the trivial local change after the design call.                                                                      | No intended behavior change. |
-| Uncited: Bypass matching and copying when the scrubber has no secrets.                      | `suggestion`   | Nit: secret-free capture does avoidable copying and matching work.                                   | Take the trivial local change after the design call.                                                                      | No intended behavior change. |
+| Finding                                                                                     | Reviewer label | Own severity and impact                                                                              | Take or record                                                                                                                 | Review again                 |
+| ------------------------------------------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
+| Parallel paths: masking also changes Git output used for control decisions                  | `important`    | Important: supported secret paths can prevent any checks from running by masking Git control output. | Taken under TOOLING reply `000002`: bounded raw control data and name-only collision refusals; verification pending.           | Yes, behavior changes.       |
+| Absent or partial data: interrupted capture loses the scrubber's buffered diagnostics       | `important`    | Important: observed diagnostics disappear from interrupted command evidence.                         | Taken: shared masked writer and interruption finalization, with EOF and primary-error retention; focused verification pending. | Yes, behavior changes.       |
+| Docs drift: checkout-free verification no longer applies to every receipt                   | `nit`          | Nit: documentation describes checkout-free verification without the new environment prerequisites.   | Taken: verification documentation now distinguishes legacy and environment-aware prerequisites.                                | No, documentation only.      |
+| Uncited: Share the runtime environment-name list between validation and pipeline transport. | `suggestion`   | Nit: duplicated runtime-name declarations add maintenance work.                                      | Taken: shared runtime names and the secret-free capture fast path are implemented.                                             | No intended behavior change. |
+| Uncited: Bypass matching and copying when the scrubber has no secrets.                      | `suggestion`   | Nit: secret-free capture does avoidable copying and matching work.                                   | Taken: shared runtime names and the secret-free capture fast path are implemented.                                             | No intended behavior change. |
 
 The anti-patterns labels above are preserved from an unavailable reply, not treated as a completed review. The Important classifications also rest on the independent diagnostic receipt. The remaining suggestions are provisional until fallback coverage completes.
 
-## Stop and remaining work
+## Authorized correction and remaining work
 
-TOOLING received the checked question generated by `capture-concerns-gate-3`. Proposed design: keep raw internal control data only in bounded memory and masked evidence separately; refuse secret/fingerprint collisions by name; finalize interrupted capture with uncertain suffixes masked while retaining observed byte counts and failed/incomplete outcomes. No design-dependent source edits have been made.
+TOOLING approved the capture design in native reply `000002` under gate `d4813d2e`, opening the restart gate. Raw internal control output stays in bounded memory apart from masked evidence. Checkout-root and fingerprint collisions refuse by variable name. Interrupted streams retain observed bytes while masking suffixes that could start a secret. Before-first-push edits cost no round.
 
-Await TOOLING’s design call and the required review fallback under gate `d4813d2e`. Then add the missing boundary tests and plants, continue the structural Nit attempt without resetting counts, and run the remaining full local review order. Focused code/errors/tests/comments/types review, trims, baseline Semgrep, lint-and-fix, exact-tree tidy, final heavy suite, version checks, current-main check, CI and the ready PR remain unrun. No push, PR, tag, release or live plugin-cache change occurred.
+The corrected source shares one `CaptureWriter` for commands and pipeline stages, including the observed-byte bound and finalization. EOF remains recorded when the final spool write fails. Capture failures also append ordinary error facts so a subsequent spool-load mismatch cannot replace the primary error; the legacy journal fold is unchanged.
+
+The first corrected focused gate, `candidate-4/gate/receipt.json`, is failed evidence: its pipeline spool-error fixture also injected into pipe forwarding, so its EOF assertion did not reach the intended boundary. The fixture now requires a regular spool descriptor. A focused direct check then reached EOF but exposed replacement of the primary capture cause by the later load mismatch. The shared error recorder now preserves that cause as an ordinary error fact. These are pre-push corrections during the incomplete Nit attempt, not a completed review round.
+
+### Capture class audit
+
+| Site                                                | Disposition                                                                                                                             |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `CaptureWriter.store`, `feed`, `finish`             | Shared masked persistence, raw-memory bound, byte counts and interrupted suffix completion. Named spool-privacy and interruption tests. |
+| `_command` selector and EOF handling                | Shared writer; EOF observation survives a final write error.                                                                            |
+| `_command` interruption finalizer                   | Finalizes every writer before stream closure; preserves primary errors as error facts.                                                  |
+| `_command` spool reload                             | Reader unchanged; observed journal bytes remain authoritative when file content differs.                                                |
+| `_pipeline_worker.pump_stream`                      | Shared writer for both channels; EOF and interrupted buffers retained.                                                                  |
+| `_pipeline_worker.capture_failure`                  | One recorder covers pump, finalizer and spool-flush failures.                                                                           |
+| `_pipeline_worker` forwarding and cleanup           | Raw forwarding stays in memory/pipes; ownership and cleanup limits unchanged.                                                           |
+| `pipeline_command` stage reloads                    | Bridge unchanged; new error facts retain primary causes despite a load mismatch.                                                        |
+| `fold_command` loaded and capture-error projection  | Unchanged for legacy receipt compatibility; primary error facts accumulate separately.                                                  |
+| `checked-gate.git`, `fingerprint`, `require_public` | Raw control data is parsed privately; publication rejects marked-secret collisions by name.                                             |
+| `checked-plant` shared command callers              | Caller surface and workspace/copy layer unchanged; legacy behavior covered by the focused gate and final suite.                         |
+
+TOOLING will supply the skill’s read-only anti-patterns fallback after the corrected commit and focused checks: Opus at `xhigh`, because this is new secret-handling code, one subagent per file group. A checked post must carry the frozen SHA and completed review inputs before those launches. Simplify must rerun through Codex because the capture edits touch its prior suggestions. Record the fallback results here; the structural Nit threshold remains active without resetting counts.
+
+TOOLING relay `000003` adds CONDUCTOR’s recurrence interim: any second instance of a previously fixed defect class stops the loop; the structural response audits the whole diff and every touched file, lists every inspected site, and plants each changed site. No completed prior round has been advanced here.
+
+Focused checks and new plants, the fallback, code/errors/tests/comments/types review, trims, baseline Semgrep, lint-and-fix, exact-tree tidy, final heavy suite, version checks, current-main check, CI and the ready PR remain. No push, PR, tag, release or live plugin-cache change occurred.

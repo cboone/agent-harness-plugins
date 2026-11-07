@@ -456,6 +456,7 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
                     except (OSError, ValueError) as error:
                         capture_error = failure_cause(error)
                         observe(journal, "capture-error", target, channel=channels[transport], cause=capture_error)
+                        observe(journal, "error", target, cause=capture_error)
                 process.stdout.close()
                 process.stderr.close()
                 # Keep the leader unreaped until its owned group is stopped and checked.
@@ -1214,6 +1215,12 @@ def _pipeline_worker(request, response, interruption):
                     journal.note_failure(failure_cause(error))
                 observe(journal, "reap", f"{target}/stage/{index}", reaped=True)
 
+    def capture_failure(row, channel, stage_target, error):
+        row["capture_error"] = failure_cause(error)
+        row["streams"][channel]["cause"] = row["capture_error"]
+        observe(journal, "capture-error", stage_target, channel=channel, cause=row["capture_error"])
+        observe(journal, "error", stage_target, cause=row["capture_error"])
+
     def pump(transport, destination, spool, row, channel, stage_target):
         with secret_context(secret_values):
             return pump_stream(transport, destination, spool, row, channel, stage_target)
@@ -1267,27 +1274,21 @@ def _pipeline_worker(request, response, interruption):
                             break
                         pending = pending[written:]
         except (OSError, ValueError) as error:
-            row["capture_error"] = failure_cause(error)
-            row["streams"][channel]["cause"] = row["capture_error"]
-            observe(journal, "capture-error", stage_target, channel=channel, cause=row["capture_error"])
+            capture_failure(row, channel, stage_target, error)
         finally:
             try:
                 if capture.finish():
                     row["output_truncated"] = True
                     observe(journal, "flags", stage_target, output_truncated=True)
             except (OSError, ValueError) as error:
-                row["capture_error"] = failure_cause(error)
-                row["streams"][channel]["cause"] = row["capture_error"]
-                observe(journal, "capture-error", stage_target, channel=channel, cause=row["capture_error"])
+                capture_failure(row, channel, stage_target, error)
             transport.close()
             if destination is not None and destination is not sys.stdout.buffer:
                 destination.close()
             try:
                 spool.flush()
             except (OSError, ValueError) as error:
-                row["capture_error"] = failure_cause(error)
-                row["streams"][channel]["cause"] = row["capture_error"]
-                observe(journal, "capture-error", stage_target, channel=channel, cause=row["capture_error"])
+                capture_failure(row, channel, stage_target, error)
 
     def cleanup_started():
         collect_exits()

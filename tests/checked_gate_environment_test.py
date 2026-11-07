@@ -306,6 +306,26 @@ class EnvironmentTests(unittest.TestCase):
                 self.assertEqual(row['result']['stdout'], 'diagnostic')
                 self.assertIn('injected spool write failure', row['result']['capture_error'])
 
+    def test_interrupted_flush_failure_keeps_primary_error(self):
+        sentinel = self.work / 'observed'
+        self.configure('import os,sys,time; from pathlib import Path; os.write(1,b"notice!"); Path(sys.argv[1]).write_text("observed"); time.sleep(5)')
+        self.manifest['checks'][0]['argv'].append(str(sentinel))
+        self.manifest['checks'][0]['timeout'] = 2
+        self.manifest['env'] = dict(TOKEN=dict(from_env='GATE_ENV_SAMPLE_SECRET', secret=True))
+        original = core.os.write
+        def write(descriptor, data):
+            if data == b'notice!':
+                raise OSError('injected interrupted flush failure')
+            return original(descriptor, data)
+        with mock.patch.dict(os.environ, GATE_ENV_SAMPLE_SECRET=secrets.token_hex(24)), \
+                mock.patch.object(core.os, 'write', mock.create_autospec(original, side_effect=write)):
+            value = self.run_gate()
+        self.assertEqual(self.artifact_bytes(sentinel), b'observed')
+        self.assertEqual(self.code, 1)
+        self.assertTrue(value['checks'][0]['result']['timed_out'])
+        self.assertEqual(value['checks'][0]['result']['stdout'], 'notice!')
+        self.assertIn('injected interrupted flush failure', value['checks'][0]['result']['capture_error'])
+
     def interrupted_capture(self, pipeline):
         sentinel = self.work / 'observed'
         script = ('import os,sys,time; from pathlib import Path; '

@@ -1,6 +1,6 @@
 --- a/plugins/plant-defects/scripts/checked_core.py
 +++ b/plugins/plant-defects/scripts/checked_core.py
-@@ -508,7 +508,7 @@
+@@ -509,7 +509,7 @@
              output_truncated = output_truncated or any(len(data) > OUTPUT_LIMIT for data in output)
              observe(journal, "flags", target, output_truncated=output_truncated)
              stdout, stderr = [data[:OUTPUT_LIMIT].decode("utf-8", errors="replace") for data in output]
