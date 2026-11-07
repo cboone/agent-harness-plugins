@@ -2,9 +2,9 @@
 
 Issue: [agent-harness-plugins 743](https://github.com/cboone/agent-harness-plugins/issues/743).
 Start: CONDUCTOR gate `de902e9b`, Codex profile `normal-max-high`.
-Status: TOOLING's measurement-first restart on gate `de902e9b`. Measure trusted
-bundles, subjects and other code separately before building. If subjects dominate,
-stop for a phase/workspace decision; bundle caching remains conditional.
+Status: measurement-first work stopped at subject-copy dominance. Design-only
+proposal: `2026-11-07-private-plant-phase-workspaces.md`. Await the design decision;
+no cache implementation is authorized.
 
 ## Existing paths and scope decision
 
