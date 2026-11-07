@@ -198,7 +198,7 @@
       }
     },
     {
-      "name": "scope-map-commit-the-plan-as-one-commit-then-the-changes-as-another",
+      "name": "scope-map-plan-then-code",
       "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-map-commit-the-plan-as-one-commit-then-the-changes-as-another.patch",
       "red": {
         "exit_code": 1,

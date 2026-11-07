@@ -93,3 +93,12 @@ baseline was inspected after draft commit `4f342c4c`; no pass was recorded and
 no review launched. This sequencing mistake was reported through mailbox
 message 000006. The next commit is the action of a checked gate that runs the
 unchanged contract command first.
+
+## Expanded plant manifest correction
+
+External `evidence/focused-3/receipt.json` records the refused plant run and
+render. The runner rejected an overlong variant label before executing any
+mutation; no plant credit or checked report was published. The label is
+shortened without changing its patch or assertion, and the preflight checks
+the runner's label contract before attempting another gated run. Structural
+Important round 2 has not launched on this draft.

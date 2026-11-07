@@ -3,6 +3,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -10,6 +11,9 @@ import sys
 import tempfile
 root = Path.cwd()
 manifest = json.loads((root / "2026-11-07-committed-plan-detection-plants.json").read_text())
+declarations = manifest["variants"] + manifest["controls"]
+if any(not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", row["name"]) for row in declarations):
+    raise SystemExit("Invalid plant declaration label")
 wrapper = root / manifest["check"]
 expected = "f38d5c15fd490b7e77492c1d540b2c89175c2ed978bbf4bb404e6a2ab02fdbdf"
 if hashlib.sha256(wrapper.read_bytes()).hexdigest() != expected:
@@ -21,7 +25,7 @@ for name in (manifest["check"], "tests/plan_handling_test.py", "docs/reviews/202
     if any("trap" + space in text for space in " \t\n\r"):
         raise SystemExit("Fixture instrumentation refused")
 # No artifact captures or test doubles: checks call Git and inspect its returned bytes.
-for declaration in manifest["variants"] + manifest["controls"]:
+for declaration in declarations:
     with tempfile.TemporaryDirectory(prefix="plan-preflight-") as directory:
         copy = Path(directory)
         for name in manifest["inputs"]:
