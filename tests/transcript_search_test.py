@@ -24,14 +24,6 @@ loader.exec_module(subject)
 METRICS = []
 
 
-def read_json(path, keys):
-    if not path.is_file():
-        raise AssertionError('artifact missing: ' + str(path))
-    data = json.loads(path.read_text())
-    if not isinstance(data, dict) or not set(keys) <= data.keys():
-        raise AssertionError('artifact shape: ' + str(path))
-    return data
-
 
 class Trial(unittest.TestCase):
     def require(self, condition, assertion):
@@ -96,7 +88,10 @@ class Trial(unittest.TestCase):
             code = subject.main()
         raw = output.getvalue()
         value = json.loads(raw)
-        self.require(isinstance(value,dict) and 'coverage' in value, 'output-shape')
+        self.require(isinstance(value,dict) and isinstance(value.get('coverage'),dict), 'output-shape')
+        self.require({'state','counts','sources'} <= value['coverage'].keys()
+                     and isinstance(value['coverage']['counts'],dict)
+                     and isinstance(value['coverage']['sources'],list), 'coverage-shape')
         METRICS.append({'command':command,'exit':code,'runtime_seconds':time.perf_counter()-started,
                         'serialized_bytes':len(raw.encode()),'index_bytes':self.db.stat().st_size,
                         'sidecar_bytes':sum(p.stat().st_size for p in self.root.glob('search.sqlite-*'))})
@@ -138,10 +133,16 @@ class Trial(unittest.TestCase):
         self.require(table in ('messages','search_index'), 'table-shape')
         with contextlib.closing(sqlite3.connect(self.db)) as db:
             if path is None:
-                return db.execute('SELECT count(*) FROM '+table).fetchone()[0]
+                row = db.execute('SELECT count(*) FROM '+table).fetchone()
+                self.require(row is not None and len(row)==1, 'count-shape')
+                return row[0]
             if table == 'messages':
-                return db.execute('SELECT count(*) FROM messages WHERE path=?',(path,)).fetchone()[0]
-            return db.execute('SELECT count(*) FROM search_index WHERE text MATCH ?',('signal00',)).fetchone()[0]
+                row = db.execute('SELECT count(*) FROM messages WHERE path=?',(path,)).fetchone()
+                self.require(row is not None and len(row)==1, 'count-shape')
+                return row[0]
+            row = db.execute('SELECT count(*) FROM search_index WHERE text MATCH ?',('signal00',)).fetchone()
+            self.require(row is not None and len(row)==1, 'count-shape')
+            return row[0]
 
     def test_citations(self):
         self.build()
