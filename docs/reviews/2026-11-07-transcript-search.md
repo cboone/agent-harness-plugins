@@ -115,3 +115,16 @@ for the rerun. Counts and all evidence remain preserved.
 Implementation stays sample-only. Correctness review, trims, Semgrep, final
 lint, tidy, final suite, version check and ready PR still follow the structural
 round. TOOLING owns the merge hold; the worker stops at the ready PR.
+
+## Structural review: first Important round
+
+Reviewed frozen commit `50ab887d01148d89ce2732580971840c745ae199` with the same model, effort and read-only settings. Input hashes remained unchanged and the before/after scope comparison found no lasting changes. The interrupted attempt did not consume another round.
+
+### Unenforced trust boundary: SQLite journal paths can overwrite approved inputs
+
+- Reviewer label: `important`.
+- Our severity: Important. The alias guard protects only the database file. A valid manifest named /private/search.sqlite-journal passes validation with --db /private/search.sqlite. Opening the new database and creating its schema lets SQLite overwrite or remove that manifest as its rollback journal. An approved source at the journal path is likewise exposed. Reject collisions between database artifacts and manifest/source paths, including hard-link aliases, before opening SQLite.
+- Take or record: take. Reserve database, journal, WAL, shared-memory and lock paths before SQLite opens; reject input aliases, links and nonregular artifacts. Sample tests cover manifest/source collisions and hard links, with guarded artifact reads.
+- Review again: yes, behavior changes. Advance to the second Important round with report-only simplify included.
+
+This mechanism concerns SQLite implicit writable artifacts, unlike the earlier source-directory traversal read. It is not a recurrence of that earlier mechanism. The simplification output reported no findings at this threshold.

@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -249,8 +249,7 @@
+@@ -256,8 +256,7 @@
      try:
          db.execute('BEGIN IMMEDIATE')
          # Reconcile actual content and FTS storage, including removed sources.

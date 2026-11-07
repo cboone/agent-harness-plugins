@@ -197,11 +197,18 @@ def connect(path):
 @contextlib.contextmanager
 def locked_database(path, inputs):
     p = Path(path)
-    if any(component.is_symlink() for component in (p, *p.parents)):
-        raise ValueError('database path contains a link')
-    for source in inputs:
-        if p.exists() and Path(source).exists() and os.path.samefile(p, source):
-            raise ValueError('database aliases an input')
+    artifacts = [Path(str(p) + suffix) for suffix in ('', '-journal', '-wal', '-shm', '.lock')]
+    for artifact in artifacts:
+        if any(component.is_symlink() for component in (artifact, *artifact.parents)):
+            raise ValueError('database artifact contains a link')
+        if artifact.exists():
+            info = artifact.stat()
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                raise ValueError('database artifact is not an unaliased regular file')
+        for source in inputs:
+            if artifact == Path(source) or (artifact.exists() and Path(source).exists()
+                                           and os.path.samefile(artifact, source)):
+                raise ValueError('database artifact aliases an input')
     fd = os.open(str(p) + '.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, 'rb') as lock:
         if not stat.S_ISREG(os.fstat(lock.fileno()).st_mode):

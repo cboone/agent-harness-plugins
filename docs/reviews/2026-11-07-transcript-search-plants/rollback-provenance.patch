@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -232,7 +232,7 @@
+@@ -239,7 +239,7 @@
                  raise SourceError('unstable')
          except SourceError as exc:
              outcome = exc.outcome

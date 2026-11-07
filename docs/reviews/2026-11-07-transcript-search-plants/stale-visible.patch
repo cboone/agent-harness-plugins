@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -287,7 +287,7 @@
+@@ -294,7 +294,7 @@
          try:
              current = digest(read_regular(path))
              state = old.get('outcome', 'stale')

@@ -26,6 +26,7 @@ plants = [
     ('null-text', "if text is not absent:", "if text is not absent and text is not None:", 'null-text'),
     ('custom-tool-input', "role, text = 'assistant', payload['input']", "pass  # discard custom tool input", 'custom-tool-input'),
     ('repeated-event', "and message['line'] == previous['line'] + 1:", "and message['line'] == previous['line'] + 1:", 'repeated-event'),
+    ('artifact-collision', "for suffix in ('', '-journal', '-wal', '-shm', '.lock')", "for suffix in ('',)", 'artifact-collision'),
     ('completion-after-erasure', "UPDATE attempts SET state='publishing' WHERE generation=?", "UPDATE attempts SET state='completed' WHERE generation=?", 'completion-after-erasure'),
     ('rollback-provenance', "successful = previous.get(path, {}).get('successful')", "successful = observed if outcome == 'ok' else previous.get(path, {}).get('successful')", 'rollback-provenance'),
     ('last-successful', "'SELECT o.* FROM outcomes o WHERE generation=(SELECT max(generation) FROM outcomes p WHERE p.path=o.path)'", "'SELECT * FROM outcomes WHERE generation=(SELECT max(generation) FROM outcomes)'", 'last-successful'),

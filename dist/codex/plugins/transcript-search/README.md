@@ -36,7 +36,7 @@ Every search and status rehashes every listed source, including sources outside 
 
 Rebuild replaces content and FTS rows transactionally, reconciles deletions and manifest removals, and vacuums obsolete index pages. Attempts and per-source outcomes persist separately from publication; a restarted running attempt becomes interrupted. The ledger retains manifest hashes, attempted and committed generations, diagnostics, observed hashes and last-successful hashes. Coverage details are bounded to 100 sources; aggregate counts cover all sources. Labels and paths are retained as ledger metadata, so do not put secrets in them.
 
-This is a local private index, not a secure storage service. Source files must be exact regular-file paths without links or globs. The manifest grants the read scope; result filters never broaden it. The database needs a private writable directory. SQLite transactions protect publication, but source mutation after the last hash check can invalidate a citation, so consumers must verify its hash.
+This is a local private index, not a secure storage service. Source files must be exact regular-file paths without links or globs. The manifest grants the read scope; result filters never broaden it. The database needs a private writable directory. Its database, journal, WAL, shared-memory and lock paths cannot alias inputs; existing artifacts must be regular files without links or hard-link aliases. SQLite transactions protect publication, but source mutation after the last hash check can invalidate a citation, so consumers must verify its hash.
 
 ## Related plugins
 

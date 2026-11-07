@@ -107,7 +107,7 @@ class Trial(unittest.TestCase):
                      and isinstance(value['coverage']['counts'],dict)
                      and isinstance(value['coverage']['sources'],list), 'coverage-shape')
         METRICS.append({'command':command,'exit':code,'runtime_seconds':time.perf_counter()-started,
-                        'serialized_bytes':len(raw.encode()),'index_bytes':self.db.stat().st_size,
+                        'serialized_bytes':len(raw.encode()),'index_bytes':self.db.stat().st_size if self.db.is_file() else 0,
                         'sidecar_bytes':sum(p.stat().st_size for p in self.root.glob('search.sqlite-*'))})
         return code, value, raw
 
@@ -380,6 +380,46 @@ class Trial(unittest.TestCase):
         with patch.object(subject.sqlite3,'connect',tracked_connect):
             self.build()
         self.require(states==['publishing'], 'completion-after-erasure')
+
+    def artifact_bytes(self, path):
+        self.require(path.is_file(), 'artifact-collision')
+        data = path.read_bytes()
+        try:
+            record = json.loads(data.splitlines()[0]) if data else None
+        except (ValueError, UnicodeError):
+            self.fail('ASSERTION: artifact-collision')
+        self.require(isinstance(record,dict) and ('sources' in record or 'type' in record), 'artifact-collision')
+        return data
+
+    def test_artifact_collisions(self):
+        original_manifest = self.manifest
+        original_sources = list(self.sources)
+        for suffix in ('', '-journal', '-wal', '-shm', '.lock'):
+            target = Path(str(self.db)+suffix)
+            self.manifest = target
+            self.write_manifest()
+            expected = self.artifact_bytes(target)
+            code,value,_ = self.call('rebuild')
+            self.require(code==2 and value['coverage'].get('state')=='unavailable'
+                         and self.artifact_bytes(target)==expected, 'artifact-collision')
+            target.unlink()
+        self.manifest = original_manifest
+        for suffix in ('-journal', '-wal', '-shm', '.lock'):
+            target = Path(str(self.db)+suffix)
+            target.write_bytes(Path(original_sources[0]['path']).read_bytes())
+            self.sources = [dict(original_sources[0],path=str(target)), *original_sources[1:]]
+            self.write_manifest()
+            expected = self.artifact_bytes(target)
+            code,_,_ = self.call('rebuild')
+            self.require(code==2 and self.artifact_bytes(target)==expected, 'artifact-collision')
+            target.unlink()
+        self.sources = original_sources
+        self.write_manifest()
+        target = Path(str(self.db)+'-journal')
+        os.link(self.sources[0]['path'],target)
+        expected = self.artifact_bytes(target)
+        code,_,_ = self.call('rebuild')
+        self.require(code==2 and self.artifact_bytes(target)==expected, 'artifact-collision')
 
 
 if __name__ == '__main__':

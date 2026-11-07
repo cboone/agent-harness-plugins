@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -218,7 +218,7 @@
+@@ -225,7 +225,7 @@
      generation = db.execute('SELECT coalesce(max(generation),0)+1 FROM attempts').fetchone()[0]
      db.execute('INSERT INTO attempts VALUES (?,?,?)', (generation, manifest_hash, 'running'))
      previous = {r['path']: dict(r) for r in db.execute(
