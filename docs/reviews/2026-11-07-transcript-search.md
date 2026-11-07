@@ -138,3 +138,86 @@ The sample trial and complete plant manifest have a verified receipt at the same
 ## Trial measurements
 
 The trial records each command, exit, runtime, serialized bytes, index bytes and sidecar bytes. Measurement rows additionally name the testcase and whether the index path existed before invocation, allowing the successful recall-case rebuild and searches to be compared as cold and warm samples. Known-answer recall and message totals come from the trial output, not handwritten report figures.
+
+## Correctness review: Nit round, awaiting conductor call
+
+Frozen head `3b8a0c27a6e4c0d2584f063a3b01ee093890d679`. Code, errors, tests, comments and types ran through the owned codex-aspects helper with gpt-6.1-sol, high effort, an 872000-token window and read-only sandboxes. Output validation, pre/post input hashes and the unchanged before/after scope were checked in the same strict call as this record. No clean end state is claimed.
+
+### code: Uncited: The Python helper lacks the exclusion required by repository validation.
+
+- Reviewer label: `critical`.
+- Our severity: Important (proposed; conductor call pending). docs/plugin-development.md requires: "Non-Bash files in script directories need a named language-specific exclusion in the same policy." The new Python helper has no entry in bin/lib/error-output-policy.json. bin/check-fixture-environments includes this path, rejects its Python shebang without that exclusion, and exits 1, blocking make validate and make test-all.
+- Take or record: take, after the severity/recurrence gate is resolved.
+- Review again: yes for product behavior; test/docs-only edits do not add a round.
+
+### code: Uncited: Byte-budget clipping leaves the result-truncation flag false.
+
+- Reviewer label: `important`.
+- Our severity: Important. When the byte budget removes hits, bounded_output pops results without setting results_truncated. If all matches initially fit within --limit, more is false, so a response can lose every hit while reporting results_truncated:false. The general truncated flag signals some omission but does not accurately identify the omitted results.
+- Take or record: take, after the severity/recurrence gate is resolved.
+- Review again: yes for product behavior; test/docs-only edits do not add a round.
+
+### errors: Uncited: Error responses discard actionable failure details.
+
+- Reviewer label: `important`.
+- Our severity: Important. The boundary handler discards every non-SourceError message. Invalid dialects produce only "ValueError", while missing FTS5 support, database corruption and publication failures become generic SQLite exception names. No other diagnostic preserves the cause, operation or remedy, leaving users unable to distinguish configuration problems from storage failures.
+- Take or record: take, after the severity/recurrence gate is resolved.
+- Review again: yes for product behavior; test/docs-only edits do not add a round.
+
+### errors: Uncited: Invalid Unicode escapes abort publication for every source.
+
+- Reviewer label: `important`.
+- Our severity: Important. A JSON message containing an escaped lone surrogate such as U+D800 passes json.loads and this string check without diagnostics. Binding that text to SQLite later raises UnicodeEncodeError, aborting the entire publication. Subsequent searches suppress healthy sources too because the latest attempt failed, instead of reporting only the affected source as partial with a physical-line diagnostic.
+- Take or record: take, after the severity/recurrence gate is resolved.
+- Review again: yes for product behavior; test/docs-only edits do not add a round.
+
+### tests: Uncited: Concurrent database access lacks regression coverage.
+
+- Reviewer label: `important`.
+- Our severity: Important. Criticality: 8/10. Every helper invocation runs sequentially in one process, so removing the database flock would leave the suite green. Concurrent status or rebuild commands could then mark an active generation interrupted or interleave rebuild outcomes, undermining publication and coverage guarantees.
+- Take or record: take, after the severity/recurrence gate is resolved.
+- Review again: yes for product behavior; test/docs-only edits do not add a round.
+
+### tests: Uncited: Single-token queries do not test all-terms matching.
+
+- Reviewer label: `important`.
+- Our severity: Important. Criticality: 7/10. All search assertions use single-token queries. Changing the query builder from AND to OR, or retaining only the first token, would pass every existing test while returning records that fail the documented all-terms contract.
+- Take or record: take, after the severity/recurrence gate is resolved.
+- Review again: yes for product behavior; test/docs-only edits do not add a round.
+
+### tests: Uncited: Mixed-health searches do not verify result eligibility and global coverage together.
+
+- Reviewer label: `important`.
+- Our severity: Important. Criticality: 7/10. Failure-state tests query only the affected source's token and an absent token, while filter tests use entirely healthy sources. Suppressing every source whenever one becomes stale or partial would pass, as would computing coverage only over filtered sources and incorrectly reporting complete coverage when an excluded source fails.
+- Take or record: take, after the severity/recurrence gate is resolved.
+- Review again: yes for product behavior; test/docs-only edits do not add a round.
+
+### comments: Put the query before options in the argument hint.
+
+- Reviewer label: `suggestion`.
+- Our severity: Nit. Uncited: The argument hint places [query] after the options. With the helper's parse_args() and optional positional query, `search --manifest /approved/sources.json --db /private/search.sqlite release` rejects `release` as an unrecognized argument. The workflow examples correctly put the query immediately after `search`.
+- Take or record: take, after the severity/recurrence gate is resolved.
+- Review again: yes for product behavior; test/docs-only edits do not add a round.
+
+### comments: Qualify the JSON-output guarantee for argument errors.
+
+- Reviewer label: `suggestion`.
+- Our severity: Nit. Uncited: 'JSON is always emitted' excludes no error cases, but parse_args() and parser.error() execute outside the JSON error handler. Missing required arguments, an invalid command, or --limit 101 produce argparse text on stderr and empty stdout, even with --json. A consumer relying on the documented guarantee cannot decode those responses.
+- Take or record: take, after the severity/recurrence gate is resolved.
+- Review again: yes for product behavior; test/docs-only edits do not add a round.
+
+### types: Uncited: Message validation admits text that SQLite cannot store.
+
+- Reviewer label: `important`.
+- Our severity: Important. Parsed message record (dict): invariants include an allowed role, SQLite-encodable text, and valid physical citation coordinates. Ratings: encapsulation 6/10, invariant expression 5/10, invariant usefulness 9/10, invariant enforcement 5/10. Checking isinstance(text, str) admits isolated Unicode surrogates decoded from JSON escapes such as "\ud800". Parsing reports no diagnostic and records the source as ok, but inserting its text into SQLite raises UnicodeEncodeError. Publication then rolls back for every source instead of marking only the affected source partial.
+- Take or record: take, after the severity/recurrence gate is resolved.
+- Review again: yes for product behavior; test/docs-only edits do not add a round.
+
+### types: Uncited: Session identifiers are coerced instead of validated.
+
+- Reviewer label: `important`.
+- Our severity: Important. Parsed message session identity (str): invariants require preserving a supplied session identifier without inventing or conflating identities. Ratings: encapsulation 6/10, invariant expression 4/10, invariant usefulness 9/10, invariant enforcement 3/10. Both sessionId and session_meta.payload.id are converted with str() without validating their original types. A session_meta record with id:null therefore assigns subsequent hits to the fabricated session "None", produces no diagnostic, and can receive complete coverage. Objects and arrays are likewise accepted as session identifiers; distinct JSON values such as null and "None" collapse to the same identity used by deduplication.
+- Take or record: take, after the severity/recurrence gate is resolved.
+- Review again: yes for product behavior; test/docs-only edits do not add a round.
+
+The validation blocker is a build failure, which repository rules rate Important; the reviewer Critical label needs a conductor downgrade call before fixes. Unicode and session-identity validation may extend the earlier parser-boundary class. TOOLING has been asked to decide recurrence treatment and name a structural correction covering UTF-8 manifest fields, session identities and normalized text. No implementation or further review launch proceeds before that answer.
