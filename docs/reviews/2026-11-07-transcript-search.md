@@ -257,3 +257,60 @@ Correctness round counts remain Nit round completed, first Important round next.
 The structural loop's historical end state does not substitute for these pending
 checks. Pending source and fixture changes are committed before the next private
 preflight, gated plants and frozen review launch.
+
+## Correctness review: first Important round
+
+Frozen head `459520324bc19d6aaae2d97f526c634fce33eff9`. The selected aspects completed with the same explicit settings. Input hashes remained unchanged; comparison found no lasting scope changes. The validators and scope checks ran in the same strict call as this record. Loop end: stopped: recurring defect.
+
+### code: Uncited: Query tokenization misses words containing combining marks.
+
+- Reviewer label: `important`.
+- Our severity: Important. Python's \w excludes combining marks, while SQLite's default FTS5 tokenizer retains them within words. A query containing decomposed “naïve” (i followed by U+0308) becomes `"nai" AND "ve"`, which cannot match an indexed “naïve”, even though SQLite matches the original query directly. The command therefore returns zero hits with complete coverage for valid Unicode text.
+- Take or record: take.
+- Review again: yes, behavior changes; continue to the existing second Important round after correction.
+
+### errors: Uncited: Deeply nested JSON aborts the entire rebuild without a coverage response.
+
+- Reviewer label: `important`.
+- Our severity: Important. A JSONL record containing an array nested beyond Python's recursion limit raises RecursionError from json.loads(). Neither parse() nor main() handles that exception. One such record therefore aborts the entire rebuild with a traceback and no JSON coverage response, leaves the attempt running, and prevents otherwise healthy sources from remaining eligible on subsequent commands.
+- Take or record: take.
+- Review again: yes, behavior changes; continue to the existing second Important round after correction.
+
+### errors: Uncited: Publication-time source failures identify the database as the failed file.
+
+- Reviewer label: `important`.
+- Our severity: Important. If a source becomes unreadable or changes during the final publication recheck at lines 322–324, SourceError reaches this handler while context_path still contains args.db. The response consequently identifies the database as the missing, unreadable or unstable file. The rollback records only a failed attempt, leaving the source outcomes without the actual failure diagnostic; a transient failure can therefore become impossible to attribute from later status output.
+- Take or record: take.
+- Review again: yes, behavior changes; continue to the existing second Important round after correction.
+
+### tests: Uncited: Database-artifact symlink rejection lacks regression coverage.
+
+- Reviewer label: `important`.
+- Our severity: Important. Criticality: 8/10. Artifact tests cover direct input collisions and a hard link, but never a symlink at the database, sidecar, or database-parent path. Source-link tests exercise a separate reader. Removing the artifact symlink rejection could therefore escape coverage and allow SQLite to modify an unrelated database through a linked path.
+- Take or record: take.
+- Review again: yes, behavior changes; continue to the existing second Important round after correction.
+
+### tests: Uncited: Post-commit storage-erasure failures are untested.
+
+- Reviewer label: `important`.
+- Our severity: Important. Criticality: 8/10. The completion-order test observes a successful VACUUM, while interruption and rollback tests fail before publication commits. Nothing exercises VACUUM failure after COMMIT. A regression that reports completion despite failed obsolete-storage erasure could pass these tests and let subsequent commands claim complete coverage.
+- Take or record: take.
+- Review again: yes, behavior changes; continue to the existing second Important round after correction.
+
+### tests: Uncited: Ambiguous Codex mirror ordering lacks negative tests.
+
+- Reviewer label: `important`.
+- Our severity: Important. Criticality: 7/10. Fixtures exercise adjacent event/response pairs and a repeated event following an already paired response, but never ambiguous mirror ordering. Removing the ambiguous-mirror-order diagnostic would leave those assertions satisfied while reversed or separated duplicate records receive complete coverage and duplicate citations.
+- Take or record: take.
+- Review again: yes, behavior changes; continue to the existing second Important round after correction.
+
+### comments: Uncited: Qualify which diagnostic fields are present.
+
+- Reviewer label: `suggestion`.
+- Our severity: Nit. The README promises physical-line and field identifiers for source diagnostics. However, malformed JSON produces only `line` and `outcome`, while file-read failures produce `outcome` and `errno` without either `line` or `field`. Consumers cannot treat the documented fields as universally present.
+- Take or record: record.
+- Review again: no; record this below-threshold wording finding.
+
+TOOLING sequence 000007 approved the source-owned diagnostic correction and explicit JSON depth limit. Fault injection must cover every reader and publication stage, preserving attribution, durable outcomes and controlled text. Query tokenization and the other Important test gaps are taken; the README Nit is recorded. Another recurrence in either diagnostic or parsed-input class goes to Chris (he/him) as a design question. Counts are unchanged.
+
+The sample trial and complete plant run/render at this correction tree have a verified receipt at `/Users/ctm/.local/state/codex-mailboxes/tooling/transcript-search-build/worker/evidence/plants-gate-5/receipt.json`; it was verified against the current tree in the same call as this record. This becomes historical evidence after subsequent source edits.
