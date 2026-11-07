@@ -43,12 +43,18 @@ def main():
                 parent = parents.get(call)
                 while parent is not None and not isinstance(parent, ast.FunctionDef):
                     parent = parents.get(parent)
-                if parent is None or parent.name != 'artifact_bytes':
+                guarded = parent is not None and parent.name == 'artifact_bytes' and any(
+                    isinstance(part, ast.Call) and ast.unparse(part.func) == 'self.assertTrue'
+                    and part.args and isinstance(part.args[0], ast.Call)
+                    and ast.unparse(part.args[0].func) == 'path.is_file' for part in ast.walk(parent))
+                if not guarded:
                     raise ValueError('unguarded fixture artifact read: ' + name)
             if spelling.startswith('mock.') and spelling != 'mock.patch.dict':
                 raise ValueError('test double needs a contract: ' + name)
     subprocess.run(['bash', '-n', str(destination / manifest['check'])], check=True)
-    # No Bash libraries are loaded by this fixture. Import the Python entry and its core through the judge.
+    subprocess.run(['bash', '-c', 'set -euo pipefail\nsource "$1"', '_',
+                    str(destination / 'bin/lib/git-environment.bash')], env=environment, check=True)
+    # Import the Python entry and its core through the judge before running any test.
     subprocess.run(['uv', 'run', '--no-project', '--python', '>=3.13', '-c',
                     'import runpy; runpy.run_path("' + prefix + 'judge.py", run_name="preflight")'],
                    cwd=destination, env=environment, check=True)

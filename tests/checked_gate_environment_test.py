@@ -66,7 +66,7 @@ class EnvironmentTests(unittest.TestCase):
             self.assertIn(key, value, 'required receipt field is missing')
         self.assertIsInstance(value['journal'], list)
         self.assertIsInstance(value['checks'], list)
-        return value
+        return gate.load(path)
 
     def run_gate(self):
         self.count += 1
@@ -231,7 +231,7 @@ class EnvironmentTests(unittest.TestCase):
             result = scrubber.feed(raw[:split]) + scrubber.feed(raw[split:]) + scrubber.feed(b'', final=True)
             self.assertTrue(result == b'prefix-' + b'*' * len(secret) + b'-suffix', 'secret masking failed')
         with core.secret_context([secret]):
-            self.assertNotIn(secret, core.failure_cause(ValueError(secret)))
+            self.assertTrue(secret not in core.failure_cause(ValueError(secret)), 'secret leak reached a failure message')
 
     def test_environment_declaration_validation(self):
         for update in (dict(env={'BAD=NAME': 'x'}), dict(env={'PYTHONDONTWRITEBYTECODE': '0'}),
