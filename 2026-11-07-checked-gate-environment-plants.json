@@ -1,5 +1,5 @@
 {
-  "inputs": ["plugins/plant-defects/scripts/checked-gate", "plugins/plant-defects/scripts/checked_core.py", "bin/lib/git-environment.bash", "tests/checked_gate_environment_test.py", "tests/data/checked-gate-1.3.0-receipt.json.gz", "tests/fixtures/checked-gate-pump-error.py", "docs/reviews/2026-11-07-checked-gate-environment-plants/check.sh", "docs/reviews/2026-11-07-checked-gate-environment-plants/judge.py", "docs/reviews/2026-11-07-checked-gate-environment-plants/control.txt", "docs/reviews/2026-11-07-checked-gate-environment-plants/compatibility-control.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/missing-reference.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/missing-path.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/undeclared-inheritance.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/environment-fingerprint.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/secret-capture.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/legacy-inheritance.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/command-tail-finalizer.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/pipeline-tail-finalizer.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/raw-control-memory.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/secret-evidence-collision.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/spool-privacy.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/command-eof-observation.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/pipeline-eof-observation.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/action-environment.patch"],
+  "inputs": ["plugins/plant-defects/scripts/checked-gate", "plugins/plant-defects/scripts/checked_core.py", "bin/lib/git-environment.bash", "tests/checked_gate_environment_test.py", "tests/data/checked-gate-1.3.0-receipt.json.gz", "tests/fixtures/checked-gate-pump-error.py", "docs/reviews/2026-11-07-checked-gate-environment-plants/check.sh", "docs/reviews/2026-11-07-checked-gate-environment-plants/judge.py", "docs/reviews/2026-11-07-checked-gate-environment-plants/control.txt", "docs/reviews/2026-11-07-checked-gate-environment-plants/compatibility-control.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/missing-reference.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/missing-path.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/undeclared-inheritance.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/environment-fingerprint.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/secret-capture.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/legacy-inheritance.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/command-tail-finalizer.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/pipeline-tail-finalizer.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/raw-control-memory.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/secret-evidence-collision.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/spool-privacy.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/command-eof-observation.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/pipeline-eof-observation.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/action-environment.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/pipeline-interrupted-eof.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/capture-primary-cause.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/capture-observer-bypass.patch"],
   "check": "docs/reviews/2026-11-07-checked-gate-environment-plants/check.sh",
   "timeout": 90,
   "git_timeout": 30,
@@ -132,6 +132,33 @@
       "red": {
         "exit_code": 1,
         "contains": ["ENVIRONMENT ASSERTION: test_action_environment_is_scrubbed", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "pipeline-interrupted-eof",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/pipeline-interrupted-eof.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_pipeline_timeout_eof_masks_uncertain_suffix", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "capture-primary-cause",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/capture-primary-cause.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_interrupted_flush_failure_keeps_primary_error", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "capture-observer-bypass",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/capture-observer-bypass.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_capture_failure_observations_are_centralized", "ENVIRONMENT VERDICT: red"],
         "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
       }
     }

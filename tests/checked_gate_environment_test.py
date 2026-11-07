@@ -1,6 +1,7 @@
 """Environment contracts for opted-in gates and released receipt compatibility."""
 
 import base64
+import ast
 import contextlib
 import copy
 import gzip
@@ -326,7 +327,7 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(value['checks'][0]['result']['stdout'], 'notice!')
         self.assertIn('injected interrupted flush failure', value['checks'][0]['result']['capture_error'])
 
-    def interrupted_capture(self, pipeline):
+    def interrupted_capture(self, pipeline, timeout=False):
         sentinel = self.work / 'observed'
         script = ('import os,sys,time; from pathlib import Path; '
                   'os.write(1,b"notice "+os.environ["TOKEN"][:12].encode()); '
@@ -334,7 +335,7 @@ class EnvironmentTests(unittest.TestCase):
         self.configure('pass')
         command = [sys.executable, '-c', script, str(sentinel)]
         check = self.manifest['checks'][0]
-        check['timeout'] = 8 if pipeline else 2
+        check['timeout'] = 8 if pipeline and not timeout else 2
         if pipeline:
             del check['argv']
             check['pipeline'] = [command, [sys.executable, '-c', 'import sys; sys.stdin.read()']]
@@ -343,7 +344,7 @@ class EnvironmentTests(unittest.TestCase):
         self.manifest['env'] = dict(TOKEN=dict(from_env='GATE_ENV_SAMPLE_SECRET', secret=True))
         original = core.command
         def worker(args, root, limit, **options):
-            if len(args) > 2 and args[2] == 'pipeline-worker':
+            if not timeout and len(args) > 2 and args[2] == 'pipeline-worker':
                 args = [args[0], str(PUMP_ERROR), str(GATE.parent), *args[3:]]
             return original(args, root, limit, **options)
         with mock.patch.dict(os.environ, GATE_ENV_SAMPLE_SECRET=secrets.token_hex(24)), \
@@ -354,9 +355,9 @@ class EnvironmentTests(unittest.TestCase):
         result = (value['checks'][0]['result']['stages'][0]['result'] if pipeline
                   else value['checks'][0]['result'])
         self.assertTrue(result['stdout'] == 'notice ' + '*' * 12, 'interrupted diagnostic was lost or exposed')
-        if pipeline:
+        if pipeline and not timeout:
             self.assertIn('injected capture read failure', result['capture_error'])
-        else:
+        elif not pipeline:
             self.assertTrue(result['timed_out'])
         self.assertTrue(value['action_refused'])
 
@@ -365,6 +366,9 @@ class EnvironmentTests(unittest.TestCase):
 
     def test_pipeline_capture_error_keeps_masked_diagnostic(self):
         self.interrupted_capture(True)
+
+    def test_pipeline_timeout_eof_masks_uncertain_suffix(self):
+        self.interrupted_capture(True, timeout=True)
 
     def test_action_environment_is_scrubbed(self):
         self.configure('pass')
@@ -384,6 +388,21 @@ class EnvironmentTests(unittest.TestCase):
             self.assertTrue(result == b'prefix-' + b'*' * len(secret) + b'-suffix', 'secret masking failed')
         with core.secret_context([secret]):
             self.assertTrue(secret not in core.failure_cause(ValueError(secret)), 'secret leak reached a failure message')
+
+    def test_interrupted_scrubber_handles_overlapping_prefixes(self):
+        for secret in (secrets.token_hex(24), secrets.token_hex(1) * 32):
+            for count in range(len(secret)):
+                scrubber = core.OutputScrubber([secret])
+                result = scrubber.feed(b'notice!' + secret[:count].encode()) + scrubber.finish(interrupted=True)
+                self.assertTrue(result == b'notice!' + b'*' * count, 'interrupted prefix was lost or exposed')
+
+    def test_capture_failure_observations_are_centralized(self):
+        source, _ = core.read_regular(GATE.with_name('checked_core.py'))
+        tree = ast.parse(source)
+        violations = [node.lineno for node in ast.walk(tree) if isinstance(node, ast.Call)
+                      and isinstance(node.func, ast.Attribute) and node.func.attr == 'append' and node.args
+                      and isinstance(node.args[0], ast.Constant) and node.args[0].value == 'capture-error']
+        self.assertEqual(violations, [], 'capture failures bypass the shared observer')
 
     def test_environment_declaration_validation(self):
         for update in (dict(env={'BAD=NAME': 'x'}), dict(env={'PYTHONDONTWRITEBYTECODE': '0'}),

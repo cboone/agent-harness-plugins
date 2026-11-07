@@ -120,12 +120,15 @@ class CaptureWriter:
             require(os.write(self.stream.fileno(), captured) == len(captured), "short capture write")
         return len(data) > room
 
-    def feed(self, chunk):
+    def feed(self, chunk, *, interrupted=False):
         room = OUTPUT_LIMIT - self.observed
         self.observed += min(room, len(chunk))
         if self.raw is not None:
             self.raw.extend(chunk[:room])
-        truncated = self.store(self.scrubber.feed(chunk[:room], final=not chunk))
+        if not chunk and interrupted:
+            truncated = self.store(self.scrubber.finish(interrupted=True))
+        else:
+            truncated = self.store(self.scrubber.feed(chunk[:room], final=not chunk))
         return truncated or len(chunk) > room
 
     def finish(self):
@@ -331,6 +334,8 @@ def stop_group(pid, deadline, *, phase_expirations=None, term_deadline=None):
 def observe(journal, kind, target, **data):
     if journal is not None:
         try:
+            if kind == "capture-error":
+                journal.append("error", target, cause=data["cause"])
             journal.append(kind, target, **data)
         except (OSError, ValueError) as error:
             journal.note_failure(failure_cause(error))
@@ -456,7 +461,6 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
                     except (OSError, ValueError) as error:
                         capture_error = failure_cause(error)
                         observe(journal, "capture-error", target, channel=channels[transport], cause=capture_error)
-                        observe(journal, "error", target, cause=capture_error)
                 process.stdout.close()
                 process.stderr.close()
                 # Keep the leader unreaped until its owned group is stopped and checked.
@@ -1195,6 +1199,7 @@ def _pipeline_worker(request, response, interruption):
                    streams={key: dict(eof=False, cause=None) for key in ("stdout", "stderr")})
     processes, threads, spools, pending_pumps = [], [], [], []
     stopping = threading.Event()
+    interrupted_streams = threading.Event()
     secret_values = ACTIVE_SECRETS.get()
 
     def fail(cause, stage_target):
@@ -1219,7 +1224,6 @@ def _pipeline_worker(request, response, interruption):
         row["capture_error"] = failure_cause(error)
         row["streams"][channel]["cause"] = row["capture_error"]
         observe(journal, "capture-error", stage_target, channel=channel, cause=row["capture_error"])
-        observe(journal, "error", stage_target, cause=row["capture_error"])
 
     def pump(transport, destination, spool, row, channel, stage_target):
         with secret_context(secret_values):
@@ -1241,7 +1245,7 @@ def _pipeline_worker(request, response, interruption):
                     continue
                 eof = not chunk
                 try:
-                    overflow = capture.feed(chunk)
+                    overflow = capture.feed(chunk, interrupted=eof and interrupted_streams.is_set())
                 finally:
                     if eof:
                         row["streams"][channel]["eof"] = True
@@ -1396,6 +1400,8 @@ def _pipeline_worker(request, response, interruption):
             fail(failure_cause(error), target)
         finally:
             interruption["protected"] = True
+            if not report["complete"]:
+                interrupted_streams.set()
             if time.monotonic() >= deadline:
                 observe(journal, "flags", target, timed_out=True)
                 for index, process in enumerate(processes):
@@ -1466,7 +1472,7 @@ def pipeline_command(stages, root, timeout, *, journal=None, target=None, step=N
                         data, _ = read_regular(Path(work) / f"stage-{index}-{channel}")
                         journal.append("loaded", stage_target, channel=channel, size=len(data), sha256=digest(data))
                     except (OSError, ValueError) as error:
-                        journal.append("capture-error", stage_target, channel=channel, cause=failure_cause(error))
+                        observe(journal, "capture-error", stage_target, channel=channel, cause=failure_cause(error))
             return fold_command(journal.facts(), target, None)["result"]
 
     finally:

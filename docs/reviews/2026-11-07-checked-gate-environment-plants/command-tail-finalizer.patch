@@ -1,6 +1,6 @@
 --- a/plugins/plant-defects/scripts/checked_core.py
 +++ b/plugins/plant-defects/scripts/checked_core.py
-@@ -452,7 +452,7 @@
+@@ -457,7 +457,7 @@
                  interruption["protected"] = True
                  for transport, capture in captures.items():
                      try:

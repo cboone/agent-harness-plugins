@@ -1,6 +1,6 @@
 --- a/plugins/plant-defects/scripts/checked_core.py
 +++ b/plugins/plant-defects/scripts/checked_core.py
-@@ -1277,7 +1277,7 @@
+@@ -1281,7 +1281,7 @@
              capture_failure(row, channel, stage_target, error)
          finally:
              try:

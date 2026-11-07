@@ -1,0 +1,10 @@
+--- a/plugins/plant-defects/scripts/checked_core.py
++++ b/plugins/plant-defects/scripts/checked_core.py
+@@ -1485,3 +1485,7 @@
+         raise SystemExit(2)
+     with root_supervision():
+         raise SystemExit(pipeline_worker(Path(sys.argv[2]), Path(sys.argv[3])))
++
++
++def bypass_capture_observer(journal):
++    journal.append("capture-error", "capture", cause="sample data")

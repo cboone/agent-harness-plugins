@@ -70,7 +70,7 @@ The anti-patterns labels above are preserved from an unavailable reply, not trea
 
 TOOLING approved the capture design in native reply `000002` under gate `d4813d2e`, opening the restart gate. Raw internal control output stays in bounded memory apart from masked evidence. Checkout-root and fingerprint collisions refuse by variable name. Interrupted streams retain observed bytes while masking suffixes that could start a secret. Before-first-push edits cost no round.
 
-The corrected source shares one `CaptureWriter` for commands and pipeline stages, including the observed-byte bound and finalization. EOF remains recorded when the final spool write fails. Capture failures also append ordinary error facts so a subsequent spool-load mismatch cannot replace the primary error; the legacy journal fold is unchanged.
+The corrected source shares one `CaptureWriter` for commands and pipeline stages, including the observed-byte bound and finalization. EOF remains recorded when the final spool write fails. The shared `observe` function records every capture failure as an ordinary error fact as well as a channel fact so a subsequent spool-load mismatch cannot replace the primary error; the legacy journal fold is unchanged.
 
 The first corrected focused gate, `candidate-4/gate/receipt.json`, is failed evidence: its pipeline spool-error fixture also injected into pipe forwarding, so its EOF assertion did not reach the intended boundary. The fixture now requires a regular spool descriptor. A focused direct check then reached EOF but exposed replacement of the primary capture cause by the later load mismatch. The shared error recorder now preserves that cause as an ordinary error fact. These are pre-push corrections during the incomplete Nit attempt, not a completed review round.
 
@@ -82,8 +82,8 @@ The first corrected focused gate, `candidate-4/gate/receipt.json`, is failed evi
 | `_command` selector and EOF handling                | Shared writer; EOF observation survives a final write error.                                                                            |
 | `_command` interruption finalizer                   | Finalizes every writer before stream closure; preserves primary errors as error facts.                                                  |
 | `_command` spool reload                             | Reader unchanged; observed journal bytes remain authoritative when file content differs.                                                |
-| `_pipeline_worker.pump_stream`                      | Shared writer for both channels; EOF and interrupted buffers retained.                                                                  |
-| `_pipeline_worker.capture_failure`                  | One recorder covers pump, finalizer and spool-flush failures.                                                                           |
+| `_pipeline_worker.pump_stream`                      | Shared writer for both channels; EOF and interrupted buffers retained, including EOF after controller-initiated interruption.           |
+| `_pipeline_worker.capture_failure`                  | One metadata recorder covers pump, finalizer and spool-flush failures; the shared observer also covers join and reload errors.          |
 | `_pipeline_worker` forwarding and cleanup           | Raw forwarding stays in memory/pipes; ownership and cleanup limits unchanged.                                                           |
 | `pipeline_command` stage reloads                    | Bridge unchanged; new error facts retain primary causes despite a load mismatch.                                                        |
 | `fold_command` loaded and capture-error projection  | Unchanged for legacy receipt compatibility; primary error facts accumulate separately.                                                  |

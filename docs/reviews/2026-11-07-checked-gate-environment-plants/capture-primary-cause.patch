@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/checked_core.py
++++ b/plugins/plant-defects/scripts/checked_core.py
+@@ -334,7 +334,7 @@
+ def observe(journal, kind, target, **data):
+     if journal is not None:
+         try:
+-            if kind == "capture-error":
++            if False:
+                 journal.append("error", target, cause=data["cause"])
+             journal.append(kind, target, **data)
+         except (OSError, ValueError) as error:
