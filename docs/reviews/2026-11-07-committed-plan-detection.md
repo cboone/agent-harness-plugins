@@ -102,3 +102,48 @@ mutation; no plant credit or checked report was published. The label is
 shortened without changing its patch or assertion, and the preflight checks
 the runner's label contract before attempting another gated run. Structural
 Important round 2 has not launched on this draft.
+
+## Structural Important round 2: decision gate
+
+Frozen input: `74befd23090ab0700bbd9e010ec93d551e88d5ce`.
+Standalone anti-pattern and report-only simplify reviews use the same model,
+effort, window and read-only settings as the prior structural rounds.
+Original replies, prompt hashes and scope captures remain in external
+`evidence/structural-important-2-ready/`. The checked evidence receipt is
+external `evidence/structural-stop/receipt.json`.
+
+### Agent-prose control flow: deleted plans disappear from plans-only commits
+
+- Reviewer's label: `important`.
+- Our severity: Important. Filtering missing paths out of lifecycle candidates
+  also removes requested tracked plan deletions from plans-only commit scope.
+- Take: required, stopped. This is another scope-selection boundary after
+  the prior ordering and partial-staging findings. Per TOOLING answer 000003,
+  another instance goes to Chris (he/him) for a decision.
+- Review again: yes, a fix changes behavior. The next structural round is
+  Critical-only after the Nit and two Important rounds already used.
+
+Proposal for that decision: retain selected commit paths, including tracked
+deletions, separately from existing plans eligible for name, permanence and
+completion handling. Cover existing, deleted and partially staged plans for
+each scope. No fix has been applied. Stop sent through mailbox message 000009.
+
+### Uncited: Derive required selectors from the expected scope mapping
+
+- Reviewer's label: `suggestion`.
+- Our severity: Nit. The selectors set repeats keys from the expected mapping.
+- Take: worthwhile local fixture simplification, deferred at the closed gate.
+- Review again: no behavior change expected from this test-only refactoring.
+
+### Uncited: Preflight repeats baseline setup for every declaration
+
+- Reviewer's label: `suggestion`.
+- Our severity: Nit. The repeated baseline setup is deliberate under the
+  brief's per-disposable-copy validation requirement.
+- Take or record: record; no consolidation.
+- Review again: no edit made.
+
+End state: **stopped: recurring defect**. No implementation or simplification
+edit followed this finding. No focused correctness review launched. Trims,
+Semgrep, lint-and-fix, tidy, final version/full-suite gates, push and PR remain
+unrun. The recurrence record is the only repository change at this stop.
