@@ -1,0 +1,13 @@
+--- a/plugins/plant-defects/scripts/checked-gate
++++ b/plugins/plant-defects/scripts/checked-gate
+@@ -24,6 +24,10 @@
+ FINGERPRINT_LIMIT = 5
+ HEX = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
+ 
++
++def unused_parser(data):
++    import json
++    return json.loads(data)
+ 
+ def argv(value):
+     require(isinstance(value, list) and value and

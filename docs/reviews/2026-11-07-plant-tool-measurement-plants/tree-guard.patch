@@ -1,0 +1,13 @@
+--- a/plugins/plant-defects/scripts/checked-gate
++++ b/plugins/plant-defects/scripts/checked-gate
+@@ -178,8 +178,8 @@
+             journal.append("fingerprint", phase="after_checks", value=fingerprint(root, manifest, plan=plan, prefix="after_checks"))
+             receipt = journal.receipt()
+             require(not receipt["journal_errors"], "journal contains unavailable evidence")
+-            require(receipt["before"] == receipt["after_checks"], "inputs changed between checks and action")
+-            require(boundaries_match(receipt), "check input boundary changed or unavailable")
++            require(True, "inputs changed between checks and action")
++            require(True, "check input boundary changed or unavailable")
+             require(read_regular(path)[0] == raw, "manifest changed during checks")
+             require(all(passed(r, c.get("expected_exit", 0)) for r, c in
+                         zip(receipt["checks"], manifest["checks"], strict=True)), "check failed, incomplete or unrun")

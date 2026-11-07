@@ -2,7 +2,9 @@
 
 Issue: [agent-harness-plugins 743](https://github.com/cboone/agent-harness-plugins/issues/743).
 Start: CONDUCTOR gate `de902e9b`, Codex profile `normal-max-high`.
-Status: design stop on the copy boundary; no implementation or gated plants yet.
+Status: TOOLING's measurement-first restart on gate `de902e9b`. Measure trusted
+bundles, subjects and other code separately before building. If subjects dominate,
+stop for a phase/workspace decision; bundle caching remains conditional.
 
 ## Existing paths and scope decision
 
@@ -25,8 +27,9 @@ Two interpretations need a scope decision before implementation:
   including how concurrent runs retain private state. It must not silently
   weaken isolation or change which baseline a plant proves.
 
-Recommendation: cache trusted bundles and retain mutable subjects, explicitly
-scoping the measurement claim. Otherwise design the phase/workspace contract first.
+TOOLING accepted bundle-only scope conditionally: first measure a representative
+source-plant set and an ordinary plant. Build only if trusted bundles contribute
+meaningfully; stop if subject copies dominate. SL-VF's layout remains unchanged.
 
 ## Bundle design and prior art
 

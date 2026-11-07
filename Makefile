@@ -8,6 +8,7 @@ SCRUT_TEST_DIR := tests/scrut/
 # clears them before Scrut starts. Add other ambient inputs to this list when
 # a launcher script or fixture starts reading them.
 SCRUT_UNSET := -u TMUX -u TMUX_PANE -u TMUX_TMPDIR -u ATTENTION_LOG_DIR -u WORKMUX_TMUX -u WORKMUX_TERM \
+	-u PLANT_MEASURE_EVENTS -u PLANT_MEASURE_START_NS \
 	-u WORKMUX_LAUNCH_WAIT_SECONDS -u WORKMUX_LAUNCH_TIMEOUT_SECONDS \
 	-u WORKMUX_CODEX_PROMPT_SUBMIT_DELAY_SECONDS \
 	-u CODEX_THREAD_ID -u CLAUDECODE -u WORKMUX_CALLER_HARNESS -u STUB_RESOURCE_SCENARIO \
@@ -42,6 +43,7 @@ SCRUT_UNSET := -u TMUX -u TMUX_PANE -u TMUX_TMPDIR -u ATTENTION_LOG_DIR -u WORKM
 
 # Share script and fixture paths between the test and update targets.
 SCRUT_ENV := \
+	PLANT_TOOL_MEASURE_TEST_BIN="$(CURDIR)/tests/measure_plant_tools_test.py" \
 	REVIEW_VALIDITY_UNREADABLE_BIN="$(CURDIR)/tests/fixtures/review-validity-unreadable" \
 	REVIEW_VALIDITY_POLICY_BIN="$(CURDIR)/bin/check-review-validity.py" \
 	REVIEW_SCOPE_VALIDITY_BIN="$(CURDIR)/tests/fixtures/review-scope-validity" \

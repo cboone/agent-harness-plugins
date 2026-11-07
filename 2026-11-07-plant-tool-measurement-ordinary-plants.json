@@ -1,0 +1,13 @@
+{
+  "inputs": ["tests/fixtures/plant-tool-measurement/ordinary-check.sh", "docs/reviews/2026-11-07-plant-tool-measurement-plants/subject.txt", "docs/reviews/2026-11-07-plant-tool-measurement-plants/ordinary-subject.patch"],
+  "check": "tests/fixtures/plant-tool-measurement/ordinary-check.sh",
+  "timeout": 120,
+  "green": { "exit_code": 0, "contains": ["OK ordinary-subject\n"] },
+  "variants": [
+    {
+      "name": "ordinary-subject",
+      "patch": "docs/reviews/2026-11-07-plant-tool-measurement-plants/ordinary-subject.patch",
+      "red": { "exit_code": 1, "contains": ["ASSERT ordinary-subject\n"] }
+    }
+  ]
+}

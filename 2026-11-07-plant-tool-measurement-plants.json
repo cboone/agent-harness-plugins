@@ -1,0 +1,23 @@
+{
+  "inputs": ["plugins/plant-defects/scripts/checked-gate", "plugins/plant-defects/scripts/checked-plant", "plugins/plant-defects/scripts/checked_core.py", "tests/fixtures/plant-tool-measurement/probe.py", "tests/fixtures/plant-tool-measurement/gate-check.sh", "docs/reviews/2026-11-07-plant-tool-measurement-plants/action-verdict.patch", "docs/reviews/2026-11-07-plant-tool-measurement-plants/tree-guard.patch", "docs/reviews/2026-11-07-plant-tool-measurement-plants/codec-bypass.patch"],
+  "check": "tests/fixtures/plant-tool-measurement/gate-check.sh",
+  "timeout": 120,
+  "green": { "exit_code": 0, "contains": ["OK all-gate-source-proofs\n"] },
+  "variants": [
+    {
+      "name": "action-verdict",
+      "patch": "docs/reviews/2026-11-07-plant-tool-measurement-plants/action-verdict.patch",
+      "red": { "exit_code": 1, "contains": ["ASSERT action-verdict\n"] }
+    },
+    {
+      "name": "tree-guard",
+      "patch": "docs/reviews/2026-11-07-plant-tool-measurement-plants/tree-guard.patch",
+      "red": { "exit_code": 1, "contains": ["ASSERT tree-guard\n"] }
+    },
+    {
+      "name": "codec-bypass",
+      "patch": "docs/reviews/2026-11-07-plant-tool-measurement-plants/codec-bypass.patch",
+      "red": { "exit_code": 1, "contains": ["ASSERT codec-bypass\n"] }
+    }
+  ]
+}

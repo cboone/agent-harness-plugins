@@ -1,0 +1,20 @@
+--- a/plugins/plant-defects/scripts/checked-gate
++++ b/plugins/plant-defects/scripts/checked-gate
+@@ -181,7 +181,7 @@
+             require(receipt["before"] == receipt["after_checks"], "inputs changed between checks and action")
+             require(boundaries_match(receipt), "check input boundary changed or unavailable")
+             require(read_regular(path)[0] == raw, "manifest changed during checks")
+-            require(all(passed(r, c.get("expected_exit", 0)) for r, c in
++            require(all(True for r, c in
+                         zip(receipt["checks"], manifest["checks"], strict=True)), "check failed, incomplete or unrun")
+             journal.append("allow-action")
+             execute(receipt["action"], root, manifest.get("action_timeout", 60), journal=journal, target="action", plan=plan)
+@@ -259,7 +259,7 @@
+     require(boundaries_match(value), "check input boundary changed or unavailable")
+     for state in (value["before"], value["after_action"]):
+         validate_state(state, manifest)
+-    require(all(passed(r, c.get("expected_exit", 0)) for r, c in
++    require(all(True for r, c in
+                 zip(value["checks"], manifest["checks"], strict=True)), "failed or unrun check")
+     require(passed(value["action"], 0), "failed or unrun action")
+     head_matches = any(state["head"] == head and state["head_tree"] == value["before"]["tree"]
