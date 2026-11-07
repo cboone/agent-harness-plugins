@@ -1,0 +1,12 @@
+--- a/plugins/commit/skills/commit/references/plan-handling.md
++++ b/plugins/commit/skills/commit/references/plan-handling.md
+@@ -38,9 +38,6 @@
+ ```bash
+ set -euo pipefail
+ plan_paths=('docs/plans/*.md' 'docs/plans/**/*.md')
+-if [[ -n "${plan_base}" ]]; then
+-  git diff --name-only -z "${plan_base}...HEAD" -- "${plan_paths[@]}"
+-fi
+ git diff --name-only -z -- "${plan_paths[@]}"
+ git diff --cached --name-only -z -- "${plan_paths[@]}"
+ git ls-files --others --exclude-standard -z -- "${plan_paths[@]}"

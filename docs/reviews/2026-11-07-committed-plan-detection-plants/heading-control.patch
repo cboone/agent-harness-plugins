@@ -1,0 +1,8 @@
+--- a/plugins/commit/skills/commit/references/plan-handling.md
++++ b/plugins/commit/skills/commit/references/plan-handling.md
+@@ -1,4 +1,4 @@
+-# Plan handling
++# Shared plan handling
+ 
+ Apply this reference before deciding that there is nothing to commit. Both
+ Plan Name Cleanup and Moving Completed Plans use the candidate union below,

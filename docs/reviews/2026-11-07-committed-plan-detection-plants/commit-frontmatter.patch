@@ -1,0 +1,10 @@
+--- a/plugins/commit/skills/commit/references/plan-handling.md
++++ b/plugins/commit/skills/commit/references/plan-handling.md
+@@ -56,7 +56,6 @@
+ 
+ A plan is permanent if **any** of these signals holds:
+ 
+-- Its frontmatter contains `lifecycle: permanent`.
+ - Its filename ends in `-build-plan.md`.
+ - It sits directly in `docs/plans/`, outside `todo/` and `done/`.
+ 

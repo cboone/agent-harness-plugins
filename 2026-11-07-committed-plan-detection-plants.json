@@ -1,0 +1,90 @@
+{
+  "inputs": ["tests/plan_handling_test.py", "docs/reviews/2026-11-07-committed-plan-detection-plants/check.bash", "docs/reviews/2026-11-07-committed-plan-detection-plants/check.py", "plugins/pr/skills/pr/SKILL.md", "plugins/pr/skills/pr/references/plan-handling.md", "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-working-tree-only.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-frontmatter.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-suffix.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-root.patch", "plugins/commit/skills/commit/SKILL.md", "plugins/commit/skills/commit/references/plan-handling.md", "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-working-tree-only.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-frontmatter.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-suffix.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-root.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/heading-control.patch"],
+  "check": "docs/reviews/2026-11-07-committed-plan-detection-plants/check.bash",
+  "timeout": 60,
+  "green": {
+    "exit_code": 0,
+    "contains": ["VERDICT: all-contracts-green\n"],
+    "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+  },
+  "variants": [
+    {
+      "name": "pr-working-tree-only",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-working-tree-only.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:pr:committed-candidate-union\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "pr-frontmatter",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-frontmatter.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:pr:permanent-frontmatter-signal\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "pr-suffix",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-suffix.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:pr:permanent-suffix-signal\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "pr-root",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-root.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:pr:permanent-root-signal\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "commit-working-tree-only",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-working-tree-only.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:committed-candidate-union\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "commit-frontmatter",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-frontmatter.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:permanent-frontmatter-signal\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "commit-suffix",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-suffix.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:permanent-suffix-signal\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "commit-root",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-root.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:permanent-root-signal\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    }
+  ],
+  "controls": [
+    {
+      "name": "heading-only-control",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/heading-control.patch"
+    }
+  ]
+}

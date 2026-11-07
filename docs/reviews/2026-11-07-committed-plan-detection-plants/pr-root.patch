@@ -1,0 +1,10 @@
+--- a/plugins/pr/skills/pr/references/plan-handling.md
++++ b/plugins/pr/skills/pr/references/plan-handling.md
+@@ -58,7 +58,6 @@
+ 
+ - Its frontmatter contains `lifecycle: permanent`.
+ - Its filename ends in `-build-plan.md`.
+-- It sits directly in `docs/plans/`, outside `todo/` and `done/`.
+ 
+ Never auto-move a permanent plan to `done/`. These signals apply to both
+ already-committed and uncommitted candidates. Read frontmatter as metadata,
