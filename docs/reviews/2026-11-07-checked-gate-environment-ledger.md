@@ -219,3 +219,23 @@ FIXTURE GUARD VERDICT: named invalid cases refused
 ```
 
 The new autospec guard requires a real delegating side effect or the documented verification exception; autospec alone constrains arguments, not return values. The running preflight copy has unchanged production/test inputs and already loaded their modules. Before any formal plant, the gate reruns these exact current guard predicates against that copy and verifies every original baseline and input identity. No source or test fixture in the copy was changed.
+
+### Scoped plant baseline correction
+
+Preflight `plant-preflight-4` is incomplete and was cancelled before formal
+plants. Its recorded owned driver is in `preflight-4-cancelled-driver.json`.
+Both queued orchestration cells were cancelled before a plant attempt; the
+first contained an unmeasured commit guard, and the second was withdrawn when
+the static mutation audit found test-error paths. No plant result or clean
+review state is claimed from that work.
+
+The released extension-key refusal and an early execution-path refusal could
+raise `ValueError` outside the tests' named assertions. The tests now convert
+those specific unexpected API refusals into explicit failures, without
+converting arbitrary exceptions into assertions. Each partition uses a
+committed wrapper with a fixed set of test methods and both compatibility
+controls. The same wrapper runs unchanged for its baseline, red and restored
+phases. Preflight checks the partition union, loads the copied modules and
+Bash libraries, then records each exact baseline argv and observed exit.
+Its fresh copy is `plant-preflight-5`; results remain unverified until its
+completion record and formal gate exist.

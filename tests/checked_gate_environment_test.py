@@ -89,7 +89,10 @@ class EnvironmentTests(unittest.TestCase):
         self.path.write_text(json.dumps(self.manifest))
         self.out = self.work / getattr(self, 'output_name', f'out-{self.count}')
         with contextlib.redirect_stdout(io.StringIO()) as output:
-            self.code = gate.run(self.path, self.out, self.root)
+            try:
+                self.code = gate.run(self.path, self.out, self.root)
+            except (OSError, ValueError):
+                self.fail('gate API refused without publishing its failed receipt')
         self.printed = output.getvalue()
         self.receipt = self.out / 'receipt.json'
         return self.artifact(self.receipt)
@@ -748,7 +751,10 @@ class EnvironmentTests(unittest.TestCase):
                 fact['data']['value']['envs'] = {'ignored': True}
         extended = core.fold_receipt(value['journal'])
         self.assertEqual(extended['schema'], 1)
-        gate.verify(extended, tree=extended['before']['tree'], root=self.root)
+        try:
+            gate.verify(extended, tree=extended['before']['tree'], root=self.root)
+        except ValueError:
+            self.fail('released legacy extension keys no longer verify')
 
 
 if __name__ == '__main__':

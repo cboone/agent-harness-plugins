@@ -12,7 +12,11 @@ METHODS = ('test_declared_environment_and_override', 'test_missing_references_ar
 
 
 def main():
-    suite = unittest.TestSuite(EnvironmentTests(method) for method in METHODS)
+    methods = tuple(sys.argv[1:]) or METHODS
+    if len(set(methods)) != len(methods) or not set(methods) <= set(METHODS):
+        print('ENVIRONMENT VERDICT: invalid')
+        return 2
+    suite = unittest.TestSuite(EnvironmentTests(method) for method in methods)
     result = unittest.TestResult()
     suite.run(result)
     if result.errors or result.skipped or result.expectedFailures or result.unexpectedSuccesses:

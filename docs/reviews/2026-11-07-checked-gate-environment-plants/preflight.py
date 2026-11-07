@@ -15,6 +15,20 @@ def main():
     root, destination = Path.cwd(), Path(sys.argv[1])
     manifest_path = root / '2026-11-07-checked-gate-environment-plants.json'
     manifest = json.loads(manifest_path.read_text())
+    prefix = 'docs/reviews/2026-11-07-checked-gate-environment-plants/'
+    declarations, combined, controls = [], [], []
+    for number in range(1, 5):
+        part = json.loads((root / f'2026-11-07-checked-gate-environment-plants-{number}.json').read_text())
+        for key in set(manifest) - {'variants', 'controls', 'check'}:
+            if part[key] != manifest[key]:
+                raise ValueError('partition changes the plant contract: ' + key)
+        if part['check'] != prefix + f'check-{number}.sh':
+            raise ValueError('unexpected partition check')
+        combined.extend(part['variants'])
+        controls.extend(part['controls'])
+        declarations.extend((part['check'], row) for row in [*part['variants'], *part['controls']])
+    if combined != manifest['variants'] or controls != manifest['controls']:
+        raise ValueError('missing, reordered or duplicated partition cases')
     destination.mkdir()
     identities = {}
     for name in manifest['inputs']:
@@ -28,8 +42,7 @@ def main():
     environment = dict(os.environ, PYTHONDONTWRITEBYTECODE='1',
                        CHECKED_GATE_BIN=str(destination / 'plugins/plant-defects/scripts/checked-gate'),
                        CHECKED_GATE_PUMP_ERROR_BIN=str(destination / 'tests/fixtures/checked-gate-pump-error.py'))
-    prefix = 'docs/reviews/2026-11-07-checked-gate-environment-plants/'
-    fixtures = [prefix + name for name in ('check.sh', 'judge.py')] + ['tests/checked_gate_environment_test.py',
+    fixtures = [prefix + name for name in ('check.sh', 'check-1.sh', 'check-2.sh', 'check-3.sh', 'check-4.sh', 'judge.py')] + ['tests/checked_gate_environment_test.py',
                'tests/fixtures/checked-gate-pump-error.py']
     for name in fixtures:
         source = (destination / name).read_text()
@@ -129,7 +142,8 @@ def main():
                     if spelling.split('.')[0] in {value.split('.')[0] for value in bindings.values()}:
                         if not contracts or spelling not in allowed or not isinstance(right, ast.Name) or right.id not in allowed[spelling]:
                             raise ValueError('module replacement needs an explicit contract: ' + spelling)
-    subprocess.run(['bash', '-n', str(destination / manifest['check'])], check=True)
+    for script in {manifest['check'], *(check for check, _ in declarations)}:
+        subprocess.run(['bash', '-n', str(destination / script)], check=True)
     subprocess.run(['bash', '-c', 'set -euo pipefail\nsource "$1"', '_',
                     str(destination / 'bin/lib/git-environment.bash')], env=environment, check=True)
     # Import the Python entry and its core through the judge before running any test.
@@ -137,15 +151,18 @@ def main():
                     'import runpy; runpy.run_path("tests/fixtures/checked-gate-pump-error.py", run_name="preflight"); '
                     'runpy.run_path("' + prefix + 'judge.py", run_name="preflight")'],
                    cwd=destination, env=environment, check=True)
-    for declaration in [*manifest['variants'], *manifest['controls']]:
+    commands = []
+    for check, declaration in declarations:
         for name, expected in identities.items():
             path = destination / name
             if (path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != expected['sha256']
                     or stat.S_IMODE(path.stat().st_mode) != expected['mode']):
                 raise ValueError('disposable input changed: ' + name)
-        subprocess.run(['bash', '-euo', 'pipefail', manifest['check']], cwd=destination,
-                       env=environment, check=True)
-        print('UNCHANGED BASELINE: ' + declaration['name'])
+        argv = ['bash', '-euo', 'pipefail', check]
+        result = subprocess.run(argv, cwd=destination, env=environment, check=True)
+        commands.append(dict(name=declaration['name'], argv=argv, exit_code=result.returncode))
+        print('UNCHANGED BASELINE: ' + declaration['name'], flush=True)
+    (destination.parent / (destination.name + '.commands.json')).write_text(json.dumps(commands, indent=2) + '\n')
     (destination.parent / (destination.name + '.inputs.json')).write_text(json.dumps(identities, indent=2) + '\n')
 
 
