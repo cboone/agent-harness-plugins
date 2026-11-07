@@ -55,7 +55,7 @@ def main():
     subprocess.run(['bash', '-c', 'set -euo pipefail\nsource "$1"', '_',
                     str(destination / 'bin/lib/git-environment.bash')], env=environment, check=True)
     # Import the Python entry and its core through the judge before running any test.
-    subprocess.run(['uv', 'run', '--no-project', '--python', '>=3.13', '-c',
+    subprocess.run(['uv', 'run', '--no-project', '--python', '>=3.13', 'python', '-c',
                     'import runpy; runpy.run_path("' + prefix + 'judge.py", run_name="preflight")'],
                    cwd=destination, env=environment, check=True)
     for declaration in [*manifest['variants'], *manifest['controls']]:
