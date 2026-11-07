@@ -200,3 +200,22 @@ Receipt `candidate-10/gate/receipt.json` was verified against the clean tree at 
 - `tests/checked_gate_test.py`: exit `0`.
 
 The expanded plants are partitioned into committed manifests to fit the per-check wall-clock limit. The combined root manifest remains the catalog. Each partition has identical copied inputs and predicates, a disjoint contiguous slice of variants, and the compatibility control belongs to the final partition. The running preflight covers the unchanged union of these exact input files and cases. New partition records do not change copied production or test inputs. This is focused evidence for its recorded tree, not the final PR-tree gate.
+
+### Fixture guard controls
+
+Receipt `fixture-guards-gate-1/receipt.json`, produced by the owned candidate-10 1.4.0 bundle, was verified against the clean tree at `3c44e164ac91736391d51b201276e7f925b65552` in the same strict call as this record. The check accepts the copied fixtures, then parses deliberately invalid fixture text without executing it. Its named verdicts follow directly from the receipt:
+
+```text
+FIXTURE GUARD CONTROL: valid copied contracts accepted
+FIXTURE GUARD ASSERTION: debug-trap
+FIXTURE GUARD ASSERTION: bash-command
+FIXTURE GUARD ASSERTION: artifact-open
+FIXTURE GUARD ASSERTION: artifact-index
+FIXTURE GUARD ASSERTION: aliased-mock
+FIXTURE GUARD ASSERTION: return-value
+FIXTURE GUARD ASSERTION: wrapper-return
+FIXTURE GUARD ASSERTION: module-replacement
+FIXTURE GUARD VERDICT: named invalid cases refused
+```
+
+The new autospec guard requires a real delegating side effect or the documented verification exception; autospec alone constrains arguments, not return values. The running preflight copy has unchanged production/test inputs and already loaded their modules. Before any formal plant, the gate reruns these exact current guard predicates against that copy and verifies every original baseline and input identity. No source or test fixture in the copy was changed.
