@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/checked_core.py
++++ b/plugins/plant-defects/scripts/checked_core.py
+@@ -452,7 +452,7 @@
+                 interruption["protected"] = True
+                 for transport, capture in captures.items():
+                     try:
+-                        output_truncated = capture.finish() or output_truncated
++                        output_truncated = output_truncated
+                     except (OSError, ValueError) as error:
+                         capture_error = failure_cause(error)
+                         observe(journal, "capture-error", target, channel=channels[transport], cause=capture_error)

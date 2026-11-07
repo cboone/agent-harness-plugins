@@ -18,14 +18,13 @@ import time
 # Keep module bytecode out of the shipped plugin.
 sys.dont_write_bytecode = True
 from checked_core import (command, pipeline_command, root_supervision, CLEANUP_MARGIN, StepPlan, ACTIVE_RUNTIME, digest, failure_cause, read_regular, relative,
-                          require, passed, parse_json, encode_json, FactJournal, journal_context, fold_receipt, validate_fold, valid_step, row_complete, row_for, record_result, record_error, validate_row, write_receipt, boundaries_match, validate_plan_observations, environment_enabled, secret_context)
+                          require, passed, parse_json, encode_json, FactJournal, journal_context, fold_receipt, validate_fold, valid_step, row_complete, row_for, record_result, record_error, validate_row, write_receipt, boundaries_match, validate_plan_observations, environment_enabled, secret_context, ACTIVE_SECRET_NAMES, RUNTIME_ENV_NAMES)
 
 SCHEMA = 1
 FINGERPRINT_LIMIT = 5
 HEX = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
 ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z_0-9]*\Z")
-RESERVED_ENV = {"PYTHONPYCACHEPREFIX", "PYTHONDONTWRITEBYTECODE", "CHECKED_STEP_LIMIT",
-                "CHECKED_SUPERVISION_AUDIT", "CHECKED_SUPERVISION_SCOPE"}
+RESERVED_ENV = set(RUNTIME_ENV_NAMES)
 
 
 def validate_environment(manifest):
@@ -59,9 +58,16 @@ def validate_environment(manifest):
 
 
 def environment_secrets(manifest):
-    return tuple(os.environ[entry["from_env"]] for owner in [manifest, *manifest["checks"]]
-                 for entry in owner.get("env", {}).values()
-                 if isinstance(entry, dict) and entry.get("secret") and os.environ.get(entry["from_env"]))
+    return tuple(environment_secret_names(manifest))
+
+
+def environment_secret_names(manifest):
+    labels = {}
+    for owner in [manifest, *manifest["checks"]]:
+        for name, entry in owner.get("env", {}).items():
+            if isinstance(entry, dict) and entry.get("secret") and os.environ.get(entry["from_env"]):
+                labels.setdefault(os.environ[entry["from_env"]], set()).add(name)
+    return labels
 
 
 def includes_secret(value, secrets):
@@ -72,9 +78,15 @@ def includes_secret(value, secrets):
     return isinstance(value, list) and any(includes_secret(item, secrets) for item in value)
 
 
+def require_public(value, labels=None, reason="fingerprint"):
+    labels = ACTIVE_SECRET_NAMES.get() if labels is None else labels
+    collisions = sorted({name for secret, names in labels.items() if includes_secret(value, [secret]) for name in names})
+    require(not collisions, "SecretEvidenceConflict (" + reason + "): " + ", ".join(collisions))
+
+
 def resolve_environments(manifest, root):
     if not environment_enabled(manifest):
-        return None, None
+        return None, None, {}
     unavailable = set()
     def resolve(local):
         declarations = {key: dict(from_env=key) for key in manifest.get("env_passthrough", [])}
@@ -114,7 +126,15 @@ def resolve_environments(manifest, root):
     checks = [resolve(check.get("env", {})) for check in manifest["checks"]]
     action, action_proof = resolve({})
     require(not unavailable, "EnvironmentUnavailable: " + "; ".join(sorted(unavailable)))
-    return dict(checks=[item[0] for item in checks], action=action), dict(checks=[item[1] for item in checks], action=action_proof)
+    environments = dict(checks=[item[0] for item in checks], action=action)
+    proof = dict(checks=[item[1] for item in checks], action=action_proof)
+    labels = environment_secret_names(manifest)
+    for item in [*environments["checks"], environments["action"]]:
+        for name in item["secret_names"]:
+            labels.setdefault(item["environment"][name], set()).add(name)
+    require_public(str(root), labels, "checkout root")
+    require_public(proof, labels, "environment evidence")
+    return environments, proof, labels
 
 
 def argv(value):
@@ -184,10 +204,11 @@ def execution_plan(manifest):
 
 
 def git(root, *args, env=None, plan=None, step=None):
-    options = dict(env_overrides={"GIT_INDEX_FILE": env} if env is not None else None)
+    options = dict(env_overrides={"GIT_INDEX_FILE": env} if env is not None else None, control_output=True)
     result = (plan.run(step, ["git", *args], root, runner=command, **options) if plan is not None
               else command(["git", *args], root, FINGERPRINT_LIMIT, **options))
-    require(valid_step(result) and result["exit_code"] == 0, f"Git fingerprint failed: {args}: {result}")
+    require(valid_step(result) and result["exit_code"] == 0,
+            f"Git fingerprint failed: {args}; exit {result['exit_code']}; see masked command facts")
     return result["stdout"].strip()
 
 
@@ -210,6 +231,7 @@ def fingerprint(root, manifest, *, plan=None, prefix=None, environment=None):
     state = dict(head=values["head"], head_tree=values["head_tree"], tree=values["tree"], index=index_state, files=files)
     if environment is not None:
         state["environment"] = environment
+    require_public(state)
     return state
 
 
@@ -242,26 +264,22 @@ def run(path, out, root):
     out.mkdir(parents=True, exist_ok=False)
     raw, manifest, plan, failure = None, None, None, None
     environments, proof, secrets = None, None, ()
+    labels = {}
     try:
         raw, _ = read_regular(path)
         manifest = parse_json(raw)
         validate(manifest)
-        secrets = environment_secrets(manifest)
-        with secret_context(secrets):
-            require(not includes_secret(manifest, secrets),
-                    "secret value appears in manifest; use references only")
-            environments, proof = resolve_environments(manifest, root.resolve())
-        if environments is not None:
-            secrets += tuple(item["environment"][name] for item in [*environments["checks"], environments["action"]]
-                             for name in item["secret_names"])
-        with secret_context(secrets):
-            require(not includes_secret(proof, secrets),
-                    "secret value appears in nonsecret environment evidence; mark its references secret")
+        labels = environment_secret_names(manifest)
+        secrets = tuple(labels)
+        with secret_context(secrets, names=labels):
+            require_public(manifest, labels, "manifest")
+            environments, proof, labels = resolve_environments(manifest, root.resolve())
+        secrets = tuple(labels)
         plan = StepPlan(execution_plan(manifest))
     except (OSError, ValueError, TypeError, KeyError) as error:
         with secret_context(secrets):
             failure = failure_cause(error)
-    with secret_context(secrets), root_supervision(out):
+    with secret_context(secrets, names=labels), root_supervision(out):
         return run_supervised(path, out, root, raw, manifest, plan, failure, environments, proof)
 
 
@@ -366,11 +384,13 @@ def validate_state(state, manifest):
 
 def verify(value, head=None, tree=None, root=None):
     manifest = validate_receipt(value)["manifest"]
-    _, proof = resolve_environments(manifest, (root or Path.cwd()).resolve())
+    _, proof, labels = resolve_environments(manifest, (root or Path.cwd()).resolve())
     if proof is not None:
         require(all(state is not None and state.get("environment") == proof
                     for state in (value["before"], value["after_checks"], value["after_action"])),
                 "receipt environment mismatch")
+        for state in (value["before"], value["after_checks"], value["after_action"]):
+            require_public(state, labels)
     require(value["complete"] is True and value["success"] is True and value["action_refused"] is False
             and value["cause"] is None, "incomplete or failed receipt")
     require(value["before"] == value["after_checks"], "changed check inputs")

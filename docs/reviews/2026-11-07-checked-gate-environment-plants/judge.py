@@ -8,15 +8,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path.cwd() / 'tests'))
 from checked_gate_environment_test import EnvironmentTests
 
-METHODS = (
-    'test_missing_references_are_aggregated_before_checks',
-    'test_missing_paths_are_aggregated_before_checks',
-    'test_undeclared_caller_variable_cannot_make_check_pass',
-    'test_environment_change_refuses_verification',
-    'test_secret_outputs_never_reach_evidence',
-    'test_legacy_specs_still_inherit_and_keep_schema',
-    'test_released_receipt_remains_verifiable',
-)
+METHODS = ('test_released_receipt_remains_verifiable', 'test_missing_references_are_aggregated_before_checks', 'test_missing_paths_are_aggregated_before_checks', 'test_undeclared_caller_variable_cannot_make_check_pass', 'test_environment_change_refuses_verification', 'test_secret_outputs_never_reach_evidence', 'test_legacy_specs_still_inherit_and_keep_schema', 'test_command_timeout_keeps_masked_diagnostic', 'test_pipeline_capture_error_keeps_masked_diagnostic', 'test_control_output_is_raw_in_memory_and_masked_in_evidence', 'test_secret_checkout_collision_is_named_before_checks', 'test_control_writer_never_persists_raw_bytes', 'test_final_flush_failure_retains_observed_eof', 'test_action_environment_is_scrubbed')
 
 
 def main():

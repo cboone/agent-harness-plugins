@@ -1,9 +1,9 @@
 --- a/plugins/plant-defects/scripts/checked-gate
 +++ b/plugins/plant-defects/scripts/checked-gate
-@@ -367,7 +367,7 @@
+@@ -385,7 +385,7 @@
  def verify(value, head=None, tree=None, root=None):
      manifest = validate_receipt(value)["manifest"]
-     _, proof = resolve_environments(manifest, (root or Path.cwd()).resolve())
+     _, proof, labels = resolve_environments(manifest, (root or Path.cwd()).resolve())
 -    if proof is not None:
 +    if False:
          require(all(state is not None and state.get("environment") == proof

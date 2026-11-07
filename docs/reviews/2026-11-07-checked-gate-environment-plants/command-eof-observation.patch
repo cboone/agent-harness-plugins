@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/checked_core.py
++++ b/plugins/plant-defects/scripts/checked_core.py
+@@ -425,7 +425,7 @@
+                             try:
+                                 overflow = captures[key.fileobj].feed(chunk)
+                             finally:
+-                                if eof:
++                                if False:
+                                     observe(journal, "eof", target, channel=channels[key.fileobj])
+                             if overflow:
+                                 output_truncated = True

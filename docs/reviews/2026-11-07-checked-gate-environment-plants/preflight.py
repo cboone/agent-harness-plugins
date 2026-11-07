@@ -28,7 +28,8 @@ def main():
     environment = dict(os.environ, PYTHONDONTWRITEBYTECODE='1',
                        CHECKED_GATE_BIN=str(destination / 'plugins/plant-defects/scripts/checked-gate'))
     prefix = 'docs/reviews/2026-11-07-checked-gate-environment-plants/'
-    fixtures = [prefix + name for name in ('check.sh', 'judge.py')] + ['tests/checked_gate_environment_test.py']
+    fixtures = [prefix + name for name in ('check.sh', 'judge.py')] + ['tests/checked_gate_environment_test.py',
+               'tests/fixtures/checked-gate-pump-error.py']
     for name in fixtures:
         source = (destination / name).read_text()
         if 'BASH_COMMAND' in source or 'trap ' in source and 'DEBUG' in source:
@@ -49,14 +50,18 @@ def main():
                     and ast.unparse(part.args[0].func) == 'path.is_file' for part in ast.walk(parent))
                 if not guarded:
                     raise ValueError('unguarded fixture artifact read: ' + name)
-            if spelling.startswith('mock.') and spelling != 'mock.patch.dict':
-                raise ValueError('test double needs a contract: ' + name)
+            if spelling.startswith('mock.') and spelling not in ('mock.patch.dict', 'mock.create_autospec'):
+                autospecced = spelling == 'mock.patch.object' and len(call.args) == 3 and isinstance(call.args[2], ast.Call) \
+                    and ast.unparse(call.args[2].func) == 'mock.create_autospec'
+                if not autospecced:
+                    raise ValueError('test double needs a contract: ' + name)
     subprocess.run(['bash', '-n', str(destination / manifest['check'])], check=True)
     subprocess.run(['bash', '-c', 'set -euo pipefail\nsource "$1"', '_',
                     str(destination / 'bin/lib/git-environment.bash')], env=environment, check=True)
     # Import the Python entry and its core through the judge before running any test.
     subprocess.run(['uv', 'run', '--no-project', '--python', '>=3.13', 'python', '-c',
-                    'import runpy; runpy.run_path("' + prefix + 'judge.py", run_name="preflight")'],
+                    'import runpy; runpy.run_path("tests/fixtures/checked-gate-pump-error.py", run_name="preflight"); '
+                    'runpy.run_path("' + prefix + 'judge.py", run_name="preflight")'],
                    cwd=destination, env=environment, check=True)
     for declaration in [*manifest['variants'], *manifest['controls']]:
         for name, expected in identities.items():

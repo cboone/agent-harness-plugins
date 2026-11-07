@@ -1,6 +1,6 @@
 --- a/plugins/plant-defects/scripts/checked-gate
 +++ b/plugins/plant-defects/scripts/checked-gate
-@@ -99,7 +99,7 @@
+@@ -111,7 +111,7 @@
                      continue
                  value = str(root if value == "${WORKTREE}" else root / suffix)
                  try:

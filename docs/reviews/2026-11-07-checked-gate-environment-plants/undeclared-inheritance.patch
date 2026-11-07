@@ -1,6 +1,6 @@
 --- a/plugins/plant-defects/scripts/checked_core.py
 +++ b/plugins/plant-defects/scripts/checked_core.py
-@@ -310,7 +310,7 @@
+@@ -369,7 +369,7 @@
      observe(journal, "command", target, argv=argv)
      deadline, execution_deadline = allocation["deadline"], allocation["execution_deadline"]
      with tempfile.TemporaryDirectory(prefix="checked-plant-cache-") as cache:

@@ -7,7 +7,7 @@ $ source "${REPO_ROOT}/bin/lib/git-environment.bash" &&
 > uv run --no-project "${REPO_ROOT}/tests/run_checked_budget.py" checked-gate-environment.md \
 >   uv run --no-project "${REPO_ROOT}/tests/checked_gate_environment_test.py" EnvironmentTests -q
 ----------------------------------------------------------------------
-Ran 15 tests in *s (glob)
+Ran 24 tests in *s (glob)
 
 OK
 ```

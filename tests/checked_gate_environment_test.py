@@ -19,6 +19,7 @@ from unittest import mock
 
 sys.dont_write_bytecode = True
 GATE = Path(os.environ['CHECKED_GATE_BIN'])
+PUMP_ERROR = Path(os.environ.get('CHECKED_GATE_PUMP_ERROR_BIN', Path(__file__).parent / 'fixtures/checked-gate-pump-error.py'))
 sys.path.insert(0, str(GATE.parent))
 import checked_core as core
 loader = importlib.machinery.SourceFileLoader('checked_gate', str(GATE))
@@ -220,8 +221,139 @@ class EnvironmentTests(unittest.TestCase):
         with mock.patch.dict(os.environ, GATE_ENV_SAMPLE_SECRET=secrets.token_hex(24)):
             value = self.run_gate()
         self.assertEqual(self.code, 1)
-        self.assertIn('mark its references secret', value['cause'])
+        self.assertIn('SecretEvidenceConflict', value['cause'])
         self.assertIsNone(value['manifest'])
+
+    def test_secret_checkout_collision_is_named_before_checks(self):
+        self.configure('pass')
+        self.manifest['env'] = dict(TOKEN=dict(from_env='GATE_ENV_SOURCE', secret=True, path=True))
+        with mock.patch.dict(os.environ, GATE_ENV_SOURCE='${WORKTREE}'):
+            value = self.run_gate()
+        self.assertEqual(self.code, 1)
+        self.assertIn('SecretEvidenceConflict (checkout root): TOKEN', value['cause'])
+        self.assertFalse(any(fact['kind'] == 'command' for fact in value['journal']))
+
+    def test_secret_fingerprint_collision_is_named(self):
+        self.configure('pass')
+        self.manifest['env'] = dict(TOKEN=dict(from_env='GATE_ENV_SOURCE', secret=True))
+        with mock.patch.dict(os.environ, GATE_ENV_SOURCE=self.head):
+            value = self.run_gate()
+        self.assertEqual(self.code, 1)
+        self.assertIn('SecretEvidenceConflict (fingerprint): TOKEN', value['cause'])
+        self.assertFalse(any(fact['target'] == 'check/0' and fact['kind'] == 'command' for fact in value['journal']))
+        self.assertTrue(self.head not in json.dumps(value), 'secret fingerprint leaked')
+
+    def test_control_output_is_raw_in_memory_and_masked_in_evidence(self):
+        secret = secrets.token_hex(24)
+        journal = core.FactJournal(self.work / 'control.jsonl', create=True)
+        with core.secret_context([secret]):
+            result = core.command([sys.executable, '-c', 'import os; print(os.environ["TOKEN"])'],
+                                  self.root, 10, environment={'TOKEN': secret}, control_output=True,
+                                  journal=journal, target='control')
+        self.assertTrue(core.valid_step(result), 'control command did not complete')
+        self.assertTrue(result['stdout'] == secret + '\n', 'internal control output was changed')
+        for fact in journal.facts():
+            if fact['kind'] == 'bytes':
+                self.assertTrue(secret.encode() not in base64.b64decode(fact['data']['base64']), 'raw control data leaked')
+        self.assertTrue(secret.encode() not in self.artifact_bytes(journal.path), 'raw control data reached the journal')
+
+    def test_interrupted_writer_keeps_bytes_and_masks_uncertain_suffix(self):
+        secret = secrets.token_hex(24)
+        payload = b'notice ' + secret[:12].encode()
+        journal = core.FactJournal(self.work / 'writer.jsonl', create=True)
+        path = self.work / 'spool'
+        with core.regular_file(path, reserve=True) as (stream, _, _, _):
+            writer = core.CaptureWriter(stream, journal, 'capture', 'stdout', secrets=[secret])
+            self.assertFalse(writer.feed(payload))
+            self.assertFalse(writer.finish())
+            self.assertEqual(writer.count, len(payload))
+        self.assertTrue(self.artifact_bytes(path) == b'notice ' + b'*' * 12, 'interrupted suffix was lost or exposed')
+
+    def test_control_writer_never_persists_raw_bytes(self):
+        secret = secrets.token_hex(24)
+        journal = core.FactJournal(self.work / 'writer.jsonl', create=True)
+        path = self.work / 'spool'
+        with core.regular_file(path, reserve=True) as (stream, _, _, _):
+            writer = core.CaptureWriter(stream, journal, 'capture', 'stdout', secrets=[secret], control=True)
+            self.assertFalse(writer.feed(secret.encode()))
+            self.assertFalse(writer.finish())
+            self.assertTrue(bytes(writer.raw) == secret.encode(), 'raw memory control changed')
+        self.assertTrue(self.artifact_bytes(path) == b'*' * len(secret), 'raw bytes reached the spool')
+
+    def test_final_flush_failure_retains_observed_eof(self):
+        for pipeline in (False, True):
+            with self.subTest(pipeline=pipeline):
+                self.configure('print("diagnostic", end="")')
+                self.manifest['env'] = dict(TOKEN=dict(from_env='GATE_ENV_SAMPLE_SECRET', secret=True))
+                if pipeline:
+                    command = self.manifest['checks'][0].pop('argv')
+                    self.manifest['checks'][0]['pipeline'] = [command, [sys.executable, '-c', 'import sys; sys.stdout.write(sys.stdin.read())']]
+                original = core.command if pipeline else core.os.write
+                def operation(*args, **options):
+                    if pipeline:
+                        if len(args[0]) > 2 and args[0][2] == 'pipeline-worker':
+                            args = ([args[0][0], str(PUMP_ERROR), str(GATE.parent), *args[0][3:], 'write'], *args[1:])
+                    elif args[1] == b'diagnostic':
+                        raise OSError('injected spool write failure')
+                    return original(*args, **options)
+                with mock.patch.dict(os.environ, GATE_ENV_SAMPLE_SECRET=secrets.token_hex(24)), \
+                        mock.patch.object(core if pipeline else core.os, 'command' if pipeline else 'write',
+                                          mock.create_autospec(original, side_effect=operation)):
+                    value = self.run_gate()
+                self.assertEqual(self.code, 1)
+                row = value['checks'][0]['result']['stages'][0] if pipeline else value['checks'][0]
+                self.assertTrue(row['captures']['stdout']['eof_observed'])
+                self.assertEqual(row['result']['stdout'], 'diagnostic')
+                self.assertIn('injected spool write failure', row['result']['capture_error'])
+
+    def interrupted_capture(self, pipeline):
+        sentinel = self.work / 'observed'
+        script = ('import os,sys,time; from pathlib import Path; '
+                  'os.write(1,b"notice "+os.environ["TOKEN"][:12].encode()); '
+                  'Path(sys.argv[1]).write_text("observed"); time.sleep(5)')
+        self.configure('pass')
+        command = [sys.executable, '-c', script, str(sentinel)]
+        check = self.manifest['checks'][0]
+        check['timeout'] = 8 if pipeline else 2
+        if pipeline:
+            del check['argv']
+            check['pipeline'] = [command, [sys.executable, '-c', 'import sys; sys.stdin.read()']]
+        else:
+            check['argv'] = command
+        self.manifest['env'] = dict(TOKEN=dict(from_env='GATE_ENV_SAMPLE_SECRET', secret=True))
+        original = core.command
+        def worker(args, root, limit, **options):
+            if len(args) > 2 and args[2] == 'pipeline-worker':
+                args = [args[0], str(PUMP_ERROR), str(GATE.parent), *args[3:]]
+            return original(args, root, limit, **options)
+        with mock.patch.dict(os.environ, GATE_ENV_SAMPLE_SECRET=secrets.token_hex(24)), \
+                mock.patch.object(core, 'command', mock.create_autospec(original, side_effect=worker)):
+            value = self.run_gate()
+        self.assertEqual(self.artifact_bytes(sentinel), b'observed')
+        self.assertEqual(self.code, 1)
+        result = (value['checks'][0]['result']['stages'][0]['result'] if pipeline
+                  else value['checks'][0]['result'])
+        self.assertTrue(result['stdout'] == 'notice ' + '*' * 12, 'interrupted diagnostic was lost or exposed')
+        if pipeline:
+            self.assertIn('injected capture read failure', result['capture_error'])
+        else:
+            self.assertTrue(result['timed_out'])
+        self.assertTrue(value['action_refused'])
+
+    def test_command_timeout_keeps_masked_diagnostic(self):
+        self.interrupted_capture(False)
+
+    def test_pipeline_capture_error_keeps_masked_diagnostic(self):
+        self.interrupted_capture(True)
+
+    def test_action_environment_is_scrubbed(self):
+        self.configure('pass')
+        self.manifest['env'] = dict(MODE='global')
+        self.manifest['checks'][0]['env'] = dict(MODE='local')
+        self.manifest['action'] = [sys.executable, '-c', 'import os; assert os.environ["MODE"] == "global"; assert "GATE_ENV_UNDECLARED" not in os.environ']
+        with mock.patch.dict(os.environ, GATE_ENV_UNDECLARED='sample'):
+            value = self.run_gate()
+        self.assertEqual(self.code, 0, value.get('cause'))
 
     def test_scrubber_handles_split_matches_and_failures(self):
         secret = secrets.token_hex(24)

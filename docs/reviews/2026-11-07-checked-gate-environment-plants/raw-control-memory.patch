@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/checked_core.py
++++ b/plugins/plant-defects/scripts/checked_core.py
+@@ -508,7 +508,7 @@
+             output_truncated = output_truncated or any(len(data) > OUTPUT_LIMIT for data in output)
+             observe(journal, "flags", target, output_truncated=output_truncated)
+             stdout, stderr = [data[:OUTPUT_LIMIT].decode("utf-8", errors="replace") for data in output]
+-            if control_output:
++            if False:
+                 stdout, stderr = [bytes(captures[transport].raw).decode("utf-8", errors="replace")
+                                   for transport in (process.stdout, process.stderr)]
+     return dict(exit_code=process.returncode, stdout=stdout, stderr=stderr, timed_out=timed_out,

@@ -46,6 +46,7 @@ SCRUT_ENV := \
 	REVIEW_VALIDITY_POLICY_BIN="$(CURDIR)/bin/check-review-validity.py" \
 	REVIEW_SCOPE_VALIDITY_BIN="$(CURDIR)/tests/fixtures/review-scope-validity" \
 	CHECKED_GATE_BIN="$(CURDIR)/plugins/plant-defects/scripts/checked-gate" \
+	CHECKED_GATE_PUMP_ERROR_BIN="$(CURDIR)/tests/fixtures/checked-gate-pump-error.py" \
 	CHECKED_PLANT_DETACHED_BIN="$(CURDIR)/tests/fixtures/checked-plant-detached.py" \
 	CHECKED_GIT_DELAY_BIN="$(CURDIR)/tests/fixtures/checked-git-delay" \
 	CHECKED_PLANT_BIN="$(CURDIR)/plugins/plant-defects/scripts/checked-plant" \

@@ -130,6 +130,12 @@ chunks and pipeline stages. Failure messages are masked too. Masking does not
 recognize arbitrary encodings or transformations; trusted checks must not emit
 those representations or write secrets to files of their own.
 
+Secrets that collide with the checkout root, manifest text or public fingerprint
+data are refused with `SecretEvidenceConflict`, naming variables only. Internal
+Git control output stays in bounded memory separately from masked evidence.
+Interrupted capture retains observed bytes, masking any suffix that could start
+a secret; timeout and incomplete-capture outcomes remain failures.
+
 Specs without `env` or `env_passthrough` retain inherited environments and their
 existing schema-1 receipt semantics, including unmasked legacy output.
 New verifiers still read those receipts without claiming environment evidence.
@@ -227,8 +233,9 @@ matches the supplied full tree ID, or whose checked HEAD matches the supplied
 full commit ID, recorded before or after the action, whose commit tree equals
 the checked tree. Use `--tree` when a commit action advances HEAD while preserving
 the checked content. Missing, malformed, unknown-schema, failed, partial and
-mismatched receipts return nonzero. Verification reads the receipt alone,
-without rerunning commands or requiring the source checkout. Receipts are local
+mismatched receipts return nonzero. Verification never reruns commands. Legacy
+receipts need no checkout; environment-aware receipts also require the declared
+caller references and existing paths under `--root`. Receipts are local
 evidence, not signatures or protection against deliberate forgery.
 
 `render` reads only the receipt and prints every check's recorded exit and

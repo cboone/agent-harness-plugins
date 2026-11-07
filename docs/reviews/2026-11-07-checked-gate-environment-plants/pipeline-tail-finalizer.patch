@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/checked_core.py
++++ b/plugins/plant-defects/scripts/checked_core.py
+@@ -1272,7 +1272,7 @@
+             observe(journal, "capture-error", stage_target, channel=channel, cause=row["capture_error"])
+         finally:
+             try:
+-                if capture.finish():
++                if False:
+                     row["output_truncated"] = True
+                     observe(journal, "flags", stage_target, output_truncated=True)
+             except (OSError, ValueError) as error:

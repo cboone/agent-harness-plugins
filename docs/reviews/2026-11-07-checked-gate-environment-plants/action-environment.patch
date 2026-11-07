@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/checked-gate
++++ b/plugins/plant-defects/scripts/checked-gate
+@@ -314,7 +314,7 @@
+                         zip(receipt["checks"], manifest["checks"], strict=True)), "check failed, incomplete or unrun")
+             journal.append("allow-action")
+             execute(receipt["action"], root, manifest.get("action_timeout", 60), journal=journal, target="action", plan=plan,
+-                    **(environments["action"] if environments is not None else {}))
++                    **{})
+             journal.append("fingerprint", phase="after_action", value=fingerprint(root, manifest, plan=plan, prefix="after_action", environment=proof))
+             receipt = journal.receipt()
+             require(passed(receipt["action"], 0), "action failed or incomplete")

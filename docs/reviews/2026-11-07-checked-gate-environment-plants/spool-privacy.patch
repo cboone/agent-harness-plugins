@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/checked_core.py
++++ b/plugins/plant-defects/scripts/checked_core.py
+@@ -125,7 +125,7 @@
+         self.observed += min(room, len(chunk))
+         if self.raw is not None:
+             self.raw.extend(chunk[:room])
+-        truncated = self.store(self.scrubber.feed(chunk[:room], final=not chunk))
++        truncated = self.store(chunk[:room])
+         return truncated or len(chunk) > room
+ 
+     def finish(self):

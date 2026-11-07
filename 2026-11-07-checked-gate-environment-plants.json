@@ -1,5 +1,5 @@
 {
-  "inputs": ["bin/lib/git-environment.bash", "plugins/plant-defects/scripts/checked-gate", "plugins/plant-defects/scripts/checked_core.py", "tests/checked_gate_environment_test.py", "tests/data/checked-gate-1.3.0-receipt.json.gz", "docs/reviews/2026-11-07-checked-gate-environment-plants/check.sh", "docs/reviews/2026-11-07-checked-gate-environment-plants/judge.py", "docs/reviews/2026-11-07-checked-gate-environment-plants/control.txt", "docs/reviews/2026-11-07-checked-gate-environment-plants/compatibility-control.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/missing-reference.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/missing-path.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/undeclared-inheritance.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/environment-fingerprint.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/secret-capture.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/legacy-inheritance.patch"],
+  "inputs": ["plugins/plant-defects/scripts/checked-gate", "plugins/plant-defects/scripts/checked_core.py", "bin/lib/git-environment.bash", "tests/checked_gate_environment_test.py", "tests/data/checked-gate-1.3.0-receipt.json.gz", "tests/fixtures/checked-gate-pump-error.py", "docs/reviews/2026-11-07-checked-gate-environment-plants/check.sh", "docs/reviews/2026-11-07-checked-gate-environment-plants/judge.py", "docs/reviews/2026-11-07-checked-gate-environment-plants/control.txt", "docs/reviews/2026-11-07-checked-gate-environment-plants/compatibility-control.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/missing-reference.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/missing-path.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/undeclared-inheritance.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/environment-fingerprint.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/secret-capture.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/legacy-inheritance.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/command-tail-finalizer.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/pipeline-tail-finalizer.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/raw-control-memory.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/secret-evidence-collision.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/spool-privacy.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/command-eof-observation.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/pipeline-eof-observation.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/action-environment.patch"],
   "check": "docs/reviews/2026-11-07-checked-gate-environment-plants/check.sh",
   "timeout": 90,
   "git_timeout": 30,
@@ -60,6 +60,78 @@
       "red": {
         "exit_code": 1,
         "contains": ["ENVIRONMENT ASSERTION: test_legacy_specs_still_inherit_and_keep_schema", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "command-tail-finalizer",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/command-tail-finalizer.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_command_timeout_keeps_masked_diagnostic", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "pipeline-tail-finalizer",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/pipeline-tail-finalizer.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_pipeline_capture_error_keeps_masked_diagnostic", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "raw-control-memory",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/raw-control-memory.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_control_output_is_raw_in_memory_and_masked_in_evidence", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "secret-evidence-collision",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/secret-evidence-collision.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_secret_checkout_collision_is_named_before_checks", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "spool-privacy",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/spool-privacy.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_control_writer_never_persists_raw_bytes", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "command-eof-observation",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/command-eof-observation.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_final_flush_failure_retains_observed_eof", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "pipeline-eof-observation",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/pipeline-eof-observation.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_final_flush_failure_retains_observed_eof", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "action-environment",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/action-environment.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_action_environment_is_scrubbed", "ENVIRONMENT VERDICT: red"],
         "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
       }
     }

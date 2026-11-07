@@ -966,7 +966,7 @@ class PlantTests(unittest.TestCase):
                  'return', 'test_downstream_closure_retains_complete_capture'),
                 ('persist-exits', 'journal.append("exit", f"{target}/stage/{index}", code=process.returncode)',
                  'pass', 'test_completed_stage_exit_survives_later_timeout'),
-                ('stage-capture-bound', 'room = OUTPUT_LIMIT - count\n', 'room = len(chunk)\n',
+                ('stage-capture-bound', 'room = OUTPUT_LIMIT - self.count\n', 'room = len(data)\n',
                  'test_pipeline_timeout_and_capture_bound'),
                 ('stage-evidence-order', 'elif kind == "exit":',
                  'elif kind == "ignored-exit":', 'test_pipeline_failures_preserve_observed_facts'),
@@ -1052,6 +1052,7 @@ class PlantTests(unittest.TestCase):
                     if name == 'tree-guard':
                         mutated = mutated.replace('require(boundaries_match(receipt),', 'require(True,')
                     if name == 'stage-capture-bound':
+                        mutated = mutated.replace('room = OUTPUT_LIMIT - self.observed', 'room = len(chunk)')
                         mutated = mutated.replace('require(len(buffers[channel]) + len(raw) <= OUTPUT_LIMIT,', 'require(True,')
                     patch = ''.join(difflib.unified_diff(sources[target].splitlines(True), mutated.splitlines(True),
                                                          fromfile='a/' + target, tofile='b/' + target))
