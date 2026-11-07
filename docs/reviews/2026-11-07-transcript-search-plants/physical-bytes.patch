@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -141,7 +141,7 @@
+                 if not isinstance(text, str) or role not in ('user', 'assistant', 'system', 'tool', 'developer'):
+                     raise ValueError('invalid message')
+                 messages.append({'session': session, 'role': role, 'text': text,
+-                                 'line': line, 'start': start, 'end': offset, 'mirror': mirror})
++                                 'line': line, 'start': start + 1, 'end': offset, 'mirror': mirror})
+         except (ValueError, KeyError, TypeError, UnicodeError):
+             diagnostics.append({'line': line, 'outcome': 'unsupported-or-malformed'})
+     responses = {(m['role'], m['text']) for m in messages if not m['mirror']}

@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -238,7 +238,7 @@
+         db.execute("UPDATE attempts SET state='completed' WHERE generation=?", (generation,))
+         db.execute('COMMIT')
+         # Erase removed FTS terms from unused pages as well as searchable rows.
+-        db.execute('VACUUM')
++        pass  # omit obsolete FTS page erasure
+     except BaseException:
+         if db.in_transaction:
+             db.execute('ROLLBACK')

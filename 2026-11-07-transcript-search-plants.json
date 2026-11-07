@@ -1,0 +1,144 @@
+{
+  "inputs": ["plugins/transcript-search/scripts/transcript-search", "tests/transcript_search_test.py", "docs/reviews/2026-11-07-transcript-search-plants/check.sh", "docs/reviews/2026-11-07-transcript-search-plants/preflight.py", "docs/reviews/2026-11-07-transcript-search-plants/recall.patch", "docs/reviews/2026-11-07-transcript-search-plants/physical-line.patch", "docs/reviews/2026-11-07-transcript-search-plants/physical-bytes.patch", "docs/reviews/2026-11-07-transcript-search-plants/retained-rows.patch", "docs/reviews/2026-11-07-transcript-search-plants/stale-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/hidden-ledger.patch", "docs/reviews/2026-11-07-transcript-search-plants/scope.patch", "docs/reviews/2026-11-07-transcript-search-plants/token-erasure.patch", "docs/reviews/2026-11-07-transcript-search-plants/bounded-json.patch", "docs/reviews/2026-11-07-transcript-search-plants/mirror-deduplication.patch", "docs/reviews/2026-11-07-transcript-search-plants/interruption-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/explicit-excerpts.patch", "docs/reviews/2026-11-07-transcript-search-plants/unreadable-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/no-discovery.patch", "docs/reviews/2026-11-07-transcript-search-plants/comment-control.patch"],
+  "check": "docs/reviews/2026-11-07-transcript-search-plants/check.sh",
+  "timeout": 60,
+  "green": {
+    "exit_code": 0,
+    "contains": ["\nOK\n"],
+    "excludes": ["ERROR:", "skipped", "FAILED"]
+  },
+  "variants": [
+    {
+      "name": "recall",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/recall.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: recall", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "physical-line",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/physical-line.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: physical-line", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "physical-bytes",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/physical-bytes.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: physical-bytes", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "retained-rows",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/retained-rows.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: deletion", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "stale-visible",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/stale-visible.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: stale-visible", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "hidden-ledger",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/hidden-ledger.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: partial-visible", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "scope",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/scope.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: scope", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "token-erasure",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/token-erasure.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: fake-token-erasure", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "bounded-json",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/bounded-json.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: bounded-json", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "mirror-deduplication",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/mirror-deduplication.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: recall", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "interruption-visible",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/interruption-visible.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: interruption-visible", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "explicit-excerpts",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/explicit-excerpts.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: explicit-excerpts", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "unreadable-visible",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/unreadable-visible.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: unreadable-visible", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "no-discovery",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/no-discovery.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERTION: no-discovery", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    }
+  ],
+  "controls": [
+    {
+      "name": "comment-control",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/comment-control.patch"
+    }
+  ]
+}

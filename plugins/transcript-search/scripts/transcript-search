@@ -1,0 +1,372 @@
+#!/usr/bin/env python3
+"""Explicit-source, offline JSONL retrieval with durable coverage evidence."""
+import argparse
+import contextlib
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import sqlite3
+import stat
+import sys
+
+
+class SourceError(Exception):
+    def __init__(self, outcome):
+        self.outcome = outcome
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def read_regular(path):
+    """Reject links in every component and detect replacement or concurrent writes."""
+    p = Path(path)
+    if not p.is_absolute() or '..' in p.parts or any(c in str(p) for c in '*?[]'):
+        raise SourceError('invalid-path')
+    try:
+        for component in (p, *p.parents):
+            if component.is_symlink():
+                raise SourceError('symlink')
+        fd = os.open(p, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+        with os.fdopen(fd, 'rb') as stream:
+            before = os.fstat(stream.fileno())
+            if not stat.S_ISREG(before.st_mode):
+                raise SourceError('not-regular')
+            if before.st_mode & 0o444 == 0:
+                raise SourceError('unreadable')
+            data = stream.read()
+            after = os.fstat(stream.fileno())
+        current = p.stat(follow_symlinks=False)
+        identity = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+        if identity(before) != identity(after) or identity(after) != identity(current):
+            raise SourceError('unstable')
+        return data
+    except FileNotFoundError:
+        raise SourceError('missing') from None
+    except OSError:
+        raise SourceError('unreadable') from None
+
+
+def manifest(path):
+    raw = read_regular(path)
+    value = json.loads(raw)
+    sources = value['sources']
+    if not isinstance(sources, list) or not sources:
+        raise ValueError('sources must be a nonempty list')
+    seen = set()
+    for source in sources:
+        if set(source) != {'path', 'dialect', 'project'}:
+            raise ValueError('each source needs path, dialect and project only')
+        if any(not isinstance(v, str) or not v for v in source.values()):
+            raise ValueError('source labels must be nonempty strings')
+        p = Path(source['path'])
+        if (not p.is_absolute() or str(p) != source['path'] or '..' in p.parts
+                or any(c in str(p) for c in '*?[]') or str(p) in seen):
+            raise ValueError('paths must be unique, exact absolute paths without globs')
+        if source['dialect'] not in ('claude', 'codex'):
+            raise ValueError('dialect must be claude or codex')
+        seen.add(str(p))
+    return sources, digest(raw)
+
+
+def content_text(content):
+    if isinstance(content, str):
+        return content
+    if not isinstance(content, list):
+        raise ValueError('unsupported content')
+    texts = []
+    for block in content:
+        kind = block['type']
+        if kind in ('text', 'input_text', 'output_text'):
+            if not isinstance(block['text'], str):
+                raise ValueError('nontext block')
+            texts.append(block['text'])
+        elif kind == 'tool_result':
+            texts.append(content_text(block['content']))
+        elif kind == 'tool_use':
+            texts.append(json.dumps(block['input'], ensure_ascii=False))
+        elif kind not in ('thinking', 'redacted_thinking', 'image', 'input_image'):
+            raise ValueError('unknown content block')
+    return '\n'.join(texts)
+
+
+def parse(data, dialect):
+    messages, diagnostics, offset, session = [], [], 0, ''
+    for line, raw in enumerate(data.splitlines(keepends=True), 1):
+        start, offset = offset, offset + len(raw)
+        if not raw.strip():
+            continue
+        try:
+            record = json.loads(raw)
+            kind = record['type']
+            payload = record.get('payload', {})
+            session = str(record.get('sessionId', session))
+            role, text, mirror = None, None, False
+            if dialect == 'claude':
+                if kind in ('user', 'assistant'):
+                    message = record['message']
+                    role = message['role']
+                    text = content_text(message['content'])
+                elif kind not in ('system', 'summary', 'progress', 'file-history-snapshot',
+                                  'queue-operation', 'last-prompt'):
+                    raise ValueError('unknown Claude record')
+            elif kind == 'session_meta':
+                session = str(payload['id'])
+            elif kind == 'response_item':
+                item = payload['type']
+                if item == 'message':
+                    role, text = payload['role'], content_text(payload['content'])
+                elif item in ('function_call_output', 'custom_tool_call_output'):
+                    role, text = 'tool', content_text(payload['output'])
+                elif item == 'function_call':
+                    role, text = 'assistant', payload['arguments']
+                elif item not in ('reasoning', 'custom_tool_call',
+                                  'web_search_call', 'local_shell_call', 'compaction'):
+                    raise ValueError('unknown Codex response')
+            elif kind == 'event_msg':
+                event = payload['type']
+                if event in ('user_message', 'agent_message'):
+                    role = 'user' if event == 'user_message' else 'assistant'
+                    text, mirror = payload['message'], True
+                elif event not in ('token_count', 'task_started', 'task_complete',
+                                    'turn_aborted', 'agent_reasoning', 'context_compacted'):
+                    raise ValueError('unknown Codex event')
+            elif kind not in ('turn_context', 'compacted'):
+                raise ValueError('unknown Codex record')
+            if text is not None:
+                if not isinstance(text, str) or role not in ('user', 'assistant', 'system', 'tool', 'developer'):
+                    raise ValueError('invalid message')
+                messages.append({'session': session, 'role': role, 'text': text,
+                                 'line': line, 'start': start, 'end': offset, 'mirror': mirror})
+        except (ValueError, KeyError, TypeError, UnicodeError):
+            diagnostics.append({'line': line, 'outcome': 'unsupported-or-malformed'})
+    responses = {(m['role'], m['text']) for m in messages if not m['mirror']}
+    return [m for m in messages if not m['mirror'] or (m['role'], m['text']) not in responses], diagnostics
+
+
+def connect(path):
+    db = sqlite3.connect(path, isolation_level=None)
+    db.row_factory = sqlite3.Row
+    db.execute('PRAGMA secure_delete=ON')
+    db.executescript('''
+        CREATE TABLE IF NOT EXISTS attempts (
+            generation INTEGER PRIMARY KEY, manifest TEXT NOT NULL, state TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS outcomes (
+            generation INTEGER, path TEXT, dialect TEXT, project TEXT, outcome TEXT,
+            observed TEXT, successful TEXT, diagnostics TEXT,
+            PRIMARY KEY(generation,path));
+        CREATE TABLE IF NOT EXISTS publication (generation INTEGER);
+        CREATE TABLE IF NOT EXISTS messages (
+            id INTEGER PRIMARY KEY, path TEXT, dialect TEXT, project TEXT, session TEXT,
+            role TEXT, hash TEXT, line INTEGER, start INTEGER, end INTEGER, text TEXT);
+        CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5(text);
+    ''')
+    # A running attempt cannot retain its old completion claim after restart.
+    db.execute("UPDATE attempts SET state='interrupted' WHERE state='running'")
+    return db
+
+
+@contextlib.contextmanager
+def locked_database(path, inputs):
+    p = Path(path)
+    if any(component.is_symlink() for component in (p, *p.parents)):
+        raise ValueError('database path contains a link')
+    for source in inputs:
+        if p.exists() and Path(source).exists() and os.path.samefile(p, source):
+            raise ValueError('database aliases an input')
+    fd = os.open(str(p) + '.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, 'rb') as lock:
+        if not stat.S_ISREG(os.fstat(lock.fileno()).st_mode):
+            raise ValueError('database is not regular')
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        db = connect(path)
+        try:
+            yield db
+        finally:
+            db.close()
+
+
+def rebuild(db, sources, manifest_hash):
+    generation = db.execute('SELECT coalesce(max(generation),0)+1 FROM attempts').fetchone()[0]
+    db.execute('INSERT INTO attempts VALUES (?,?,?)', (generation, manifest_hash, 'running'))
+    previous = {r['path']: dict(r) for r in db.execute(
+        'SELECT * FROM outcomes WHERE generation=(SELECT max(generation) FROM outcomes)')}
+    collected, valid = [], []
+    for source in sources:
+        path, observed, diagnostics, rows = source['path'], None, [], []
+        try:
+            data = read_regular(path)
+            observed = digest(data)
+            rows, diagnostics = parse(data, source['dialect'])
+            outcome = 'partial' if diagnostics else 'ok'
+            # Recheck after decoding, before publication.
+            if digest(read_regular(path)) != observed:
+                raise SourceError('unstable')
+        except SourceError as exc:
+            outcome = exc.outcome
+        successful = observed if outcome == 'ok' else previous.get(path, {}).get('successful')
+        db.execute('INSERT INTO outcomes VALUES (?,?,?,?,?,?,?,?)',
+                   (generation, path, source['dialect'], source['project'], outcome,
+                    observed, successful, json.dumps(diagnostics)))
+        if outcome == 'ok':
+            valid.append((path, observed))
+            for row in rows:
+                collected.append((path, source['dialect'], source['project'], row['session'],
+                                  row['role'], observed, row['line'], row['start'], row['end'], row['text']))
+    for path in previous.keys() - {s['path'] for s in sources}:
+        old = previous[path]
+        db.execute('INSERT INTO outcomes VALUES (?,?,?,?,?,?,?,?)',
+                   (generation, path, old['dialect'], old['project'], 'removed', None,
+                    old['successful'], '[]'))
+    try:
+        db.execute('BEGIN IMMEDIATE')
+        # Reconcile actual content and FTS storage, including removed sources.
+        db.execute('DELETE FROM messages')
+        db.execute('DELETE FROM search_index')
+        for row in collected:
+            cursor = db.execute('INSERT INTO messages VALUES (NULL,?,?,?,?,?,?,?,?,?,?)', row)
+            db.execute('INSERT INTO search_index(rowid,text) VALUES (?,?)', (cursor.lastrowid, row[-1]))
+        for path, expected in valid:
+            if digest(read_regular(path)) != expected:
+                raise SourceError('unstable')
+        db.execute('DELETE FROM publication')
+        db.execute('INSERT INTO publication VALUES (?)', (generation,))
+        db.execute("UPDATE attempts SET state='completed' WHERE generation=?", (generation,))
+        db.execute('COMMIT')
+        # Erase removed FTS terms from unused pages as well as searchable rows.
+        db.execute('VACUUM')
+    except BaseException:
+        if db.in_transaction:
+            db.execute('ROLLBACK')
+        db.execute("UPDATE attempts SET state='failed' WHERE generation=?", (generation,))
+        raise
+
+
+def coverage(db, sources, manifest_hash):
+    attempt = db.execute('SELECT * FROM attempts ORDER BY generation DESC LIMIT 1').fetchone()
+    published = db.execute('SELECT generation FROM publication').fetchone()
+    latest = {r['path']: dict(r) for r in db.execute('SELECT * FROM outcomes WHERE generation=?',
+              (attempt['generation'] if attempt else 0,))}
+    committed = {r['path']: r['hash'] for r in db.execute('SELECT DISTINCT path,hash FROM messages')}
+    counts = {'stale': 0, 'failed': 0, 'missing': 0, 'partial': 0, 'removed': 0}
+    details, eligible = [], set()
+    same_manifest = bool(attempt and attempt['manifest'] == manifest_hash)
+    for source in sources:
+        path, current, state = source['path'], None, 'stale'
+        old = latest.get(path, {})
+        try:
+            current = digest(read_regular(path))
+            state = old.get('outcome', 'stale')
+            if (current != old.get('observed') or not same_manifest
+                    or source['project'] != old.get('project') or source['dialect'] != old.get('dialect')):
+                state = 'stale'
+        except SourceError as exc:
+            state = exc.outcome
+        if state == 'ok' and (not attempt or attempt['state'] != 'completed'):
+            state = 'failed'
+        if state == 'ok' and (path not in committed or committed[path] == current):
+            eligible.add(path)
+        elif state in counts:
+            counts[state] += 1
+        else:
+            counts['failed'] += 1
+        details.append({'path': path, 'outcome': state, 'observed': current,
+                        'last_successful': old.get('successful'),
+                        'diagnostics': json.loads(old.get('diagnostics', '[]'))[:10]})
+    listed = {s['path'] for s in sources}
+    counts['removed'] = len((set(committed) | {p for p,r in latest.items() if r['outcome'] == 'removed'}) - listed)
+    incomplete = not attempt or attempt['state'] != 'completed' or counts['partial'] or counts['failed'] or counts['missing']
+    stale = counts['stale'] or not same_manifest or bool(set(committed) - listed)
+    state = 'incomplete' if incomplete else 'stale' if stale else 'complete'
+    return {'state': state, 'committed_generation': published[0] if published else None,
+            'attempted_generation': attempt['generation'] if attempt else None,
+            'attempt_state': attempt['state'] if attempt else 'none',
+            'manifest_hash': manifest_hash, 'attempted_manifest_hash': attempt['manifest'] if attempt else None,
+            'counts': counts, 'source_count': len(sources), 'sources': details[:100],
+            'sources_truncated': len(details) > 100}, eligible
+
+
+def encode(value):
+    return json.dumps(value, ensure_ascii=True, separators=(',', ':'))
+
+
+def bounded_output(value, maximum):
+    value['truncated'] = False
+    while len((encode(value) + '\n').encode()) > maximum:
+        value['truncated'] = True
+        if value['results']:
+            value['results'].pop()
+        elif value['coverage']['sources']:
+            value['coverage']['sources'].pop()
+            value['coverage']['sources_truncated'] = True
+        else:
+            raise ValueError('output budget too small for coverage summary')
+    return encode(value)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('command', choices=('rebuild', 'search', 'status'))
+    parser.add_argument('query', nargs='?')
+    parser.add_argument('--manifest', required=True, type=os.path.abspath)
+    parser.add_argument('--db', required=True, type=os.path.abspath)
+    parser.add_argument('--project')
+    parser.add_argument('--harness', choices=('claude', 'codex'))
+    parser.add_argument('--limit', type=int, default=20)
+    parser.add_argument('--max-bytes', type=int, default=32768)
+    parser.add_argument('--excerpts', action='store_true')
+    parser.add_argument('--json', action='store_true', help='JSON output (also the default)')
+    args = parser.parse_args()
+    if not 1 <= args.limit <= 100 or not 2048 <= args.max_bytes <= 1048576:
+        parser.error('limit must be 1..100 and max-bytes 2048..1048576')
+    try:
+        sources, manifest_hash = manifest(args.manifest)
+        if args.db in {s['path'] for s in sources} or args.db == args.manifest:
+            raise ValueError('database must differ from manifest and sources')
+        with locked_database(args.db, [args.manifest, *(s["path"] for s in sources)]) as db:
+            if args.command == 'rebuild':
+                rebuild(db, sources, manifest_hash)
+            report, eligible = coverage(db, sources, manifest_hash)
+            results, more = [], False
+            if args.command == 'search':
+                tokens = re.findall(r'\w+', args.query or '', re.UNICODE)
+                if not tokens:
+                    raise ValueError('search needs lexical query terms')
+                query = ' AND '.join('"' + t + '"' for t in tokens)
+                rows = db.execute('''SELECT messages.* FROM search_index
+                    JOIN messages ON messages.id=search_index.rowid
+                    WHERE search_index MATCH ? ORDER BY messages.id''', (query,))
+                for row in rows:
+                    if row['path'] not in eligible:
+                        continue
+                    if args.project and row['project'] != args.project:
+                        continue
+                    if args.harness and row['dialect'] != args.harness:
+                        continue
+                    if len(results) == args.limit:
+                        more = True
+                        break
+                    hit = {k: row[k] for k in ('path','dialect','project','session','role')}
+                    hit['citation'] = row['path'] + ':' + str(row['line'])
+                    hit['bytes'] = {'path': row['path'], 'line': row['line'], 'start': row['start'],
+                                    'end': row['end'], 'sha256': row['hash']}
+                    if args.excerpts:
+                        hit['excerpt'] = row['text'][:512]
+                        hit['excerpt_truncated'] = len(row['text']) > 512
+                    results.append(hit)
+            value = {'coverage': report, 'results': results, 'results_truncated': more}
+            print(bounded_output(value, args.max_bytes))
+            return {'complete': 0, 'stale': 3, 'incomplete': 4}[report['state']]
+    except (SourceError, ValueError, KeyError, TypeError, sqlite3.Error, OSError) as exc:
+        # Never print source contents or decoder exception text.
+        print(encode({'error': exc.outcome if isinstance(exc, SourceError) else type(exc).__name__,
+                      'coverage': {'state': 'unavailable'}}))
+        return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main())

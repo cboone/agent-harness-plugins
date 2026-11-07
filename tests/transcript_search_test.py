@@ -1,0 +1,272 @@
+"""Offline acceptance trial. Every data file is generated inside an owned tree."""
+import contextlib
+import hashlib
+import importlib.machinery
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+HELPER = Path(os.environ.get('TRANSCRIPT_SEARCH_BIN', ROOT / 'plugins/transcript-search/scripts/transcript-search'))
+loader = importlib.machinery.SourceFileLoader('transcript_search', str(HELPER))
+spec = importlib.util.spec_from_loader(loader.name, loader)
+subject = importlib.util.module_from_spec(spec)
+loader.exec_module(subject)
+METRICS = []
+
+
+def read_json(path, keys):
+    if not path.is_file():
+        raise AssertionError('artifact missing: ' + str(path))
+    data = json.loads(path.read_text())
+    if not isinstance(data, dict) or not set(keys) <= data.keys():
+        raise AssertionError('artifact shape: ' + str(path))
+    return data
+
+
+class Trial(unittest.TestCase):
+    def require(self, condition, assertion):
+        if not condition:
+            self.fail('ASSERTION: ' + assertion)
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix='transcript-search-sample-')
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name).resolve()
+        self.db = self.root / 'search.sqlite'
+        self.manifest = self.root / 'sources.json'
+        self.sources = []
+        for number in range(12):
+            dialect = 'claude' if number < 6 else 'codex'
+            folder = self.root / ('archives' if number % 3 == 0 else 'subagents' if number % 3 == 1 else 'active')
+            folder.mkdir(exist_ok=True)
+            path = folder / f'session-{number}.jsonl'
+            text = f'signal{number:02d} common café escaped\nquotation "value"'
+            if number == 11:
+                text += ' FAKETOKEN_SYNTHETIC_SENTINEL'
+            if dialect == 'claude':
+                records = [
+                    {'type':'system','sessionId':f'session-{number}'}, None,
+                    {'type':'assistant','sessionId':f'session-{number}',
+                     'message':{'role':'assistant','content':[{'type':'text','text':text}]}},
+                    {'type':'user','message':{'role':'user','content':[
+                        {'type':'tool_result','content':[{'type':'text','text':f'toolreply{number:02d} common'}]}]}}]
+            else:
+                records = [
+                    {'type':'session_meta','payload':{'id':f'session-{number}'}}, None,
+                    {'type':'event_msg','payload':{'type':'user_message','message':text}},
+                    {'type':'response_item','payload':{'type':'message','role':'user',
+                     'content':[{'type':'input_text','text':text}]}},
+                    {'type':'response_item','payload':{'type':'function_call_output',
+                     'output':f'toolreply{number:02d} common'}}]
+            path.write_text(''.join('\n' if r is None else json.dumps(r,ensure_ascii=False)+'\n' for r in records))
+            self.sources.append({'path':str(path),'dialect':dialect,'project':'alpha' if number % 2 == 0 else 'beta'})
+        (self.root / 'excluded.md').write_text('outsideonly common FAKETOKEN_UNLISTED')
+        self.write_manifest()
+
+    def write_manifest(self):
+        self.manifest.write_text(json.dumps({'sources':self.sources}))
+
+    def call(self, command, query=None, *options):
+        argv = ['transcript-search',command]
+        if query is not None:
+            argv.append(query)
+        argv += ['--manifest',str(self.manifest),'--db',str(self.db),*options]
+        # Guard every source read at the single regular-file reader boundary.
+        # A discovered source, history path or Markdown read fails before opening.
+        allowed = {str(self.db)+'.lock', str(self.db), str(self.manifest), *(s['path'] for s in self.sources)}
+        real_open = os.open
+        def guarded_open(path, flags, *args, **kwargs):
+            candidate = str(path)
+            if candidate not in allowed or not Path(candidate).is_relative_to(self.root):
+                raise AssertionError('outside-source read: ' + candidate)
+            return real_open(path, flags, *args, **kwargs)
+        output = io.StringIO()
+        started = time.perf_counter()
+        with patch.object(sys, 'argv', argv), patch.object(subject.os, 'open', guarded_open), contextlib.redirect_stdout(output):
+            code = subject.main()
+        raw = output.getvalue()
+        value = json.loads(raw)
+        self.require(isinstance(value,dict) and 'coverage' in value, 'output-shape')
+        METRICS.append({'command':command,'exit':code,'runtime_seconds':time.perf_counter()-started,
+                        'serialized_bytes':len(raw.encode()),'index_bytes':self.db.stat().st_size,
+                        'sidecar_bytes':sum(p.stat().st_size for p in self.root.glob('search.sqlite-*'))})
+        return code, value, raw
+
+    def hits(self, value):
+        self.require(isinstance(value.get('results'),list), 'results-shape')
+        for hit in value['results']:
+            self.require(isinstance(hit,dict) and {'path','bytes','citation'} <= hit.keys(), 'hit-shape')
+            self.require(isinstance(hit['bytes'],dict) and {'start','end','line','sha256'} <= hit['bytes'].keys(), 'citation-shape')
+        return value['results']
+
+    def build(self):
+        code,value,_ = self.call('rebuild')
+        self.require(code == 0 and value['coverage']['state'] == 'complete', 'baseline-build')
+
+    def query(self, text, *options):
+        return self.call('search', text, *options)
+
+    def test_recall(self):
+        self.build()
+        recalled = 0
+        for number in range(12):
+            term = f'signal{number:02d}'
+            paths = [s['path'] for s in self.sources]
+            env = dict(os.environ)
+            env.pop('RIPGREP_CONFIG_PATH', None)
+            reference = subprocess.run(['rg','--no-config','--no-ignore','--text','--fixed-strings',
+                                        '--files-with-matches','--',term,*paths],env=env,capture_output=True,text=True,check=True)
+            code,value,_ = self.query(term)
+            hits = self.hits(value)
+            self.require(code == 0 and {h['path'] for h in hits} == set(reference.stdout.splitlines())
+                         and len(hits) == 1, 'recall')
+            recalled += 1
+        METRICS.append({'known_answer_queries':12,'recalled':recalled,'messages':self.row_count('messages')})
+        self.require(self.row_count('messages') == 24, 'mirror-deduplication')
+
+    def row_count(self, table, path=None):
+        self.require(table in ('messages','search_index'), 'table-shape')
+        with contextlib.closing(sqlite3.connect(self.db)) as db:
+            if path is None:
+                return db.execute('SELECT count(*) FROM '+table).fetchone()[0]
+            if table == 'messages':
+                return db.execute('SELECT count(*) FROM messages WHERE path=?',(path,)).fetchone()[0]
+            return db.execute('SELECT count(*) FROM search_index WHERE text MATCH ?',('signal00',)).fetchone()[0]
+
+    def test_citations(self):
+        self.build()
+        for number in (0,6):
+            for term in (f'signal{number:02d}', f'toolreply{number:02d}'):
+                _,value,_ = self.query(term, '--excerpts')
+                hits = self.hits(value)
+                self.require(len(hits) == 1, 'citation-hit')
+                hit = hits[0]
+                data = Path(hit['path']).read_bytes()
+                citation = hit['bytes']
+                lines = data.splitlines(keepends=True)
+                index = next(i for i,line in enumerate(lines) if term.encode() in line and
+                             (number == 0 or b'response_item' in line))
+                start = sum(map(len,lines[:index]))
+                self.require(citation['line'] == index+1 and hit['citation'] == hit['path']+':'+str(index+1), 'physical-line')
+                self.require(citation['start'] == start and citation['end'] == start+len(lines[index])
+                             and citation['sha256'] == hashlib.sha256(data).hexdigest(), 'physical-bytes')
+                record = json.loads(data[citation['start']:citation['end']])
+                self.require(term in json.dumps(record,ensure_ascii=False) and term in hit.get('excerpt',''), 'decoded-citation')
+                if term.startswith('signal'):
+                    self.require('café' in hit['excerpt'] and '\n' in hit['excerpt']
+                                 and '"value"' in hit['excerpt'], 'decoded-citation')
+
+    def test_scope(self):
+        self.build()
+        _,value,_ = self.query('common','--project','alpha','--harness','codex')
+        hits = self.hits(value)
+        self.require(len(hits) == 6 and all(h['project']=='alpha' and h['dialect']=='codex' for h in hits), 'scope')
+        _,value,_ = self.query('outsideonly')
+        self.require(not self.hits(value), 'no-discovery')
+
+    def test_deletion(self):
+        self.build()
+        deleted = self.sources[0]['path']
+        Path(deleted).unlink()
+        code,value,_ = self.call('rebuild')
+        self.require(code == 4 and value['coverage']['counts']['missing'] == 1, 'missing-coverage')
+        _,value,_ = self.query('signal00')
+        self.require(not self.hits(value) and self.row_count('messages',deleted)==0
+                     and self.row_count('search_index',deleted)==0, 'deletion')
+        self.sources = self.sources[1:]
+        self.write_manifest()
+        self.build()
+        _,value,_ = self.query('signal00')
+        self.require(not self.hits(value), 'removed-entry')
+
+    def test_fake_token(self):
+        self.build()
+        _,value,_ = self.query('FAKETOKEN_SYNTHETIC_SENTINEL')
+        self.require(len(self.hits(value))==1, 'token-positive-control')
+        self.sources = self.sources[:-1]
+        self.write_manifest()
+        self.build()
+        _,value,raw = self.query('FAKETOKEN_SYNTHETIC_SENTINEL')
+        self.require(not self.hits(value) and 'FAKETOKEN_SYNTHETIC_SENTINEL' not in raw
+                     and b'FAKETOKEN_SYNTHETIC_SENTINEL' not in self.db.read_bytes(), 'fake-token-erasure')
+
+    def assert_coverage(self, state, term, assertion):
+        for command,query in [('search',term),('search','absentterm'),('status',None)]:
+            code,value,_ = self.call(command,query)
+            self.require(code in (3,4) and value['coverage']['state']==state, assertion)
+            if command == 'search':
+                self.require(not self.hits(value), assertion)
+
+    def test_stale(self):
+        self.build()
+        path = Path(self.sources[0]['path'])
+        path.write_text(path.read_text()+'\n')
+        self.assert_coverage('stale','signal00','stale-visible')
+
+    def test_partial(self):
+        self.build()
+        path = Path(self.sources[0]['path'])
+        for tail in ('{"truncated":', '{"type":"unknown"}\n', '{bad}\n'):
+            original = path.read_text()
+            path.write_text(original+tail)
+            code,value,_ = self.call('rebuild')
+            self.require(code==4 and value['coverage']['counts']['partial']==1, 'partial-visible')
+            self.assert_coverage('incomplete','signal00','partial-visible')
+            path.write_text(original)
+            self.build()
+
+    def test_unreadable(self):
+        self.build()
+        path = Path(self.sources[0]['path'])
+        path.chmod(0)
+        self.addCleanup(path.chmod,0o600)
+        self.assert_coverage('incomplete','signal00','unreadable-visible')
+        self.call('rebuild')
+        self.assert_coverage('incomplete','signal00','unreadable-visible')
+
+    def test_interruption(self):
+        self.build()
+        real_parse = subject.parse
+        def interrupted(*args):
+            real_parse(*args)
+            raise KeyboardInterrupt()
+        with patch.object(subject,'parse',interrupted):
+            with self.assertRaises(KeyboardInterrupt):
+                self.call('rebuild')
+        self.assert_coverage('incomplete','signal00','interruption-visible')
+
+    def test_bounded_json(self):
+        self.build()
+        code,value,raw = self.query('common','--limit','1','--max-bytes','2048','--json','--excerpts')
+        self.require(code==0 and len(raw.encode())<=2048 and len(self.hits(value))<=1
+                     and value['results_truncated'] and value['truncated'], 'bounded-json')
+        _,value,_ = self.query('common')
+        self.require(all('excerpt' not in h for h in self.hits(value)), 'explicit-excerpts')
+
+    def test_source_types(self):
+        self.build()
+        path = Path(self.sources[0]['path'])
+        target = self.root/'unlisted.jsonl'
+        target.write_bytes(path.read_bytes())
+        path.unlink()
+        path.symlink_to(target)
+        self.assert_coverage('incomplete','signal00','symlink-refusal')
+
+
+if __name__ == '__main__':
+    try:
+        unittest.main()
+    finally:
+        destination = os.environ.get('TRANSCRIPT_TRIAL_METRICS')
+        if destination:
+            Path(destination).write_text(json.dumps({'measurements':METRICS},indent=2)+'\n')

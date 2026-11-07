@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -354,7 +354,7 @@
+                     hit['citation'] = row['path'] + ':' + str(row['line'])
+                     hit['bytes'] = {'path': row['path'], 'line': row['line'], 'start': row['start'],
+                                     'end': row['end'], 'sha256': row['hash']}
+-                    if args.excerpts:
++                    if True:
+                         hit['excerpt'] = row['text'][:512]
+                         hit['excerpt_truncated'] = len(row['text']) > 512
+                     results.append(hit)

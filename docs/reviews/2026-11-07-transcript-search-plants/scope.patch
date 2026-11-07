@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -343,7 +343,7 @@
+                 for row in rows:
+                     if row['path'] not in eligible:
+                         continue
+-                    if args.project and row['project'] != args.project:
++                    if False:
+                         continue
+                     if args.harness and row['dialect'] != args.harness:
+                         continue

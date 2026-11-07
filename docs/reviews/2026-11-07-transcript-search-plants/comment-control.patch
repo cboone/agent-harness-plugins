@@ -1,0 +1,9 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Explicit-source, offline JSONL retrieval with durable coverage evidence."""
++"""Sample-controlled explicit-source, offline JSONL retrieval with durable coverage evidence."""
+ import argparse
+ import contextlib
+ import fcntl

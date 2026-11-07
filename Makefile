@@ -42,6 +42,7 @@ SCRUT_UNSET := -u TMUX -u TMUX_PANE -u TMUX_TMPDIR -u ATTENTION_LOG_DIR -u WORKM
 
 # Share script and fixture paths between the test and update targets.
 SCRUT_ENV := \
+	TRANSCRIPT_SEARCH_BIN="$(CURDIR)/plugins/transcript-search/scripts/transcript-search" \
 	REVIEW_VALIDITY_UNREADABLE_BIN="$(CURDIR)/tests/fixtures/review-validity-unreadable" \
 	REVIEW_VALIDITY_POLICY_BIN="$(CURDIR)/bin/check-review-validity.py" \
 	REVIEW_SCOPE_VALIDITY_BIN="$(CURDIR)/tests/fixtures/review-scope-validity" \

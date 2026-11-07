@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -261,7 +261,7 @@
+         try:
+             current = digest(read_regular(path))
+             state = old.get('outcome', 'stale')
+-            if (current != old.get('observed') or not same_manifest
++            if (False or not same_manifest
+                     or source['project'] != old.get('project') or source['dialect'] != old.get('dialect')):
+                 state = 'stale'
+         except SourceError as exc:

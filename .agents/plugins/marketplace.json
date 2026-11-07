@@ -558,6 +558,19 @@
       "author": {
         "name": "Christopher Boone"
       },
+      "description": "Search explicit Claude and Codex JSONL sources offline with SQLite FTS5, physical citations and persistent coverage.",
+      "homepage": "https://github.com/cboone/agent-harness-plugins",
+      "keywords": ["citations", "coverage", "offline", "sqlite", "transcripts"],
+      "license": "MIT",
+      "name": "transcript-search",
+      "repository": "https://github.com/cboone/agent-harness-plugins",
+      "category": "agents",
+      "source": "./dist/codex/plugins/transcript-search"
+    },
+    {
+      "author": {
+        "name": "Christopher Boone"
+      },
       "category": "code-quality",
       "description": "Trim and rewrite code comments so each leads with what the code does and the minimum why, cutting trivia, jargon, restatement, and details that go stale.",
       "homepage": "https://github.com/cboone/agent-harness-plugins",

@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -145,7 +145,7 @@
+         except (ValueError, KeyError, TypeError, UnicodeError):
+             diagnostics.append({'line': line, 'outcome': 'unsupported-or-malformed'})
+     responses = {(m['role'], m['text']) for m in messages if not m['mirror']}
+-    return [m for m in messages if not m['mirror'] or (m['role'], m['text']) not in responses], diagnostics
++    return [m for m in messages if True], diagnostics
+ 
+ 
+ def connect(path):
