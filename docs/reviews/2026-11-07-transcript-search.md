@@ -320,3 +320,62 @@ The sample trial and complete plant run/render at this correction tree have a ve
 SourceError owns its path, controlled outcome, errno and storage codes. Source operations share the attribution boundary; reader ownership is checked. Publication failures persist against their source after rollback, and status-read failures persist without advancing successful provenance. Top-level diagnostics identify the source and stage, while output bounding can shorten that path explicitly. A later successful read does not silently replace an initial failed outcome with stale coverage.
 
 The fault matrix injects operating-system, decode, unstable-hash, recursion and generic exceptions at each reader, parsing and publication stage. Fixtures also cover durable attribution, prior successful fingerprints and exception-text suppression. JSON decoding enforces UTF-8 and a structural depth limit before parsing, with a RecursionError backstop at that boundary. SQLite vocabulary supplies query terms under the same tokenizer as indexing. Additional tests cover linked writable artifacts, failed post-commit erasure with recovery, and ambiguous mirror ordering. New plants target these boundaries; their gated evidence is pending.
+
+## Correctness review: second Important round
+
+Frozen head `de89deac3babe323e941dcc32dac856c4b927411`. All selected aspects completed and validated with unchanged prompt hashes and no lasting scope changes. Input, output, completion and scope checks ran in the same strict call as this record. Model, effort, window and pinned base are unchanged. Loop end: stopped: recurring defect.
+
+### code: Uncited: Status-read failures disappear when an interrupted attempt lacks the source row.
+
+- Reviewer label: `important`.
+- Our severity: Important. After successfully indexing sources A and B, interrupt another rebuild before B's outcome is inserted. If B becomes unreadable during a subsequent status call, this UPDATE affects zero rows because the latest generation has no entry for B. Once B is readable again, later commands report it as stale with empty diagnostics, losing the failure's path, stage and cause despite the promised persistent coverage evidence.
+- Take or record: take pending design gate.
+- Review again: blocked by the design gate; preserve the existing round sequence.
+
+### errors: Uncited: Database-wide publication failures lose their durable diagnostics.
+
+- Reviewer label: `important`.
+- Our severity: Important. If VACUUM raises SQLITE_FULL or SQLITE_IOERR after COMMIT, this handler persists only state='failed' because the exception is not SourceError. With unchanged readable sources, later status/search commands report failed coverage with empty diagnostics, losing the storage error and failing phase. The index remains unavailable for searches, but its ledger cannot explain the failure or guide recovery.
+- Take or record: take pending design gate.
+- Review again: blocked by the design gate; preserve the existing round sequence.
+
+### tests: Uncited: Hash fault injection bypasses the change-detection behavior.
+
+- Reviewer label: `important`.
+- Our severity: Important. Criticality: 7/10. The hash fault case directly raises SourceError('unstable'), as does the rollback-provenance test. Neither exercises read_source detecting different bytes at its rechecks. Removing the expected-hash comparison would escape these assertions, allowing a source changed during rebuild to advance publication and successful provenance instead of being rejected as unstable.
+- Take or record: take pending design gate.
+- Review again: blocked by the design gate; preserve the existing round sequence.
+
+### tests: Uncited: Coverage beyond the 100-source reporting boundary is untested.
+
+- Reviewer label: `important`.
+- Our severity: Important. Criticality: 7/10. Every test uses at most 12 sources, so none exercises the documented 100-source detail cap. Accidentally limiting coverage evaluation or result eligibility to the first 100 sources would leave this suite satisfied while hiding failures or valid matches in later sources.
+- Take or record: take pending design gate.
+- Review again: blocked by the design gate; preserve the existing round sequence.
+
+### comments: Diagnostic documentation promises fields that are not always present.
+
+- Reviewer label: `suggestion`.
+- Our severity: Nit. Uncited: The README promises physical-line and field codes for source diagnostics, but malformed JSON produces only line and outcome, while file-read failures have neither line nor field. The operation/reason/remedy guarantee also does not describe diagnostics returned with incomplete coverage. Consumers cannot assume these fields are present.
+- Take or record: record.
+- Review again: the recorded wording Nit needs no new round.
+
+TOOLING sequence 000008 accepted this stop. Another persistence correction is prohibited before Chris (he/him) answers the design question. The proposed structural direction is one insert-or-update writer keyed by attempt and source for every outcome write, plus an attempt-level diagnostic owner for failures outside a source. No fixes or further review starts. The next reviewer threshold is Critical only if an authorized behavior change requires another round; no fresh Nit or Important allowance opens.
+
+## Plant gate stopped without acceptance evidence
+
+Receipt: `/Users/ctm/.local/state/codex-mailboxes/tooling/transcript-search-build/worker/evidence/plants-gate-6/receipt.json`. The receipt was checked against this frozen tree in the same strict call as this record. The failed result was posted through `/Users/ctm/.local/state/codex-mailboxes/tooling/transcript-search-build/worker/evidence/failed-plants-post/receipt.json`. No overall trial/plant or merge-readiness result is claimed. Measured verdict states:
+
+| State       | Recorded entries |
+| ----------- | ---------------- |
+| red         | 58               |
+| setup-error | 1                |
+| unrun       | 21               |
+
+`recursion-backstop-manifest`: ValueError: plant did not satisfy its named assertion verdict. The mutant produced an uncaught RecursionError in the test rather than its required named assertion; the fixture needs an explicit verdict after the design gate opens. Subsequent plants and the control are unrun. No repair under the stop.
+
+The earlier attempted completion post was refused before checks or delivery because its manifest named an absolute external input path. The refusal is preserved in `evidence/full-3-post/receipt.json`; it is not review completion evidence. This record instead follows strict same-call validation.
+
+## Stopped handoff
+
+Await the design answer through TOOLING. The sample-only build remains committed and the worktree stays in place. Final trims, Semgrep baseline, lint, complete suite, version check, tidy, current-main integration, plan completion and ready PR are pending. The initial failed heavy suite remains the only heavy-suite attempt; no final suite result or merge evidence exists. No real-record phase, additional installs, live configuration, hooks or watchers ran.
