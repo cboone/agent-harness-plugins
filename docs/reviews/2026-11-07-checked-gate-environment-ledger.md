@@ -191,3 +191,12 @@ suffix masking. The double now targets the actual regular spool regardless of
 thread; complete error text uses complete-value masking. The subsequent
 `candidate-9/gate/receipt.json` belongs to its recorded tree, before the final
 argv guard and privacy assertions, and is not current-tree validation.
+
+### Correction focused receipt
+
+Receipt `candidate-10/gate/receipt.json` was verified against the clean tree at `0e4c64ccae3986a53e26c70a89f5b611bbeda9c6` in the same strict call that writes this record. The producing bundle is the owned released 1.3.0 bootstrap; the subject is owned candidate-10 1.4.0.
+
+- `tests/checked_gate_environment_test.py`: exit `0`.
+- `tests/checked_gate_test.py`: exit `0`.
+
+The expanded plants are partitioned into committed manifests to fit the per-check wall-clock limit. The combined root manifest remains the catalog. Each partition has identical copied inputs and predicates, a disjoint contiguous slice of variants, and the compatibility control belongs to the final partition. The running preflight covers the unchanged union of these exact input files and cases. New partition records do not change copied production or test inputs. This is focused evidence for its recorded tree, not the final PR-tree gate.
