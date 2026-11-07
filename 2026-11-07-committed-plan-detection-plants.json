@@ -1,5 +1,5 @@
 {
-  "inputs": ["tests/plan_handling_test.py", "docs/reviews/2026-11-07-committed-plan-detection-plants/check.bash", "docs/reviews/2026-11-07-committed-plan-detection-plants/check.py", "plugins/pr/skills/pr/SKILL.md", "plugins/pr/skills/pr/references/plan-handling.md", "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-working-tree-only.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-frontmatter.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-suffix.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-root.patch", "plugins/commit/skills/commit/SKILL.md", "plugins/commit/skills/commit/references/plan-handling.md", "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-working-tree-only.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-frontmatter.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-suffix.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-root.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/heading-control.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-before-mutation.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/plan-only-post-commit.patch"],
+  "inputs": ["tests/plan_handling_test.py", "docs/reviews/2026-11-07-committed-plan-detection-plants/check.bash", "docs/reviews/2026-11-07-committed-plan-detection-plants/check.py", "plugins/pr/skills/pr/SKILL.md", "plugins/pr/skills/pr/references/plan-handling.md", "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-working-tree-only.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-frontmatter.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-suffix.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-root.patch", "plugins/commit/skills/commit/SKILL.md", "plugins/commit/skills/commit/references/plan-handling.md", "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-working-tree-only.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-frontmatter.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-suffix.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-root.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/heading-control.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-before-mutation.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/plan-only-post-commit.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-22.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-23.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-24.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-25.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-26.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-27.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-28.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-29.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-30.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-31.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-32.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-33.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-34.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-35.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-36.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/all-plan-edits.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/staged-plan-edits.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/unmapped-option.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/unmapped-continuation.patch"],
   "check": "docs/reviews/2026-11-07-committed-plan-detection-plants/check.bash",
   "timeout": 60,
   "green": {
@@ -95,6 +95,177 @@
       "red": {
         "exit_code": 1,
         "contains": ["VERDICT: assertion:commit:plan-only-post-commit\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "scope-mapping-22",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-22.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:scope-map:pr\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "scope-mapping-23",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-23.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:scope-map:--staged\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "scope-mapping-24",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-24.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:scope-map:--plan\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "scope-mapping-25",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-25.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:scope-map:--all\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "scope-mapping-26",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-26.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:scope-map:commit the plan\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "scope-mapping-27",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-27.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:scope-map:give the plan a meaningful name and commit\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "scope-mapping-28",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-28.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:scope-map:commit the plan as one commit, then the changes as another\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "scope-mapping-29",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-29.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:scope-map:only staged changes\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "scope-mapping-30",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-30.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:scope-map:include everything\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "scope-mapping-31",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-31.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:scope-map:ordinary commit\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "scope-mapping-32",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-32.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:scope-map:--push\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "scope-mapping-33",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-33.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:scope-map:commit, then push\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "scope-mapping-34",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-34.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:scope-map:commit and push\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "scope-mapping-35",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-35.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:scope-map:commit, then open a pr\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "scope-mapping-36",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-mapping-36.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:scope-map:parent continuation\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "all-plan-edits",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/all-plan-edits.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:all-plan-edits-included\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "staged-plan-edits",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/staged-plan-edits.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:unstaged-plan-edits-excluded\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "unmapped-option",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/unmapped-option.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:scope-map:--new-scope-option\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "unmapped-continuation",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/unmapped-continuation.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:scope-map:commit plan and report\n"],
         "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
       }
     }

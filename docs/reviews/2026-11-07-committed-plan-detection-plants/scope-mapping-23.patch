@@ -1,0 +1,10 @@
+--- a/plugins/commit/skills/commit/references/plan-handling.md
++++ b/plugins/commit/skills/commit/references/plan-handling.md
+@@ -21,7 +21,6 @@
+ | Kind         | Entry                                                        | Scope         | Effect                                                        |
+ | ------------ | ------------------------------------------------------------ | ------------- | ------------------------------------------------------------- |
+ | Selection    | `pr`                                                         | `all-changes` | Include working-tree changes and branch plan candidates.      |
+-| Selection    | `--staged`                                                   | `staged-only` | Highest precedence among commit options.                      |
+ | Selection    | `--plan`                                                     | `plans-only`  | Include plan candidates, excluding code.                      |
+ | Selection    | `--all`                                                      | `all-changes` | Include staged, unstaged and untracked changes.               |
+ | Selection    | `commit the plan`                                            | `plans-only`  | Limit to named plans when the request names particular plans. |

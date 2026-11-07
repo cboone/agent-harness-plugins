@@ -93,21 +93,15 @@ that there is nothing to commit and stop. Do not create an empty commit.
 
 ### 2. Determine What to Commit
 
-First, resolve which files are in scope using these rules in order:
+Use the [shared scope table](./references/plan-handling.md#select-commit-scope)
+to select and record scope before any plan or code mutation. It maps options,
+scope answers, named plan commands and continuations. Ask the mixed-changes
+question there before applying cleanup. Preserve the saved scope through all
+remaining steps, including composed skills and post-commit handling.
 
-1. **If `--staged` was specified**: Only staged files are in scope. If nothing is staged, report that and stop.
-1. **If `--plan` was specified**: See the [Plan-Aware Commits](#plan-aware-commits) section.
-1. **If `--all` was specified**: All changes (staged, unstaged, and untracked) are in scope, but still exclude likely secret files (see below).
-1. **If there are staged changes and no unstaged changes or untracked files**: Staged files are in scope.
-1. **If there are only unstaged changes and/or untracked files**: All of them are in scope.
-1. **If there are both staged changes and either unstaged changes or untracked files**: Ask the user whether to use only staged changes or include everything.
-
-With a clean working tree and no staged-only restriction, branch plan candidates
-are in scope. With `--plan`, only plan candidates are in scope. With `--staged`
-or a staged-only answer, defer candidates not initially staged and report them.
-Do not rename a staged plan with unstaged edits or stage its unstaged content;
-report that cleanup as deferred. Otherwise include already-committed branch
-plan candidates alongside the selected working-tree changes.
+If staged-only scope has no staged files, report that and stop without mutation.
+If any other scope has no changes requiring a commit, report a no-op. Never
+create an empty commit.
 
 Never stage files that likely contain secrets (`.env`, `credentials.json`, `*.pem`, `*.key`, etc.). If such files are detected among untracked or unstaged changes, warn the user and exclude them.
 

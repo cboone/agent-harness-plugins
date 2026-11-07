@@ -107,3 +107,39 @@ pr: scope contract checked
 $ uv run --no-project python "${REPO_ROOT}/tests/plan_handling_test.py" commit post-commit
 commit: post-commit contract checked
 ```
+
+## Every option and named continuation has a scope mapping
+
+```scrut
+$ uv run --no-project python "${REPO_ROOT}/tests/plan_handling_test.py" pr scope-mapping
+pr: scope-mapping contract checked
+```
+
+```scrut
+$ uv run --no-project python "${REPO_ROOT}/tests/plan_handling_test.py" commit scope-mapping
+commit: scope-mapping contract checked
+```
+
+## All-changes scope includes unstaged edits in partially staged plans
+
+```scrut
+$ uv run --no-project python "${REPO_ROOT}/tests/plan_handling_test.py" pr all-plan-edits
+pr: all-plan-edits contract checked
+```
+
+```scrut
+$ uv run --no-project python "${REPO_ROOT}/tests/plan_handling_test.py" commit all-plan-edits
+commit: all-plan-edits contract checked
+```
+
+## Staged-only scope excludes unstaged plan edits
+
+```scrut
+$ uv run --no-project python "${REPO_ROOT}/tests/plan_handling_test.py" pr staged-plan-edits
+pr: staged-plan-edits contract checked
+```
+
+```scrut
+$ uv run --no-project python "${REPO_ROOT}/tests/plan_handling_test.py" commit staged-plan-edits
+commit: staged-plan-edits contract checked
+```

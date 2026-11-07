@@ -47,3 +47,40 @@ claimed here.
 - Our severity: Nit. Local wording or readability; no product behavior defect.
 - Take: decode each retained fixture path once in an explicit loop.
 - Review again: no, fixture readability only.
+
+## Structural Important round 1: stopped for recurrence
+
+Frozen input: `71e2611229f60819eede2e5d29b3e6ef0bb4bb50`.
+The same standalone reviewer settings were used. Original outputs and hashes
+are under external `evidence/structural-important-1/`. Review completion claims
+remain unverified pending a checked post.
+
+### Agent-prose control flow: the partial-staging guard also overrides --all
+
+- Reviewer's label: `important`.
+- Our severity: Important. The unconditional partial-staging protection
+  excludes requested plan edits under `--all` or an include-everything answer.
+- Take: required, stopped before applying the fix. Scope-selection boundaries
+  recur after the first round's scope-ordering fix.
+- Review again: yes, behavior changes. The next round is structural Important
+  round 2 after TOOLING's call; counts carry forward.
+
+Proposed closure: one explicit scope decision before mutations. Condition the
+partial-staging protection on staged-only selection, audit all options and
+named plan-command paths, and add assertions and plants for all-changes
+inclusion and staged-only exclusion. Stop sent through mailbox message 000005. TOOLING answer 000003 approves the
+shared scope table, complete entry mapping and boundary plants. The next
+implementation applies that call before structural Important round 2. Another
+selection-boundary recurrence goes to Chris (he/him).
+
+### Uncited: Preflight repeats identical baseline work for every declaration
+
+- Reviewer's label: `suggestion`.
+- Our severity: Nit. The repeated baseline work has a concrete runtime cost,
+  but the brief requires an unchanged baseline in each plant's disposable copy.
+- Take or record: record; retain the required validation repetition.
+- Review again: no change made for this suggestion.
+
+End state: **stopped: recurring defect**. Focused review prompts were prepared,
+but no focused reviewer was launched. Trims, Semgrep, lint-and-fix, tidy,
+version gate, the full suite, push and PR remain unrun.

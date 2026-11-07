@@ -5,6 +5,51 @@ Plan Name Cleanup and Moving Completed Plans use the candidate union below,
 including plans committed earlier on the branch. Discover candidates first;
 resolve the caller's commit scope before renaming, staging or committing plans.
 
+## Select commit scope
+
+Record exactly one scope before any mutation: `staged-only`, `plans-only` or
+`all-changes`. Both skills use this table. For `commit`, match selection rows
+in order. For mixed staged and unstaged/untracked changes without an explicit
+selection, ask the scope question and wait for its answer. The final ordinary
+commit row applies only when that question is unnecessary.
+
+Modifiers and continuations carry the saved scope; they never select it again.
+For a standalone command containing a modifier, first select scope from its
+other options or ordinary-commit rules, then apply the modifier. A parent
+continuation must preserve the decision when returning from a composed skill.
+
+| Kind         | Entry                                                        | Scope         | Effect                                                        |
+| ------------ | ------------------------------------------------------------ | ------------- | ------------------------------------------------------------- |
+| Selection    | `pr`                                                         | `all-changes` | Include working-tree changes and branch plan candidates.      |
+| Selection    | `--staged`                                                   | `staged-only` | Highest precedence among commit options.                      |
+| Selection    | `--plan`                                                     | `plans-only`  | Include plan candidates, excluding code.                      |
+| Selection    | `--all`                                                      | `all-changes` | Include staged, unstaged and untracked changes.               |
+| Selection    | `commit the plan`                                            | `plans-only`  | Limit to named plans when the request names particular plans. |
+| Selection    | `give the plan a meaningful name and commit`                 | `plans-only`  | Apply name cleanup to the selected plans.                     |
+| Selection    | `commit the plan as one commit, then the changes as another` | `all-changes` | Plan chunks precede code chunks.                              |
+| Answer       | `only staged changes`                                        | `staged-only` | Resolve the mixed-changes question before mutation.           |
+| Answer       | `include everything`                                         | `all-changes` | Resolve the mixed-changes question before mutation.           |
+| Selection    | `ordinary commit`                                            | `all-changes` | Include branch plans even when the working tree is clean.     |
+| Modifier     | `--push`                                                     | saved scope   | Perform the requested push after committing.                  |
+| Continuation | `commit, then push`                                          | saved scope   | Equivalent to the push modifier.                              |
+| Continuation | `commit and push`                                            | saved scope   | Equivalent to the push modifier.                              |
+| Continuation | `commit, then open a PR`                                     | saved scope   | Finish commit post-processing, then return to the next skill. |
+| Continuation | `parent continuation`                                        | saved scope   | Resume the recorded workflow step without changing scope.     |
+
+Filter the candidate union using that saved scope. `staged-only` includes only
+initially staged files, including staged plans; report other plan candidates
+as deferred. `plans-only` includes only plan candidates. `all-changes` includes
+the union alongside working-tree changes. Always exclude likely secret files.
+
+Under staged-only scope, exclude unstaged plan content; defer cleanup for
+partially staged plans. Commit their staged content without adding unstaged
+edits. Under all-changes and plans-only scope, include both staged and unstaged
+plan edits. The partial-staging guard applies only to staged-only scope.
+
+Create all selected chunks through the caller's normal signed-commit workflow,
+then run its post-commit step, even after a plan-only commit. Do not bypass a
+requested push or parent continuation merely because no changes remain.
+
 ## Resolve the base
 
 Resolve the repository identity and default branch explicitly with

@@ -1,0 +1,12 @@
+--- a/plugins/commit/skills/commit/references/plan-handling.md
++++ b/plugins/commit/skills/commit/references/plan-handling.md
+@@ -43,8 +43,7 @@
+ 
+ Under staged-only scope, exclude unstaged plan content; defer cleanup for
+ partially staged plans. Commit their staged content without adding unstaged
+-edits. Under all-changes and plans-only scope, include both staged and unstaged
+-plan edits. The partial-staging guard applies only to staged-only scope.
++edits. Under all-changes and plans-only scope, exclude unstaged plan edits. The partial-staging guard applies only to staged-only scope.
+ 
+ Create all selected chunks through the caller's normal signed-commit workflow,
+ then run its post-commit step, even after a plan-only commit. Do not bypass a

@@ -197,6 +197,9 @@ Never stage files that likely contain secrets (`.env`, `credentials.json`, `*.pe
 
 Before identifying logical chunks, apply [Plan-Aware Commits](#plan-aware-commits) to the branch-diff and uncommitted candidate union, including plans committed earlier on the branch.
 
+Record `all-changes` from the [shared scope table](./references/plan-handling.md#select-commit-scope)
+before any mutation. Preserve that scope through plan chunks and continuations.
+
 Plan files always form their own logical chunk, committed separately from code changes. Process the plan file chunk first, then proceed with the remaining changes.
 
 #### Identify logical chunks

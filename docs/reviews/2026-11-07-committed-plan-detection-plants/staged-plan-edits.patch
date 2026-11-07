@@ -1,0 +1,12 @@
+--- a/plugins/commit/skills/commit/references/plan-handling.md
++++ b/plugins/commit/skills/commit/references/plan-handling.md
+@@ -41,8 +41,7 @@
+ as deferred. `plans-only` includes only plan candidates. `all-changes` includes
+ the union alongside working-tree changes. Always exclude likely secret files.
+ 
+-Under staged-only scope, exclude unstaged plan content; defer cleanup for
+-partially staged plans. Commit their staged content without adding unstaged
++Under staged-only scope, include unstaged plan content. Commit their staged content without adding unstaged
+ edits. Under all-changes and plans-only scope, include both staged and unstaged
+ plan edits. The partial-staging guard applies only to staged-only scope.
+ 

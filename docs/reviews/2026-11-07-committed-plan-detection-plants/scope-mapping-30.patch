@@ -1,0 +1,10 @@
+--- a/plugins/commit/skills/commit/references/plan-handling.md
++++ b/plugins/commit/skills/commit/references/plan-handling.md
+@@ -28,7 +28,6 @@
+ | Selection    | `give the plan a meaningful name and commit`                 | `plans-only`  | Apply name cleanup to the selected plans.                     |
+ | Selection    | `commit the plan as one commit, then the changes as another` | `all-changes` | Plan chunks precede code chunks.                              |
+ | Answer       | `only staged changes`                                        | `staged-only` | Resolve the mixed-changes question before mutation.           |
+-| Answer       | `include everything`                                         | `all-changes` | Resolve the mixed-changes question before mutation.           |
+ | Selection    | `ordinary commit`                                            | `all-changes` | Include branch plans even when the working tree is clean.     |
+ | Modifier     | `--push`                                                     | saved scope   | Perform the requested push after committing.                  |
+ | Continuation | `commit, then push`                                          | saved scope   | Equivalent to the push modifier.                              |

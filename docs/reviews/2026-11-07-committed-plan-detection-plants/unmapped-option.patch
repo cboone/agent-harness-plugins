@@ -1,0 +1,11 @@
+--- a/plugins/commit/skills/commit/SKILL.md
++++ b/plugins/commit/skills/commit/SKILL.md
+@@ -36,6 +36,8 @@
+ - Documentation updates bundled with code changes they do not describe
+ 
+ ## Options
++
++- **--new-scope-option**: A fixture option without a mapping.
+ 
+ The user may provide these options inline:
+ 

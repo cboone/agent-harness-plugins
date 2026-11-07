@@ -34,6 +34,50 @@ def documents(root, skill):
     return text, reference, blocks[0]
 
 
+def scope_mappings(text, reference):
+    rows = {}
+    for line in reference.splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        if len(cells) != 4 or cells[0] not in {"Selection", "Answer", "Modifier", "Continuation"}:
+            continue
+        selector = cells[1].strip("`").casefold()
+        require(selector not in rows, f"scope-map-duplicate:{selector}")
+        rows[selector] = cells[2].strip("`")
+        allowed = {"staged-only", "plans-only", "all-changes"} if cells[0] in {"Selection", "Answer"} else {"saved scope"}
+        require(rows[selector] in allowed, f"scope-map-kind:{selector}")
+
+    selectors = {
+        "pr", "--staged", "--plan", "--all", "--push", "ordinary commit",
+        "only staged changes", "include everything", "parent continuation",
+        "commit the plan", "give the plan a meaningful name and commit",
+        "commit the plan as one commit, then the changes as another",
+        "commit, then push", "commit and push", "commit, then open a pr",
+    }
+    if "## Options" in text:
+        options = text.split("## Options", 1)[1].split("\n## ", 1)[0]
+        selectors.update(re.findall(r"\*\*(--[\w-]+)\*\*", options))
+    selectors.update(name.casefold() for name in re.findall(r'^### "([^"]+)"$', text, re.M))
+    selectors.update(name.casefold() for name in re.findall(r'"(commit[^"\n]+)"', text, re.I))
+    for selector in sorted(selectors):
+        require(selector in rows, f"scope-map:{selector}")
+        require(rows[selector] in {"staged-only", "plans-only", "all-changes", "saved scope"}, f"scope-map-mode:{selector}")
+    expected = {
+        "pr": "all-changes", "--staged": "staged-only", "--plan": "plans-only",
+        "--all": "all-changes", "--push": "saved scope", "ordinary commit": "all-changes",
+        "only staged changes": "staged-only", "include everything": "all-changes",
+        "parent continuation": "saved scope", "commit the plan": "plans-only",
+        "give the plan a meaningful name and commit": "plans-only",
+        "commit the plan as one commit, then the changes as another": "all-changes",
+        "commit, then push": "saved scope", "commit and push": "saved scope",
+        "commit, then open a pr": "saved scope",
+    }
+    for selector, scope in expected.items():
+        require(rows[selector] == scope, f"scope-map-value:{selector}")
+    return rows
+
+
 def candidate_fixture(example, base):
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     env.update({
@@ -103,6 +147,7 @@ def candidate_fixture(example, base):
         for path in uncommitted - {"docs/plans/todo/unstaged.md"}:
             write(path, "---\nlifecycle: permanent\n---\n# Plan\n" if "metadata" in path else "# Plan\n")
         git("add", "docs/plans/todo/staged.md")
+        write("docs/plans/todo/staged.md", "# Staged plan with further unstaged edits\n")
         write("docs/other.md")
         require(candidates() == ((committed if base else set()) | uncommitted), "uncommitted-candidate-union")
 
@@ -142,11 +187,21 @@ def check(root, skill, proof):
         if skill == "commit":
             workflow = " ".join(text.split())
             require("do not rename, stage or commit plans before step 2 resolves scope" in workflow, "commit-discovery-read-only")
-            require("With `--staged` or a staged-only answer, defer candidates not initially staged" in workflow, "staged-only-plan-scope")
+            require("./references/plan-handling.md#select-commit-scope" in text, "shared-scope-table-wired")
     elif proof == "post-commit":
         if skill == "commit":
             workflow = " ".join(text.split())
             require("After the last chunk, always continue to step 7, including after a plan-only commit" in workflow, "plan-only-post-commit")
+    elif proof == "scope-mapping":
+        scope_mappings(text, reference)
+        require("./references/plan-handling.md#select-commit-scope" in text, "shared-scope-table-wired")
+    elif proof == "all-plan-edits":
+        require(scope_mappings(text, reference)["--all"] == "all-changes", "all-changes-scope")
+        require("Under all-changes and plans-only scope, include both staged and unstaged plan edits" in flat, "all-plan-edits-included")
+        require("The partial-staging guard applies only to staged-only scope" in flat, "staged-guard-scoped")
+    elif proof == "staged-plan-edits":
+        require(scope_mappings(text, reference)["--staged"] == "staged-only", "staged-only-scope")
+        require("Under staged-only scope, exclude unstaged plan content; defer cleanup for partially staged plans" in flat, "unstaged-plan-edits-excluded")
     else:
         raise ValueError(f"Unknown proof: {proof}")
 
