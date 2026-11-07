@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -328,7 +328,7 @@
+@@ -329,7 +329,7 @@
      value['truncated'] = False
      while True:
          serialized = encode(value)

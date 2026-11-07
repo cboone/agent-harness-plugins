@@ -4,8 +4,8 @@
          CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5(text);
      ''')
      # A running attempt cannot retain its old completion claim after restart.
--    db.execute("UPDATE attempts SET state='interrupted' WHERE state='running'")
-+    db.execute("UPDATE attempts SET state='completed' WHERE state='running'")
+-    db.execute("UPDATE attempts SET state='interrupted' WHERE state IN ('running','publishing')")
++    db.execute("UPDATE attempts SET state='completed' WHERE state IN ('running','publishing')")
      return db
  
  

@@ -10,11 +10,11 @@
          CREATE TABLE IF NOT EXISTS attempts (
              generation INTEGER PRIMARY KEY, manifest TEXT NOT NULL, state TEXT NOT NULL);
 @@ -263,7 +263,7 @@
-         db.execute("UPDATE attempts SET state='completed' WHERE generation=?", (generation,))
+         db.execute("UPDATE attempts SET state='publishing' WHERE generation=?", (generation,))
          db.execute('COMMIT')
          # Erase removed FTS terms from unused pages as well as searchable rows.
 -        db.execute('VACUUM')
 +        pass  # retain obsolete storage
+         db.execute("UPDATE attempts SET state='completed' WHERE generation=?", (generation,))
      except BaseException:
          if db.in_transaction:
-             db.execute('ROLLBACK')

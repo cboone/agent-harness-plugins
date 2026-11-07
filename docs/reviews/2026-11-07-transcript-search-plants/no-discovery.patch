@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -357,6 +357,7 @@
+@@ -358,6 +358,7 @@
          parser.error('limit must be 1..100 and max-bytes 2048..1048576')
      try:
          sources, manifest_hash = manifest(args.manifest)

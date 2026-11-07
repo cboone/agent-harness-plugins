@@ -17,7 +17,7 @@ def main():
     # Its output accessors validate existence/shape before indexing. Doubles
     # delegate to real functions and return valid values or raise failures.
     trial = Path('tests/transcript_search_test.py').read_bytes()
-    if hashlib.sha256(trial).hexdigest() != 'efcb29cc543c4b8d8e916187c37f5dd194efdf64dadcaf54c421a0dc246c635c':
+    if hashlib.sha256(trial).hexdigest() != '4dd25e16c76fc606238d02ebdc91b8d49c076660fb9b37fba913c3f53dcf66ce':
         raise ValueError('trial fixture needs artifact-guard and double-contract audit')
     destination = Path(sys.argv[1])
     destination.mkdir()

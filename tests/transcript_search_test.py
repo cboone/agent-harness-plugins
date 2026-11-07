@@ -364,6 +364,23 @@ class Trial(unittest.TestCase):
         details = [row for row in value['coverage']['sources'] if row.get('path')==str(path)]
         self.require(code==4 and len(details)==1 and details[0].get('last_successful')==expected, 'rollback-provenance')
 
+    def test_completion_order(self):
+        real_connect = sqlite3.connect
+        states = []
+        test = self
+        class TrackingConnection(sqlite3.Connection):
+            def execute(self, sql, *args, **kwargs):
+                if sql=='VACUUM':
+                    row = super().execute('SELECT state FROM attempts ORDER BY generation DESC LIMIT 1').fetchone()
+                    test.require(row is not None and len(row)==1, 'attempt-shape')
+                    states.append(row[0])
+                return super().execute(sql,*args,**kwargs)
+        def tracked_connect(*args, **kwargs):
+            return real_connect(*args, factory=TrackingConnection, **kwargs)
+        with patch.object(subject.sqlite3,'connect',tracked_connect):
+            self.build()
+        self.require(states==['publishing'], 'completion-after-erasure')
+
 
 if __name__ == '__main__':
     try:

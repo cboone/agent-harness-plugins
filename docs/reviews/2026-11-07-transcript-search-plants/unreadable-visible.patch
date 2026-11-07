@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -307,7 +307,7 @@
+@@ -308,7 +308,7 @@
      incomplete = not attempt or attempt['state'] != 'completed' or counts['partial'] or counts['failed'] or counts['missing']
      stale = counts['stale'] or not same_manifest or bool(set(committed) - listed)
      if incomplete:

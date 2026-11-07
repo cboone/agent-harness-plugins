@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -260,7 +260,7 @@
+         db.execute("UPDATE outcomes SET successful=observed WHERE generation=? AND outcome='ok'", (generation,))
+         db.execute('DELETE FROM publication')
+         db.execute('INSERT INTO publication VALUES (?)', (generation,))
+-        db.execute("UPDATE attempts SET state='publishing' WHERE generation=?", (generation,))
++        db.execute("UPDATE attempts SET state='completed' WHERE generation=?", (generation,))
+         db.execute('COMMIT')
+         # Erase removed FTS terms from unused pages as well as searchable rows.
+         db.execute('VACUUM')

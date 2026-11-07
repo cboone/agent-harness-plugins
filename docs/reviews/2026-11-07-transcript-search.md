@@ -87,3 +87,11 @@ Evidence lives outside the checkout at `~/.local/state/codex-mailboxes/tooling/t
 The initial simplify launch failed before model startup because schema generation was unfinished. It receives no round credit; its log is retained as `structural-1/simplify-setup-failure.log`. Its subsequent completed invocation preceded TOOLING's new launch interim. Future launches wait for the conductor's call on the documented helper's internal prompt generation and use strict, same-call frozen-commit/input/hash preflight.
 
 The initial heavy suite stopped in fixture validation on a bytecode file created by the initial manual import. That exact owned cache file was recorded and removed. Scrut did not run. Its failed receipt and process-survivor observation are retained under `suite-initial/`; no suite pass is claimed.
+
+Publication stays in `publishing` until obsolete index pages are erased. Restart
+marks unfinished parsing or publication interrupted. The boundary test observes
+the real SQLite attempt state at VACUUM rather than inventing a return value.
+
+TOOLING accepted the pre-render/hash/post-compare interim for correctness aspects
+in mailbox sequence 000002. Subsequent launches preflight every input and frozen
+HEAD in the same strict call and refuse changed regenerated prompt bytes.

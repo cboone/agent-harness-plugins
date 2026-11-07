@@ -190,7 +190,7 @@ def connect(path):
         CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5(text);
     ''')
     # A running attempt cannot retain its old completion claim after restart.
-    db.execute("UPDATE attempts SET state='interrupted' WHERE state='running'")
+    db.execute("UPDATE attempts SET state='interrupted' WHERE state IN ('running','publishing')")
     return db
 
 
@@ -260,10 +260,11 @@ def rebuild(db, sources, manifest_hash):
         db.execute("UPDATE outcomes SET successful=observed WHERE generation=? AND outcome='ok'", (generation,))
         db.execute('DELETE FROM publication')
         db.execute('INSERT INTO publication VALUES (?)', (generation,))
-        db.execute("UPDATE attempts SET state='completed' WHERE generation=?", (generation,))
+        db.execute("UPDATE attempts SET state='publishing' WHERE generation=?", (generation,))
         db.execute('COMMIT')
         # Erase removed FTS terms from unused pages as well as searchable rows.
         db.execute('VACUUM')
+        db.execute("UPDATE attempts SET state='completed' WHERE generation=?", (generation,))
     except BaseException:
         if db.in_transaction:
             db.execute('ROLLBACK')
