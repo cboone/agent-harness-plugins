@@ -1,0 +1,110 @@
+--- a/plugins/scaffold-new-repo/skills/scaffold-new-repo/references/gitignore-templates.md
++++ b/plugins/scaffold-new-repo/skills/scaffold-new-repo/references/gitignore-templates.md
+@@ -10,7 +10,7 @@
+ 
+ # Agent config
+ .claude/settings.local.json
+-.claude/worktree-resources.local.json*
++.claude/worktree-resources.local.json
+ 
+ # Secrets
+ .env
+@@ -32,7 +32,7 @@
+ 
+ # Agent config
+ .claude/settings.local.json
+-.claude/worktree-resources.local.json*
++.claude/worktree-resources.local.json
+ 
+ # Secrets
+ .env
+@@ -64,7 +64,7 @@
+ 
+ # Agent config
+ .claude/settings.local.json
+-.claude/worktree-resources.local.json*
++.claude/worktree-resources.local.json
+ 
+ # Secrets
+ .env
+@@ -94,7 +94,7 @@
+ 
+ # Agent config
+ .claude/settings.local.json
+-.claude/worktree-resources.local.json*
++.claude/worktree-resources.local.json
+ 
+ # Secrets
+ .env
+@@ -116,7 +116,7 @@
+ 
+ # Agent config
+ .claude/settings.local.json
+-.claude/worktree-resources.local.json*
++.claude/worktree-resources.local.json
+ 
+ # Secrets
+ .env
+@@ -149,7 +149,7 @@
+ 
+ # Agent config
+ .claude/settings.local.json
+-.claude/worktree-resources.local.json*
++.claude/worktree-resources.local.json
+ 
+ # Secrets
+ .env
+@@ -183,7 +183,7 @@
+ 
+ # Agent config
+ .claude/settings.local.json
+-.claude/worktree-resources.local.json*
++.claude/worktree-resources.local.json
+ 
+ # Secrets
+ .env
+@@ -217,7 +217,7 @@
+ 
+ # Agent config
+ .claude/settings.local.json
+-.claude/worktree-resources.local.json*
++.claude/worktree-resources.local.json
+ 
+ # Secrets
+ .env
+@@ -252,7 +252,7 @@
+ 
+ # Agent config
+ .claude/settings.local.json
+-.claude/worktree-resources.local.json*
++.claude/worktree-resources.local.json
+ 
+ # Secrets
+ .env
+@@ -279,7 +279,7 @@
+ 
+ # Agent config
+ .claude/settings.local.json
+-.claude/worktree-resources.local.json*
++.claude/worktree-resources.local.json
+ 
+ # Secrets
+ .env
+@@ -310,7 +310,7 @@
+ 
+ # Agent config
+ .claude/settings.local.json
+-.claude/worktree-resources.local.json*
++.claude/worktree-resources.local.json
+ 
+ # Secrets
+ .env
+@@ -339,7 +339,7 @@
+ 
+ # Agent config
+ .claude/settings.local.json
+-.claude/worktree-resources.local.json*
++.claude/worktree-resources.local.json
+ 
+ # Secrets
+ .env

@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Check scaffold rules against artifacts created by the real claim helper.
+set -euo pipefail
+# shellcheck source=bin/lib/git-environment.bash
+source "$(dirname "${BASH_SOURCE[0]}")/../../bin/lib/git-environment.bash"
+# shellcheck source=bin/lib/capture-child.bash
+source "$(dirname "${BASH_SOURCE[0]}")/../../bin/lib/capture-child.bash"
+
+scratch=''
+function cleanup() {
+  if [[ -n "${scratch}" ]]; then rm -r -- "${scratch}"; fi
+}
+trap cleanup EXIT
+
+function main() {
+  local root template claim='.claude/worktree-resources.local.json' ignored_status
+  root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+  scratch="$(mktemp -d "${TMPDIR:-/tmp}/scaffolding-claims.XXXXXX")"
+  cd "${scratch}"
+  git init --quiet --initial-branch=main
+  echo 'CLAIM_IGNORE_TEST: started'
+  capture_child - env -u WORKTREE_RESOURCES_FILE \
+    BASH_ENV="${root}/tests/fixtures/scaffolding-claims-env.bash" \
+    CLAIM_ARTIFACT_LOG="${scratch}/artifacts" \
+    bash "${root}/plugins/workmux/scripts/manage-resource-claims" claim sample \
+    --worktree "${scratch}" --branch main
+  test -f "${claim}"
+  grep -Fx "${claim}.lock/owner" artifacts > /dev/null
+  grep -E '^\.claude/worktree-resources\.local\.json\.[^. /]{6}$' artifacts > /dev/null
+  printf '%s\n' "${claim}" '.claude/settings.local.json' >> artifacts
+  LC_ALL=C sort -u artifacts > expected
+
+  mkdir templates
+  awk -v dir="${scratch}/templates" '
+    /^```gitignore$/ { n++; active=1; next }
+    /^```$/ { active=0 }
+    active { print > (dir "/" n) }
+  ' "${root}/plugins/scaffold-new-repo/skills/scaffold-new-repo/references/gitignore-templates.md"
+  test -s templates/1
+  awk '
+    /^### Checks for .gitignore$/ { section=1; next }
+    section && /^```text$/ { active=1; next }
+    active && /^```$/ { exit }
+    active { print }
+  ' "${root}/plugins/refresh-project-scaffolding/skills/refresh-project-scaffolding/SKILL.md" > templates/refresh
+  test -s templates/refresh
+  sed -n '/If any fetch succeeds/s/.*common entries (\([^)]*\)).*/\1/p' \
+    "${root}/plugins/scaffold-new-repo/skills/scaffold-new-repo/SKILL.md" \
+    | tr '\140' '\n' | awk 'NR % 2 == 0' > templates/fetched
+  test -s templates/fetched
+
+  for template in templates/*; do
+    cp "${template}" .gitignore
+    git check-ignore --no-index --stdin < expected > ignored
+    if ! cmp -s expected ignored; then
+      printf 'scaffolding leaves actual claim artifacts committable: %s\n' "${template}" >&2
+      diff -u expected ignored >&2 || :
+      return 1
+    fi
+    ignored_status=0
+    capture_child - git check-ignore --no-index .claude/settings.json || ignored_status=$?
+    if [[ "${ignored_status}" -ne 1 ]]; then
+      echo 'shared settings must remain trackable' >&2
+      return 1
+    fi
+  done
+  echo 'CLAIM_IGNORE_TEST: passed'
+}
+
+main "$@"

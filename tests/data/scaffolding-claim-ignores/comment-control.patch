@@ -1,0 +1,110 @@
+--- a/plugins/scaffold-new-repo/skills/scaffold-new-repo/references/gitignore-templates.md
++++ b/plugins/scaffold-new-repo/skills/scaffold-new-repo/references/gitignore-templates.md
+@@ -5,7 +5,7 @@
+ ## Common (included in all templates)
+ 
+ ```gitignore
+-# System
++# System files
+ .DS_Store
+ 
+ # Agent config
+@@ -27,7 +27,7 @@
+ ## Go CLI
+ 
+ ```gitignore
+-# System
++# System files
+ .DS_Store
+ 
+ # Agent config
+@@ -59,7 +59,7 @@
+ ## Go Library
+ 
+ ```gitignore
+-# System
++# System files
+ .DS_Store
+ 
+ # Agent config
+@@ -89,7 +89,7 @@
+ ## Shell
+ 
+ ```gitignore
+-# System
++# System files
+ .DS_Store
+ 
+ # Agent config
+@@ -111,7 +111,7 @@
+ ## JavaScript
+ 
+ ```gitignore
+-# System
++# System files
+ .DS_Store
+ 
+ # Agent config
+@@ -144,7 +144,7 @@
+ ## Ruby
+ 
+ ```gitignore
+-# System
++# System files
+ .DS_Store
+ 
+ # Agent config
+@@ -178,7 +178,7 @@
+ ## Pascal
+ 
+ ```gitignore
+-# System
++# System files
+ .DS_Store
+ 
+ # Agent config
+@@ -212,7 +212,7 @@
+ ## Python
+ 
+ ```gitignore
+-# System
++# System files
+ .DS_Store
+ 
+ # Agent config
+@@ -247,7 +247,7 @@
+ ## Rust
+ 
+ ```gitignore
+-# System
++# System files
+ .DS_Store
+ 
+ # Agent config
+@@ -274,7 +274,7 @@
+ ## Swift
+ 
+ ```gitignore
+-# System
++# System files
+ .DS_Store
+ 
+ # Agent config
+@@ -305,7 +305,7 @@
+ ## Zig CLI
+ 
+ ```gitignore
+-# System
++# System files
+ .DS_Store
+ 
+ # Agent config
+@@ -334,7 +334,7 @@
+ ## Generic
+ 
+ ```gitignore
+-# System
++# System files
+ .DS_Store
+ 
+ # Agent config

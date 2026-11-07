@@ -135,6 +135,51 @@
         "stderr": ""
       },
       "legacy_verdict": true
+    },
+    {
+      "manifest": "scaffolding-claim-ignores-plants.json",
+      "phase": "baseline",
+      "wanted": {
+        "exit_code": 0,
+        "contains": ["CLAIM_IGNORE_TEST: started\n", "CLAIM_IGNORE_TEST: passed\n"],
+        "excludes": ["skipped", "ERROR:", "FAIL:"]
+      },
+      "result": {
+        "exit_code": 0,
+        "stdout": "CLAIM_IGNORE_TEST: started\nCLAIM_IGNORE_TEST: passed\n",
+        "stderr": ""
+      },
+      "legacy_verdict": true
+    },
+    {
+      "manifest": "scaffolding-claim-ignores-plants.json",
+      "phase": "red",
+      "wanted": {
+        "exit_code": 1,
+        "contains": ["CLAIM_IGNORE_TEST: started\n", "scaffolding leaves actual claim artifacts committable"],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      },
+      "result": {
+        "exit_code": 1,
+        "stdout": "CLAIM_IGNORE_TEST: started\n",
+        "stderr": "scaffolding leaves actual claim artifacts committable: templates/1\n--- expected\t2026-11-07 08:37:08\n+++ ignored\t2026-11-07 08:37:08\n@@ -1,4 +1,2 @@\n .claude/settings.local.json\n .claude/worktree-resources.local.json\n-.claude/worktree-resources.local.json.<temporary>\n-.claude/worktree-resources.local.json.lock/owner\n"
+      },
+      "legacy_verdict": true
+    },
+    {
+      "manifest": "scaffolding-claim-ignores-plants.json",
+      "phase": "green",
+      "wanted": {
+        "exit_code": 0,
+        "contains": ["CLAIM_IGNORE_TEST: started\n", "CLAIM_IGNORE_TEST: passed\n"],
+        "excludes": ["skipped", "ERROR:", "FAIL:"]
+      },
+      "result": {
+        "exit_code": 0,
+        "stdout": "CLAIM_IGNORE_TEST: started\nCLAIM_IGNORE_TEST: passed\n",
+        "stderr": ""
+      },
+      "legacy_verdict": true
     }
   ],
   "normalization": "Machine-specific temporary directories and interpreter paths are replaced by labels; framework lines and predicates are unchanged."

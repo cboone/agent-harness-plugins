@@ -1,0 +1,36 @@
+{
+  "inputs": ["plugins/scaffold-new-repo/skills/scaffold-new-repo/references/gitignore-templates.md", "plugins/refresh-project-scaffolding/skills/refresh-project-scaffolding/SKILL.md", "plugins/workmux/scripts/manage-resource-claims", "plugins/workmux/scripts/owner-lock.bash", "plugins/workmux/scripts/resource-diagnostics.bash", "tests/fixtures/scaffolding-claims-env.bash", "tests/fixtures/check-scaffolding-claim-ignores", "tests/data/scaffolding-claim-ignores/exact-name.patch", "tests/data/scaffolding-claim-ignores/comment-control.patch", "plugins/scaffold-new-repo/skills/scaffold-new-repo/SKILL.md", "tests/data/scaffolding-claim-ignores/fetched-exact-name.patch", "bin/lib/git-environment.bash", "bin/lib/capture-child.bash"],
+  "check": "tests/fixtures/check-scaffolding-claim-ignores",
+  "timeout": 60,
+  "green": {
+    "exit_code": 0,
+    "contains": ["CLAIM_IGNORE_TEST: started\n", "CLAIM_IGNORE_TEST: passed\n"],
+    "excludes": ["skipped", "ERROR:", "FAIL:"]
+  },
+  "variants": [
+    {
+      "name": "claim-prefix-narrowed-to-filename",
+      "patch": "tests/data/scaffolding-claim-ignores/exact-name.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["CLAIM_IGNORE_TEST: started\n", "scaffolding leaves actual claim artifacts committable"],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "fetched-common-rule-narrowed",
+      "patch": "tests/data/scaffolding-claim-ignores/fetched-exact-name.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["CLAIM_IGNORE_TEST: started\n", "scaffolding leaves actual claim artifacts committable"],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    }
+  ],
+  "controls": [
+    {
+      "name": "template-comment-only",
+      "patch": "tests/data/scaffolding-claim-ignores/comment-control.patch"
+    }
+  ]
+}
