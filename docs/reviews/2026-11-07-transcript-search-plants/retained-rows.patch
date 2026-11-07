@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -314,8 +314,7 @@
+@@ -381,8 +381,7 @@
      try:
          db.execute('BEGIN IMMEDIATE')
          # Reconcile actual content and FTS storage, including removed sources.
@@ -8,5 +8,5 @@
 -        db.execute('DELETE FROM search_index')
 +        pass  # retain obsolete rows
          for row in collected:
-             cursor = db.execute('INSERT INTO messages VALUES (NULL,?,?,?,?,?,?,?,?,?,?)', row)
-             db.execute('INSERT INTO search_index(rowid,text) VALUES (?,?)', (cursor.lastrowid, row[-1]))
+             with source_operation(row[0], 'publish-message'):
+                 cursor = db.execute('INSERT INTO messages VALUES (NULL,?,?,?,?,?,?,?,?,?,?)', row)

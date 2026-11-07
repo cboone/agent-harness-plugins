@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -44,7 +44,7 @@
+         elif isinstance(exc, sqlite3.Error):
+             outcome = 'source-storage-error'
+         else:
+-            outcome = 'source-failed'
++            outcome = str(exc)
+         error = SourceError(path, outcome, getattr(exc, 'errno', None),
+                             getattr(exc, 'sqlite_errorcode', None),
+                             getattr(exc, 'sqlite_errorname', None))

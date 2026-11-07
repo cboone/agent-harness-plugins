@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -367,7 +367,7 @@
+@@ -442,7 +442,7 @@
          else:
              counts['failed'] += 1
          details.append({'path': path, 'outcome': state, 'observed': current,

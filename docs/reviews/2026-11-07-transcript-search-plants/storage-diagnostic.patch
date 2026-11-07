@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -481,7 +481,7 @@
+@@ -574,7 +574,7 @@
                                remedy='Check the exact approved file and its access permissions.')
          elif isinstance(exc, sqlite3.Error):
              diagnostic.update(sqlite_errorcode=getattr(exc, 'sqlite_errorcode', None),

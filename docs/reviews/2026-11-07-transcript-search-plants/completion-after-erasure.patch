@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -325,7 +325,7 @@
+@@ -393,7 +393,7 @@
          db.execute("UPDATE outcomes SET successful=observed WHERE generation=? AND outcome='ok'", (generation,))
          db.execute('DELETE FROM publication')
          db.execute('INSERT INTO publication VALUES (?)', (generation,))

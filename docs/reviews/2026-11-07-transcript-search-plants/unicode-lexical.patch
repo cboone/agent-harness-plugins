@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -524,7 +524,7 @@
+             report, eligible = coverage(db, sources, manifest_hash)
+             results, more = [], False
+             if args.command == 'search':
+-                tokens = lexical_terms(strict_utf8(args.query or '', 'query'))
++                tokens = __import__('re').findall(r'\w+', args.query or '')
+                 if not tokens:
+                     raise ValidationError('empty-query', 'query', 'search needs lexical query terms')
+                 query = ' AND '.join('"' + t + '"' for t in tokens)

@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -379,6 +379,8 @@
+@@ -454,6 +454,8 @@
          state = 'stale'
      else:
          state = 'complete'

@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -357,7 +357,7 @@
+         path, observed, diagnostics, rows = source['path'], None, [], []
+         try:
+             data, observed = read_source(path, 'read')
+-            with source_operation(path, 'parse'):
++            with contextlib.nullcontext():
+                 rows, diagnostics = parse(data, source['dialect'])
+             outcome = 'partial' if diagnostics else 'ok'
+             read_source(path, 'recheck', observed)

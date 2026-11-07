@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -569,7 +569,7 @@
+                 diagnostic['remedy'] = 'Use a Python SQLite runtime with FTS5; do not install a fallback automatically.'
+         elif isinstance(exc, SourceError):
+             error = exc.outcome
+-            diagnostic.update(exc.diagnostic())
++            diagnostic.update({k:v for k,v in exc.diagnostic().items() if k!='path'})
+             diagnostic.update(reason=exc.outcome,
+                               remedy='Check the exact approved file and its access permissions.')
+         elif isinstance(exc, sqlite3.Error):

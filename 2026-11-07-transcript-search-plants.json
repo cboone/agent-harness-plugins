@@ -1,5 +1,5 @@
 {
-  "inputs": ["plugins/transcript-search/scripts/transcript-search", "tests/transcript_search_test.py", "tests/fixtures/transcript_search_cli.py", "docs/reviews/2026-11-07-transcript-search-plants/check.sh", "docs/reviews/2026-11-07-transcript-search-plants/preflight.py", "docs/reviews/2026-11-07-transcript-search-plants/generate.py", "docs/reviews/2026-11-07-transcript-search-plants/recall.patch", "docs/reviews/2026-11-07-transcript-search-plants/physical-line.patch", "docs/reviews/2026-11-07-transcript-search-plants/physical-bytes.patch", "docs/reviews/2026-11-07-transcript-search-plants/retained-rows.patch", "docs/reviews/2026-11-07-transcript-search-plants/stale-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/hidden-ledger.patch", "docs/reviews/2026-11-07-transcript-search-plants/scope.patch", "docs/reviews/2026-11-07-transcript-search-plants/token-erasure.patch", "docs/reviews/2026-11-07-transcript-search-plants/bounded-json.patch", "docs/reviews/2026-11-07-transcript-search-plants/mirror-deduplication.patch", "docs/reviews/2026-11-07-transcript-search-plants/interruption-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/explicit-excerpts.patch", "docs/reviews/2026-11-07-transcript-search-plants/unreadable-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/no-discovery.patch", "docs/reviews/2026-11-07-transcript-search-plants/manifest-shape.patch", "docs/reviews/2026-11-07-transcript-search-plants/null-text.patch", "docs/reviews/2026-11-07-transcript-search-plants/custom-tool-input.patch", "docs/reviews/2026-11-07-transcript-search-plants/repeated-event.patch", "docs/reviews/2026-11-07-transcript-search-plants/artifact-collision.patch", "docs/reviews/2026-11-07-transcript-search-plants/completion-after-erasure.patch", "docs/reviews/2026-11-07-transcript-search-plants/rollback-provenance.patch", "docs/reviews/2026-11-07-transcript-search-plants/last-successful.patch", "docs/reviews/2026-11-07-transcript-search-plants/parent-link.patch", "docs/reviews/2026-11-07-transcript-search-plants/byte-clipping-flag.patch", "docs/reviews/2026-11-07-transcript-search-plants/all-terms.patch", "docs/reviews/2026-11-07-transcript-search-plants/mixed-health.patch", "docs/reviews/2026-11-07-transcript-search-plants/global-coverage.patch", "docs/reviews/2026-11-07-transcript-search-plants/concurrency-lock.patch", "docs/reviews/2026-11-07-transcript-search-plants/actionable-diagnostic.patch", "docs/reviews/2026-11-07-transcript-search-plants/storage-diagnostic.patch", "docs/reviews/2026-11-07-transcript-search-plants/fts-diagnostic.patch", "docs/reviews/2026-11-07-transcript-search-plants/strict-json.patch", "docs/reviews/2026-11-07-transcript-search-plants/strict-manifest-json.patch", "docs/reviews/2026-11-07-transcript-search-plants/lf-framing.patch", "docs/reviews/2026-11-07-transcript-search-plants/error-budget.patch", "docs/reviews/2026-11-07-transcript-search-plants/last-successful-live.patch", "docs/reviews/2026-11-07-transcript-search-plants/history-owner.patch", "docs/reviews/2026-11-07-transcript-search-plants/history-index.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-manifest-path.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-manifest-dialect.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-manifest-project.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-session.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-codex-session.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-text.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-block.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-user-text.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-tool.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-input.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-codex-message.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-codex-output.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-function-call.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-custom-call.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-function-output.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-custom-output.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-user-event.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-agent-event.patch", "docs/reviews/2026-11-07-transcript-search-plants/cli-read-control.patch", "docs/reviews/2026-11-07-transcript-search-plants/comment-control.patch"],
+  "inputs": ["plugins/transcript-search/scripts/transcript-search", "tests/transcript_search_test.py", "tests/fixtures/transcript_search_cli.py", "docs/reviews/2026-11-07-transcript-search-plants/check.sh", "docs/reviews/2026-11-07-transcript-search-plants/preflight.py", "docs/reviews/2026-11-07-transcript-search-plants/generate.py", "docs/reviews/2026-11-07-transcript-search-plants/recall.patch", "docs/reviews/2026-11-07-transcript-search-plants/physical-line.patch", "docs/reviews/2026-11-07-transcript-search-plants/physical-bytes.patch", "docs/reviews/2026-11-07-transcript-search-plants/retained-rows.patch", "docs/reviews/2026-11-07-transcript-search-plants/stale-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/hidden-ledger.patch", "docs/reviews/2026-11-07-transcript-search-plants/scope.patch", "docs/reviews/2026-11-07-transcript-search-plants/token-erasure.patch", "docs/reviews/2026-11-07-transcript-search-plants/bounded-json.patch", "docs/reviews/2026-11-07-transcript-search-plants/mirror-deduplication.patch", "docs/reviews/2026-11-07-transcript-search-plants/interruption-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/explicit-excerpts.patch", "docs/reviews/2026-11-07-transcript-search-plants/unreadable-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/no-discovery.patch", "docs/reviews/2026-11-07-transcript-search-plants/manifest-shape.patch", "docs/reviews/2026-11-07-transcript-search-plants/null-text.patch", "docs/reviews/2026-11-07-transcript-search-plants/custom-tool-input.patch", "docs/reviews/2026-11-07-transcript-search-plants/repeated-event.patch", "docs/reviews/2026-11-07-transcript-search-plants/artifact-collision.patch", "docs/reviews/2026-11-07-transcript-search-plants/completion-after-erasure.patch", "docs/reviews/2026-11-07-transcript-search-plants/rollback-provenance.patch", "docs/reviews/2026-11-07-transcript-search-plants/last-successful.patch", "docs/reviews/2026-11-07-transcript-search-plants/parent-link.patch", "docs/reviews/2026-11-07-transcript-search-plants/byte-clipping-flag.patch", "docs/reviews/2026-11-07-transcript-search-plants/all-terms.patch", "docs/reviews/2026-11-07-transcript-search-plants/mixed-health.patch", "docs/reviews/2026-11-07-transcript-search-plants/global-coverage.patch", "docs/reviews/2026-11-07-transcript-search-plants/concurrency-lock.patch", "docs/reviews/2026-11-07-transcript-search-plants/actionable-diagnostic.patch", "docs/reviews/2026-11-07-transcript-search-plants/storage-diagnostic.patch", "docs/reviews/2026-11-07-transcript-search-plants/fts-diagnostic.patch", "docs/reviews/2026-11-07-transcript-search-plants/strict-json.patch", "docs/reviews/2026-11-07-transcript-search-plants/strict-manifest-json.patch", "docs/reviews/2026-11-07-transcript-search-plants/lf-framing.patch", "docs/reviews/2026-11-07-transcript-search-plants/error-budget.patch", "docs/reviews/2026-11-07-transcript-search-plants/last-successful-live.patch", "docs/reviews/2026-11-07-transcript-search-plants/history-owner.patch", "docs/reviews/2026-11-07-transcript-search-plants/history-index.patch", "docs/reviews/2026-11-07-transcript-search-plants/unicode-lexical.patch", "docs/reviews/2026-11-07-transcript-search-plants/record-depth.patch", "docs/reviews/2026-11-07-transcript-search-plants/manifest-depth.patch", "docs/reviews/2026-11-07-transcript-search-plants/record-encoding.patch", "docs/reviews/2026-11-07-transcript-search-plants/manifest-encoding.patch", "docs/reviews/2026-11-07-transcript-search-plants/source-reader-owner.patch", "docs/reviews/2026-11-07-transcript-search-plants/source-read-boundary.patch", "docs/reviews/2026-11-07-transcript-search-plants/source-parse-boundary.patch", "docs/reviews/2026-11-07-transcript-search-plants/source-recheck-boundary.patch", "docs/reviews/2026-11-07-transcript-search-plants/source-message-boundary.patch", "docs/reviews/2026-11-07-transcript-search-plants/source-fts-boundary.patch", "docs/reviews/2026-11-07-transcript-search-plants/source-publication-boundary.patch", "docs/reviews/2026-11-07-transcript-search-plants/source-status-boundary.patch", "docs/reviews/2026-11-07-transcript-search-plants/source-publication-attribution.patch", "docs/reviews/2026-11-07-transcript-search-plants/source-publication-persistence.patch", "docs/reviews/2026-11-07-transcript-search-plants/source-status-persistence.patch", "docs/reviews/2026-11-07-transcript-search-plants/source-controlled-text.patch", "docs/reviews/2026-11-07-transcript-search-plants/artifact-links.patch", "docs/reviews/2026-11-07-transcript-search-plants/erasure-failure.patch", "docs/reviews/2026-11-07-transcript-search-plants/ambiguous-mirrors.patch", "docs/reviews/2026-11-07-transcript-search-plants/recursion-backstop-manifest.patch", "docs/reviews/2026-11-07-transcript-search-plants/recursion-backstop-record.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-manifest-path.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-manifest-dialect.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-manifest-project.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-session.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-codex-session.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-text.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-block.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-user-text.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-tool.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-input.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-codex-message.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-codex-output.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-function-call.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-custom-call.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-function-output.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-custom-output.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-user-event.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-agent-event.patch", "docs/reviews/2026-11-07-transcript-search-plants/cli-read-control.patch", "docs/reviews/2026-11-07-transcript-search-plants/comment-control.patch"],
   "check": "docs/reviews/2026-11-07-transcript-search-plants/check.sh",
   "timeout": 60,
   "green": {
@@ -347,6 +347,204 @@
       "red": {
         "exit_code": 1,
         "contains": ["AssertionError: ASSERTION: history-index\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "unicode-lexical",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/unicode-lexical.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: unicode-lexical\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "record-depth",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/record-depth.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: record-depth\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "manifest-depth",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/manifest-depth.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: manifest-depth\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "record-encoding",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/record-encoding.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: record-encoding\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "manifest-encoding",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/manifest-encoding.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: manifest-encoding\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "source-reader-owner",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/source-reader-owner.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: source-reader-owner\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "source-read-boundary",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/source-read-boundary.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: source-failure-read\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "source-parse-boundary",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/source-parse-boundary.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: source-failure-parse\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "source-recheck-boundary",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/source-recheck-boundary.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: source-failure-recheck\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "source-message-boundary",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/source-message-boundary.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: source-failure-publish-message\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "source-fts-boundary",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/source-fts-boundary.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: source-failure-publish-fts\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "source-publication-boundary",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/source-publication-boundary.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: source-failure-publish-read\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "source-status-boundary",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/source-status-boundary.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: source-failure-status-read\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "source-publication-attribution",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/source-publication-attribution.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: source-failure-publish-message\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "source-publication-persistence",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/source-publication-persistence.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: source-persistence-publish-message\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "source-status-persistence",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/source-status-persistence.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: source-persistence-status-read\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "source-controlled-text",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/source-controlled-text.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: source-failure-read\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "artifact-links",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/artifact-links.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: artifact-links\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "erasure-failure",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/erasure-failure.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: erasure-failure\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "ambiguous-mirrors",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/ambiguous-mirrors.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: ambiguous-mirrors\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "recursion-backstop-manifest",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/recursion-backstop-manifest.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: recursion-backstop-manifest\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "recursion-backstop-record",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/recursion-backstop-record.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: recursion-backstop-record\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },

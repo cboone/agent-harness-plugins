@@ -1,7 +1,7 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -439,7 +439,7 @@
-                 tokens = re.findall(r'\w+', args.query or '', re.UNICODE)
+@@ -527,7 +527,7 @@
+                 tokens = lexical_terms(strict_utf8(args.query or '', 'query'))
                  if not tokens:
                      raise ValidationError('empty-query', 'query', 'search needs lexical query terms')
 -                query = ' AND '.join('"' + t + '"' for t in tokens)

@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -495,11 +495,11 @@
+@@ -588,11 +588,11 @@
                                remedy='Check the manifest schema and command arguments.')
          failure = {'error': error, 'diagnostic': diagnostic,
                     'coverage': {'state': 'unavailable'}, 'truncated': False}

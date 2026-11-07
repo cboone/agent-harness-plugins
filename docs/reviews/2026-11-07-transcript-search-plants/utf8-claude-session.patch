@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -141,7 +141,7 @@
+@@ -210,7 +210,7 @@
              kind = record['type']
              payload = record.get('payload', {})
              if dialect == 'claude' and 'sessionId' in record:

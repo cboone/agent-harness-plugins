@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -217,7 +217,7 @@
+@@ -286,7 +286,7 @@
  
  
  def connect(path):

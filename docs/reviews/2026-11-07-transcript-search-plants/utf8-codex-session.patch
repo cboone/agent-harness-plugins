@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -153,7 +153,7 @@
+@@ -222,7 +222,7 @@
                                    'queue-operation', 'last-prompt'):
                      raise ValueError('unknown Claude record')
              elif kind == 'session_meta':

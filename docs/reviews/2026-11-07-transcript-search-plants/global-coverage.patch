@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -433,7 +433,7 @@
+@@ -521,7 +521,7 @@
              operation = args.command
              if args.command == 'rebuild':
                  rebuild(db, sources, manifest_hash)
@@ -8,4 +8,4 @@
 +            report, eligible = coverage(db, [s for s in sources if not args.project or s['project']==args.project], manifest_hash)
              results, more = [], False
              if args.command == 'search':
-                 tokens = re.findall(r'\w+', args.query or '', re.UNICODE)
+                 tokens = lexical_terms(strict_utf8(args.query or '', 'query'))

@@ -1,0 +1,10 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -414,6 +414,7 @@
+     latest = {r['path']: dict(r) for r in db.execute('SELECT * FROM outcomes WHERE generation=?',
+               (attempt['generation'] if attempt else 0,))}
+     committed = {r['path']: r['hash'] for r in db.execute('SELECT DISTINCT path,hash FROM messages')}
++    read_regular(sources[0]['path'])
+     history = latest_source_outcomes(db)
+     counts = {'stale': 0, 'failed': 0, 'missing': 0, 'partial': 0, 'removed': 0}
+     details, eligible = [], set()

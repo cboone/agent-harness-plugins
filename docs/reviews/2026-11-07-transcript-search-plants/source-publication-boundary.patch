@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -389,7 +389,7 @@
+             with source_operation(row[0], 'publish-fts'):
+                 db.execute('INSERT INTO search_index(rowid,text) VALUES (?,?)', (cursor.lastrowid, row[-1]))
+         for path, expected in valid:
+-            read_source(path, 'publish-read', expected)
++            pass  # omit final source recheck
+         db.execute("UPDATE outcomes SET successful=observed WHERE generation=? AND outcome='ok'", (generation,))
+         db.execute('DELETE FROM publication')
+         db.execute('INSERT INTO publication VALUES (?)', (generation,))

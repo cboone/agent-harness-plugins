@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -132,7 +132,7 @@
+@@ -201,7 +201,7 @@
  
  def parse(data, dialect):
      messages, diagnostics, offset, session = [], [], 0, None

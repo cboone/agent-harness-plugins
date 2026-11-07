@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -183,7 +183,7 @@
+@@ -252,7 +252,7 @@
                  if session is None:
                      raise ValidationError('missing-session', 'message.session')
                  messages.append({'session': session, 'role': role, 'text': text,

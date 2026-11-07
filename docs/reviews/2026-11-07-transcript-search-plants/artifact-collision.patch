@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -248,7 +248,7 @@
+@@ -317,7 +317,7 @@
  @contextlib.contextmanager
  def locked_database(path, inputs):
      p = Path(path)

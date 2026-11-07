@@ -8,16 +8,57 @@ import io
 import json
 import os
 from pathlib import Path
-import re
 import sqlite3
 import stat
 import sys
 
 
 class SourceError(Exception):
-    def __init__(self, outcome, error_number=None):
+    def __init__(self, path, outcome, error_number=None, storage_code=None, storage_name=None):
+        self.path = path
         self.outcome = outcome
         self.error_number = error_number
+        self.storage_code = storage_code
+        self.storage_name = storage_name
+        self.stage = None
+
+    def diagnostic(self):
+        return {'path': self.path, 'stage': self.stage, 'outcome': self.outcome,
+                'errno': self.error_number, 'sqlite_errorcode': self.storage_code,
+                'sqlite_errorname': self.storage_name}
+
+
+@contextlib.contextmanager
+def source_operation(path, stage):
+    """Attribute source failures without retaining exception text."""
+    try:
+        yield
+    except SourceError as exc:
+        exc.stage = exc.stage or stage
+        raise
+    except Exception as exc:
+        if isinstance(exc, OSError):
+            outcome = 'unreadable'
+        elif isinstance(exc, (ValueError, UnicodeError)):
+            outcome = 'invalid-source'
+        elif isinstance(exc, sqlite3.Error):
+            outcome = 'source-storage-error'
+        else:
+            outcome = 'source-failed'
+        error = SourceError(path, outcome, getattr(exc, 'errno', None),
+                            getattr(exc, 'sqlite_errorcode', None),
+                            getattr(exc, 'sqlite_errorname', None))
+        error.stage = stage
+        raise error from None
+
+
+def read_source(path, stage, expected=None):
+    with source_operation(path, stage):
+        data = read_regular(path)
+        observed = digest(data)
+        if expected is not None and observed != expected:
+            raise SourceError(path, 'unstable')
+        return data, observed
 
 
 class ValidationError(ValueError):
@@ -39,10 +80,38 @@ def strict_utf8(value, field, nonempty=False):
     return value
 
 
+MAX_JSON_DEPTH = 64
+
+
 def strict_json(raw, field):
+    # Bound nesting before the decoder or recursive content traversal runs.
+    try:
+        text = raw.decode('utf-8-sig') if isinstance(raw, bytes) else raw
+    except UnicodeError:
+        raise ValidationError('invalid-json-encoding', field) from None
+    depth, quoted, escaped = 0, False, False
+    for character in text:
+        if quoted:
+            if escaped:
+                escaped = False
+            elif character == '\\':
+                escaped = True
+            elif character == '"':
+                quoted = False
+        elif character == '"':
+            quoted = True
+        elif character in '[{':
+            depth += 1
+            if depth > MAX_JSON_DEPTH:
+                raise ValidationError('json-depth-limit', field)
+        elif character in ']}':
+            depth -= 1
     def reject_constant(_):
         raise ValidationError('invalid-json-number', field)
-    return json.loads(raw, parse_constant=reject_constant)
+    try:
+        return json.loads(text, parse_constant=reject_constant)
+    except RecursionError:
+        raise ValidationError('json-depth-limit', field) from None
 
 
 def digest(data):
@@ -53,7 +122,7 @@ def read_regular(path):
     """Reject links in every component and detect replacement or concurrent writes."""
     p = Path(path)
     if not p.is_absolute() or '..' in p.parts or any(c in str(p) for c in '*?[]'):
-        raise SourceError('invalid-path')
+        raise SourceError(path, 'invalid-path')
     try:
         with contextlib.ExitStack() as opened:
             directory = os.open('/', os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
@@ -66,20 +135,20 @@ def read_regular(path):
             with os.fdopen(fd, 'rb') as stream:
                 before = os.fstat(stream.fileno())
                 if not stat.S_ISREG(before.st_mode):
-                    raise SourceError('not-regular')
+                    raise SourceError(path, 'not-regular')
                 if before.st_mode & 0o444 == 0:
-                    raise SourceError('unreadable')
+                    raise SourceError(path, 'unreadable')
                 data = stream.read()
                 after = os.fstat(stream.fileno())
             current = os.stat(p.name, dir_fd=directory, follow_symlinks=False)
             identity = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
             if identity(before) != identity(after) or identity(after) != identity(current):
-                raise SourceError('unstable')
+                raise SourceError(path, 'unstable')
             return data
     except FileNotFoundError as exc:
-        raise SourceError('missing', exc.errno) from None
+        raise SourceError(path, 'missing', exc.errno) from None
     except OSError as exc:
-        raise SourceError('unreadable', exc.errno) from None
+        raise SourceError(path, 'unreadable', exc.errno) from None
 
 
 def manifest(path):
@@ -287,16 +356,14 @@ def rebuild(db, sources, manifest_hash):
     for source in sources:
         path, observed, diagnostics, rows = source['path'], None, [], []
         try:
-            data = read_regular(path)
-            observed = digest(data)
-            rows, diagnostics = parse(data, source['dialect'])
+            data, observed = read_source(path, 'read')
+            with source_operation(path, 'parse'):
+                rows, diagnostics = parse(data, source['dialect'])
             outcome = 'partial' if diagnostics else 'ok'
-            # Recheck after decoding, before publication.
-            if digest(read_regular(path)) != observed:
-                raise SourceError('unstable')
+            read_source(path, 'recheck', observed)
         except SourceError as exc:
             outcome = exc.outcome
-            diagnostics.append({'outcome': exc.outcome, 'errno': exc.error_number})
+            diagnostics.append(exc.diagnostic())
         successful = previous.get(path, {}).get('successful')
         db.execute('INSERT INTO outcomes VALUES (?,?,?,?,?,?,?,?)',
                    (generation, path, source['dialect'], source['project'], outcome,
@@ -317,11 +384,12 @@ def rebuild(db, sources, manifest_hash):
         db.execute('DELETE FROM messages')
         db.execute('DELETE FROM search_index')
         for row in collected:
-            cursor = db.execute('INSERT INTO messages VALUES (NULL,?,?,?,?,?,?,?,?,?,?)', row)
-            db.execute('INSERT INTO search_index(rowid,text) VALUES (?,?)', (cursor.lastrowid, row[-1]))
+            with source_operation(row[0], 'publish-message'):
+                cursor = db.execute('INSERT INTO messages VALUES (NULL,?,?,?,?,?,?,?,?,?,?)', row)
+            with source_operation(row[0], 'publish-fts'):
+                db.execute('INSERT INTO search_index(rowid,text) VALUES (?,?)', (cursor.lastrowid, row[-1]))
         for path, expected in valid:
-            if digest(read_regular(path)) != expected:
-                raise SourceError('unstable')
+            read_source(path, 'publish-read', expected)
         db.execute("UPDATE outcomes SET successful=observed WHERE generation=? AND outcome='ok'", (generation,))
         db.execute('DELETE FROM publication')
         db.execute('INSERT INTO publication VALUES (?)', (generation,))
@@ -330,9 +398,12 @@ def rebuild(db, sources, manifest_hash):
         # Erase removed FTS terms from unused pages as well as searchable rows.
         db.execute('VACUUM')
         db.execute("UPDATE attempts SET state='completed' WHERE generation=?", (generation,))
-    except BaseException:
+    except BaseException as exc:
         if db.in_transaction:
             db.execute('ROLLBACK')
+        if isinstance(exc, SourceError):
+            db.execute('UPDATE outcomes SET outcome=?, diagnostics=? WHERE generation=? AND path=?',
+                       (exc.outcome, json.dumps([exc.diagnostic()]), generation, exc.path))
         db.execute("UPDATE attempts SET state='failed' WHERE generation=?", (generation,))
         raise
 
@@ -351,13 +422,17 @@ def coverage(db, sources, manifest_hash):
         path, current, state = source['path'], None, 'stale'
         old = latest.get(path, {})
         try:
-            current = digest(read_regular(path))
+            _, current = read_source(path, 'status-read')
             state = old.get('outcome', 'stale')
-            if (current != old.get('observed') or not same_manifest
+            if ((old.get('outcome') in ('ok', 'partial') and current != old.get('observed')) or not same_manifest
                     or source['project'] != old.get('project') or source['dialect'] != old.get('dialect')):
                 state = 'stale'
         except SourceError as exc:
             state = exc.outcome
+            old['diagnostics'] = json.dumps([exc.diagnostic()])
+            if attempt:
+                db.execute('UPDATE outcomes SET outcome=?, diagnostics=? WHERE generation=? AND path=?',
+                           (state, old['diagnostics'], attempt['generation'], path))
         if state == 'ok' and (not attempt or attempt['state'] != 'completed'):
             state = 'failed'
         if state == 'ok' and (path not in committed or committed[path] == current):
@@ -404,9 +479,22 @@ def bounded_output(value, maximum):
         elif value['coverage']['sources']:
             value['coverage']['sources'].pop()
             value['coverage']['sources_truncated'] = True
+        elif value.get('diagnostic', {}).get('path'):
+            diagnostic = value['diagnostic']
+            diagnostic['path'] = diagnostic['path'][:len(diagnostic['path']) // 2]
+            diagnostic['path_truncated'] = True
         else:
             raise ValidationError('output-budget', 'max-bytes', 'output budget too small for coverage summary')
 
+
+
+def lexical_terms(query):
+    """Use the index tokenizer, including its Unicode and combining-mark rules."""
+    with contextlib.closing(sqlite3.connect(':memory:')) as tokens:
+        tokens.execute('CREATE VIRTUAL TABLE terms USING fts5(text)')
+        tokens.execute('INSERT INTO terms VALUES (?)', (query,))
+        tokens.execute("CREATE VIRTUAL TABLE vocabulary USING fts5vocab(terms,'instance')")
+        return [row[0] for row in tokens.execute('SELECT term FROM vocabulary ORDER BY offset')]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -436,7 +524,7 @@ def main():
             report, eligible = coverage(db, sources, manifest_hash)
             results, more = [], False
             if args.command == 'search':
-                tokens = re.findall(r'\w+', args.query or '', re.UNICODE)
+                tokens = lexical_terms(strict_utf8(args.query or '', 'query'))
                 if not tokens:
                     raise ValidationError('empty-query', 'query', 'search needs lexical query terms')
                 query = ' AND '.join('"' + t + '"' for t in tokens)
@@ -462,6 +550,10 @@ def main():
                         hit['excerpt_truncated'] = len(row['text']) > 512
                     results.append(hit)
             value = {'coverage': report, 'results': results, 'results_truncated': more}
+            for source in report['sources']:
+                if source['diagnostics']:
+                    value['diagnostic'] = dict(source['diagnostics'][0], path=source['path'])
+                    break
             print(bounded_output(value, args.max_bytes))
             return {'complete': 0, 'stale': 3, 'incomplete': 4}[report['state']]
     except (SourceError, ValueError, KeyError, TypeError, sqlite3.Error, OSError) as exc:
@@ -477,7 +569,8 @@ def main():
                 diagnostic['remedy'] = 'Use a Python SQLite runtime with FTS5; do not install a fallback automatically.'
         elif isinstance(exc, SourceError):
             error = exc.outcome
-            diagnostic.update(errno=exc.error_number, reason=exc.outcome,
+            diagnostic.update(exc.diagnostic())
+            diagnostic.update(reason=exc.outcome,
                               remedy='Check the exact approved file and its access permissions.')
         elif isinstance(exc, sqlite3.Error):
             diagnostic.update(sqlite_errorcode=getattr(exc, 'sqlite_errorcode', None),

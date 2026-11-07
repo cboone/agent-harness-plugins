@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -282,7 +282,7 @@
+@@ -351,7 +351,7 @@
  def rebuild(db, sources, manifest_hash):
      generation = db.execute('SELECT coalesce(max(generation),0)+1 FROM attempts').fetchone()[0]
      db.execute('INSERT INTO attempts VALUES (?,?,?)', (generation, manifest_hash, 'running'))

@@ -1,0 +1,12 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -402,8 +402,7 @@
+         if db.in_transaction:
+             db.execute('ROLLBACK')
+         if isinstance(exc, SourceError):
+-            db.execute('UPDATE outcomes SET outcome=?, diagnostics=? WHERE generation=? AND path=?',
+-                       (exc.outcome, json.dumps([exc.diagnostic()]), generation, exc.path))
++            pass  # discard durable source failure
+         db.execute("UPDATE attempts SET state='failed' WHERE generation=?", (generation,))
+         raise
+ 

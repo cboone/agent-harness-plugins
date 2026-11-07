@@ -41,3 +41,5 @@ This is a local private index, not a secure storage service. Source files must b
 ## Related plugins
 
 [Review Branch](../review-branch/README.md) reviews repository changes. Transcript Search retrieves evidence from approved records only.
+
+JSON input uses UTF-8 and permits at most 64 nested objects or arrays. Brackets inside strings do not count. Source-operation diagnostics include the source path and stage; publication failures retain that attribution in the coverage ledger after rollback.

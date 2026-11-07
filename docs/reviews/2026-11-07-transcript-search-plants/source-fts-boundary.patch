@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -386,7 +386,7 @@
+         for row in collected:
+             with source_operation(row[0], 'publish-message'):
+                 cursor = db.execute('INSERT INTO messages VALUES (NULL,?,?,?,?,?,?,?,?,?,?)', row)
+-            with source_operation(row[0], 'publish-fts'):
++            with contextlib.nullcontext():
+                 db.execute('INSERT INTO search_index(rowid,text) VALUES (?,?)', (cursor.lastrowid, row[-1]))
+         for path, expected in valid:
+             read_source(path, 'publish-read', expected)

@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -426,6 +426,7 @@
+@@ -514,6 +514,7 @@
      operation, context_path = 'load-manifest', args.manifest
      try:
          sources, manifest_hash = manifest(args.manifest)

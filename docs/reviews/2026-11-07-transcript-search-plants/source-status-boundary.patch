@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -422,7 +422,7 @@
+         path, current, state = source['path'], None, 'stale'
+         old = latest.get(path, {})
+         try:
+-            _, current = read_source(path, 'status-read')
++            current = digest(read_regular(path))
+             state = old.get('outcome', 'stale')
+             if ((old.get('outcome') in ('ok', 'partial') and current != old.get('observed')) or not same_manifest
+                     or source['project'] != old.get('project') or source['dialect'] != old.get('dialect')):

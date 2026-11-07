@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -356,7 +356,7 @@
+     for source in sources:
+         path, observed, diagnostics, rows = source['path'], None, [], []
+         try:
+-            data, observed = read_source(path, 'read')
++            data, observed = (lambda data: (data, digest(data)))(read_regular(path))
+             with source_operation(path, 'parse'):
+                 rows, diagnostics = parse(data, source['dialect'])
+             outcome = 'partial' if diagnostics else 'ok'

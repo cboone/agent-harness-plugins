@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -384,7 +384,7 @@
+         db.execute('DELETE FROM messages')
+         db.execute('DELETE FROM search_index')
+         for row in collected:
+-            with source_operation(row[0], 'publish-message'):
++            with contextlib.nullcontext():
+                 cursor = db.execute('INSERT INTO messages VALUES (NULL,?,?,?,?,?,?,?,?,?,?)', row)
+             with source_operation(row[0], 'publish-fts'):
+                 db.execute('INSERT INTO search_index(rowid,text) VALUES (?,?)', (cursor.lastrowid, row[-1]))

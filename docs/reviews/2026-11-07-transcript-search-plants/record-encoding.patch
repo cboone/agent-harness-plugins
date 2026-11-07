@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -86,7 +86,7 @@
+ def strict_json(raw, field):
+     # Bound nesting before the decoder or recursive content traversal runs.
+     try:
+-        text = raw.decode('utf-8-sig') if isinstance(raw, bytes) else raw
++        text = raw.decode(json.detect_encoding(raw) if field=='record' else 'utf-8-sig') if isinstance(raw, bytes) else raw
+     except UnicodeError:
+         raise ValidationError('invalid-json-encoding', field) from None
+     depth, quoted, escaped = 0, False, False

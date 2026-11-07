@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -93,7 +93,7 @@
+@@ -162,7 +162,7 @@
      seen, normalized = set(), []
      for source in sources:
          if not isinstance(source, dict) or set(source) != {'path', 'dialect', 'project'}:

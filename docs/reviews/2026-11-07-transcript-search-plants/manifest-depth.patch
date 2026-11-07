@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -102,7 +102,7 @@
+             quoted = True
+         elif character in '[{':
+             depth += 1
+-            if depth > MAX_JSON_DEPTH:
++            if depth > MAX_JSON_DEPTH and field != 'manifest':
+                 raise ValidationError('json-depth-limit', field)
+         elif character in ']}':
+             depth -= 1

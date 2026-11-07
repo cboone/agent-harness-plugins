@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -127,7 +127,7 @@
+@@ -196,7 +196,7 @@
              texts.append(json.dumps(block['input'], ensure_ascii=False, allow_nan=False))
          elif kind not in ('thinking', 'redacted_thinking', 'image', 'input_image'):
              raise ValueError('unknown content block')

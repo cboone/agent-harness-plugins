@@ -373,7 +373,7 @@ class Trial(unittest.TestCase):
             if source==str(path):
                 calls += 1
                 if calls==3:
-                    raise subject.SourceError('unstable')
+                    raise subject.SourceError(source, 'unstable')
             return data
         with patch.object(subject,'read_regular',unstable):
             code,_,_ = self.call('rebuild')
@@ -783,6 +783,203 @@ class Trial(unittest.TestCase):
             plan=db.execute('EXPLAIN QUERY PLAN '+subject.LATEST_SOURCE_SQL).fetchall()
             self.require(isinstance(plan,list) and all(len(row)>=4 and isinstance(row[3],str) for row in plan), 'history-index-shape')
             self.require(any('OUTCOMES_SOURCE_GENERATION' in row[3].upper() and 'SEARCH' in row[3].upper() for row in plan), 'history-index')
+
+
+    def test_unicode_lexical(self):
+        path=Path(self.sources[0]['path'])
+        with path.open('a') as stream:
+            stream.write(json.dumps({'type':'assistant','message':{'role':'assistant','content':'nai\u0308ve letters'}})+'\n')
+        self.build()
+        for query in ('nai\u0308ve', 'naïve', 'nai\u0308ve letters'):
+            _,value,_=self.query(query)
+            self.require(len(self.hits(value))==1, 'unicode-lexical')
+
+    def test_json_depth(self):
+        path=Path(self.sources[0]['path'])
+        nested='['*(subject.MAX_JSON_DEPTH+1)+'0'+']'*(subject.MAX_JSON_DEPTH+1)
+        original=path.read_text()
+        path.write_text(original+'{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","input":'+nested+'}]}}\n')
+        code,value,_=self.call('rebuild')
+        rows=[row for row in value['coverage']['sources'] if row.get('path')==str(path)]
+        self.require(code==4 and len(rows)==1 and rows[0].get('outcome')=='partial'
+                     and any(d.get('outcome')=='json-depth-limit' and d.get('field')=='record'
+                             and isinstance(d.get('line'),int) for d in rows[0].get('diagnostics',[])), 'record-depth')
+        self.manifest.write_text(json.dumps({'sources':self.sources})[:-1]+',"metadata":'+nested+'}')
+        code,value,_=self.call('status')
+        diagnostic=value.get('diagnostic')
+        self.require(isinstance(diagnostic,dict) and code==2 and value.get('error')=='json-depth-limit'
+                     and diagnostic.get('field')=='manifest', 'manifest-depth')
+        self.write_manifest()
+        # Brackets inside strings do not consume structural depth.
+        self.manifest.write_text(json.dumps({'sources':self.sources,'metadata':'["\\'*subject.MAX_JSON_DEPTH}))
+        code,value,_=self.call('status')
+        self.require(code in (3,4) and value.get('error')!='json-depth-limit', 'depth-string-literals')
+
+    def test_json_encoding(self):
+        path=Path(self.sources[0]['path'])
+        path.write_bytes(json.dumps({'type':'assistant','sessionId':'sample',
+                                    'message':{'role':'assistant','content':'encodingneedle'}}).encode('utf-16'))
+        code,value,_=self.call('rebuild')
+        details=[r for r in value['coverage']['sources'] if r.get('path')==str(path)]
+        self.require(code==4 and len(details)==1 and any(d.get('outcome')=='invalid-json-encoding'
+                     and d.get('field')=='record' for d in details[0].get('diagnostics',[])), 'record-encoding')
+        self.manifest.write_bytes(json.dumps({'sources':self.sources}).encode('utf-16'))
+        code,value,_=self.call('status')
+        diagnostic=value.get('diagnostic')
+        self.require(code==2 and value.get('error')=='invalid-json-encoding'
+                     and isinstance(diagnostic,dict) and diagnostic.get('field')=='manifest', 'manifest-encoding')
+
+    def test_json_recursion_backstop(self):
+        real_loads=json.loads
+        for field in ('manifest','record'):
+            def limited(raw,*args,**kwargs):
+                if isinstance(raw,str) and ((field=='manifest' and raw==self.manifest.read_text())
+                                           or (field=='record' and raw.startswith('{"type":'))):
+                    raise RecursionError('SAMPLE_RAW_EXCEPTION_SENTINEL')
+                return real_loads(raw,*args,**kwargs)
+            with patch.object(subject.json,'loads',limited):
+                code,value,raw=self.call('rebuild')
+            if field=='manifest':
+                diagnostic=value.get('diagnostic')
+                valid=code==2 and isinstance(diagnostic,dict) and diagnostic.get('field')=='manifest' and value.get('error')=='json-depth-limit'
+            else:
+                valid=code==4 and all(row.get('outcome')=='partial' for row in value['coverage']['sources'])
+            self.require(valid and 'SAMPLE_RAW_EXCEPTION_SENTINEL' not in raw, 'recursion-backstop-'+field)
+
+    def test_source_reader_owner(self):
+        self.require(HELPER.is_file(), 'source-reader-owner')
+        tree=ast.parse(HELPER.read_text())
+        for function in (n for n in tree.body if isinstance(n,ast.FunctionDef)):
+            for call in (n for n in ast.walk(function) if isinstance(n,ast.Call)):
+                if isinstance(call.func,ast.Name) and call.func.id=='read_regular':
+                    self.require(function.name in ('read_source','manifest'), 'source-reader-owner')
+                if isinstance(call.func,ast.Attribute) and call.func.attr in ('read','read_bytes','read_text'):
+                    self.require(function.name=='read_regular', 'source-reader-owner')
+
+    def test_source_failure_matrix(self):
+        self.sources=self.sources[:2]
+        self.write_manifest()
+        path=Path(self.sources[0]['path'])
+        raw_marker='SAMPLE_RAW_EXCEPTION_SENTINEL'
+        for stage in ('read','parse','recheck','publish-message','publish-fts','publish-read','status-read'):
+            for kind in ('os','decode','hash','recursion','generic'):
+                with self.subTest(stage=stage,kind=kind):
+                    self.build()
+                    expected=hashlib.sha256(path.read_bytes()).hexdigest()
+                    def failure():
+                        if kind=='os':
+                            return OSError(5,raw_marker)
+                        if kind=='decode':
+                            return UnicodeDecodeError('utf8',b'\xff',0,1,raw_marker)
+                        if kind=='hash':
+                            return subject.SourceError(str(path),'unstable')
+                        if kind=='recursion':
+                            return RecursionError(raw_marker)
+                        return Exception(raw_marker)
+                    read_calls=0
+                    real_reader=subject.read_regular
+                    real_parse=subject.parse
+                    real_connect=sqlite3.connect
+                    def reader(source):
+                        nonlocal read_calls
+                        if source==str(path):
+                            read_calls+=1
+                            target={'read':1,'recheck':2,'publish-read':3,'status-read':1}.get(stage)
+                            if read_calls==target:
+                                raise failure()
+                        return real_reader(source)
+                    def parser(data,dialect):
+                        if stage=='parse' and data==path.read_bytes():
+                            raise failure()
+                        return real_parse(data,dialect)
+                    class FaultConnection(sqlite3.Connection):
+                        def execute(self,sql,parameters=()):
+                            if ((stage=='publish-message' and sql.startswith('INSERT INTO messages') and parameters[0]==str(path))
+                                    or (stage=='publish-fts' and sql.startswith('INSERT INTO search_index') and 'primary00' in parameters[-1])):
+                                raise failure()
+                            return super().execute(sql,parameters)
+                    def connector(*args,**kwargs):
+                        return real_connect(*args,factory=FaultConnection,**kwargs)
+                    try:
+                        with patch.object(subject,'read_regular',reader), patch.object(subject,'parse',parser), patch.object(subject.sqlite3,'connect',connector):
+                            code,value,output=self.call('status' if stage=='status-read' else 'rebuild')
+                    except Exception:
+                        self.fail('ASSERTION: source-failure-'+stage)
+                    diagnostic=value.get('diagnostic')
+                    self.require(code in (2,4) and isinstance(diagnostic,dict) and diagnostic.get('path')==str(path)
+                                 and diagnostic.get('stage')==stage and raw_marker not in output, 'source-failure-'+stage)
+                    _,later,later_output=self.call('status')
+                    details=[r for r in later['coverage']['sources'] if r.get('path')==str(path)]
+                    self.require(len(details)==1 and details[0].get('last_successful')==expected
+                                 and any(d.get('path')==str(path) and d.get('stage')==stage for d in details[0].get('diagnostics',[]))
+                                 and raw_marker not in later_output, 'source-persistence-'+stage)
+
+    def index_artifact_bytes(self,path):
+        self.require(path.is_file(), 'artifact-links')
+        data=path.read_bytes()
+        self.require(data.startswith(b'SQLite format 3\0'), 'artifact-links')
+        return data
+
+    def test_artifact_links(self):
+        self.build()
+        target=self.db
+        expected=self.index_artifact_bytes(target)
+        self.db=self.root/'candidate.sqlite'
+        for suffix in ('','-journal','-wal','-shm','.lock'):
+            artifact=Path(str(self.db)+suffix)
+            artifact.symlink_to(target)
+            code,_,_=self.call('rebuild')
+            self.require(code==2 and self.index_artifact_bytes(target)==expected, 'artifact-links')
+            artifact.unlink()
+        parent=self.root/'linked-parent'
+        destination=self.root/'index-directory'
+        destination.mkdir()
+        parent.symlink_to(destination,target_is_directory=True)
+        self.db=parent/'search.sqlite'
+        code,_,_=self.call('rebuild')
+        self.require(code==2 and not (destination/'search.sqlite').exists(), 'artifact-links')
+
+    def test_erasure_failure(self):
+        self.build()
+        removed=Path(self.sources[-1]['path'])
+        removed.unlink()
+        self.sources=self.sources[:-1]
+        self.write_manifest()
+        real_connect=sqlite3.connect
+        class FaultConnection(sqlite3.Connection):
+            def execute(self,sql,*args,**kwargs):
+                if sql=='VACUUM':
+                    raise sqlite3.OperationalError('SAMPLE_ERASURE_FAILURE')
+                return super().execute(sql,*args,**kwargs)
+        def connector(*args,**kwargs):
+            return real_connect(*args,factory=FaultConnection,**kwargs)
+        with patch.object(subject.sqlite3,'connect',connector):
+            code,_,_=self.call('rebuild')
+        self.require(code==2, 'erasure-failure')
+        for command in ('status','search'):
+            code,value,_=self.call(command,'signal00' if command=='search' else None)
+            self.require(code==4 and value['coverage'].get('state')=='incomplete'
+                         and value['coverage'].get('attempt_state')!='completed'
+                         and not self.hits(value), 'erasure-failure')
+        self.build()
+        _,value,_=self.query('signal00')
+        self.require(bool(self.hits(value)), 'erasure-recovery')
+
+    def test_ambiguous_mirrors(self):
+        path=Path(self.sources[6]['path'])
+        records=[json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+        meta,event,response=records[:3]
+        for middle in ((response,event),(event,{'type':'turn_context','payload':{}},response)):
+            path.write_text(''.join(json.dumps(record)+'\n' for record in (meta,*middle)))
+            code,value,_=self.call('rebuild')
+            details=[r for r in value['coverage']['sources'] if r.get('path')==str(path)]
+            self.require(code==4 and len(details)==1 and details[0].get('outcome')=='partial'
+                         and any(d.get('outcome')=='ambiguous-mirror-order' and isinstance(d.get('line'),int)
+                                 for d in details[0].get('diagnostics',[])), 'ambiguous-mirrors')
+            code,value,_=self.query('primary06')
+            self.require(code==4 and not self.hits(value), 'ambiguous-mirrors')
+            code,value,_=self.query('primary00')
+            self.require(code==4 and len(self.hits(value))==1, 'ambiguous-healthy')
 
 
 if __name__ == '__main__':

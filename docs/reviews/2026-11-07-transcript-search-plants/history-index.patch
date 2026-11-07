@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -229,7 +229,7 @@
+@@ -298,7 +298,7 @@
                  generation INTEGER, path TEXT, dialect TEXT, project TEXT, outcome TEXT,
                  observed TEXT, successful TEXT, diagnostics TEXT,
                  PRIMARY KEY(generation,path));

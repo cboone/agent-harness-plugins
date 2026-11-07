@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -176,7 +176,7 @@
+@@ -245,7 +245,7 @@
                      raise ValueError('unknown Codex event')
              elif kind not in ('turn_context', 'compacted'):
                  raise ValueError('unknown Codex record')

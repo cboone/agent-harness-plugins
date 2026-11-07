@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -237,7 +237,7 @@
+@@ -306,7 +306,7 @@
              CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5(text);
          ''')
          # A running attempt cannot retain its old completion claim after restart.

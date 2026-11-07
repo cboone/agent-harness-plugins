@@ -1,0 +1,14 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -396,7 +396,10 @@
+         db.execute("UPDATE attempts SET state='publishing' WHERE generation=?", (generation,))
+         db.execute('COMMIT')
+         # Erase removed FTS terms from unused pages as well as searchable rows.
+-        db.execute('VACUUM')
++        try:
++            db.execute('VACUUM')
++        except sqlite3.Error:
++            pass  # ignore failed erasure
+         db.execute("UPDATE attempts SET state='completed' WHERE generation=?", (generation,))
+     except BaseException as exc:
+         if db.in_transaction:

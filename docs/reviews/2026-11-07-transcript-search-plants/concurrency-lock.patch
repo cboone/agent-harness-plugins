@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -264,7 +264,7 @@
+@@ -333,7 +333,7 @@
      with os.fdopen(fd, 'rb') as lock:
          if not stat.S_ISREG(os.fstat(lock.fileno()).st_mode):
              raise ValidationError('index-type', 'db', 'database is not regular')

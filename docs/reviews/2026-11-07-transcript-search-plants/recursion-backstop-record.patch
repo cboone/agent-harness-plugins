@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -110,7 +110,7 @@
+         raise ValidationError('invalid-json-number', field)
+     try:
+         return json.loads(text, parse_constant=reject_constant)
+-    except RecursionError:
++    except (RecursionError if field != 'record' else OverflowError):
+         raise ValidationError('json-depth-limit', field) from None
+ 
+ 

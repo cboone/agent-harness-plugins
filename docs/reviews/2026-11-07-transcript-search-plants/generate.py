@@ -12,7 +12,7 @@ plants = [
     ('physical-line', "'line': line, 'start': start", "'line': line + 1, 'start': start", 'physical-line'),
     ('physical-bytes', "'line': line, 'start': start", "'line': line, 'start': start + 1", 'physical-bytes'),
     ('retained-rows', "        db.execute('DELETE FROM messages')\n        db.execute('DELETE FROM search_index')", "        pass  # retain obsolete rows", 'deletion'),
-    ('stale-visible', "if (current != old.get('observed') or not same_manifest", "if (False or not same_manifest", 'stale-visible'),
+    ('stale-visible', "if ((old.get('outcome') in ('ok', 'partial') and current != old.get('observed')) or not same_manifest", "if (False or not same_manifest", 'stale-visible'),
     ('hidden-ledger', "    if incomplete:\n        state = 'incomplete'", "    if incomplete:\n        state = 'complete'", 'partial-visible'),
     ('scope', "if args.project and row['project'] != args.project:", "if False:", 'scope'),
     ('token-erasure', "db.execute('PRAGMA secure_delete=ON')", "db.execute('PRAGMA secure_delete=OFF')", 'fake-token-erasure'),
@@ -41,8 +41,8 @@ plants.extend([
     ('actionable-diagnostic', "reason=exc.message", "reason='Unavailable'", 'actionable-diagnostic'),
     ('storage-diagnostic', "sqlite_errorname=getattr(exc, 'sqlite_errorname', None)", "sqlite_errorname=None", 'storage-diagnostic'),
     ('fts-diagnostic', '    require_fts5()', '    pass  # omit capability classification', 'fts-diagnostic'),
-    ('strict-json', 'return json.loads(raw, parse_constant=reject_constant)', "return json.loads(raw) if field=='record' else json.loads(raw, parse_constant=reject_constant)", 'strict-json'),
-    ('strict-manifest-json', 'return json.loads(raw, parse_constant=reject_constant)', "return json.loads(raw) if field=='manifest' else json.loads(raw, parse_constant=reject_constant)", 'strict-manifest-json'),
+    ('strict-json', 'return json.loads(text, parse_constant=reject_constant)', "return json.loads(text) if field=='record' else json.loads(text, parse_constant=reject_constant)", 'strict-json'),
+    ('strict-manifest-json', 'return json.loads(text, parse_constant=reject_constant)', "return json.loads(text) if field=='manifest' else json.loads(text, parse_constant=reject_constant)", 'strict-manifest-json'),
     ('lf-framing', 'enumerate(io.BytesIO(data), 1)', 'enumerate(data.splitlines(keepends=True), 1)', 'lf-framing'),
     ('error-budget', "while diagnostic['path'] and len((encode(failure) + '\\n').encode()) > args.max_bytes:", 'while False:', 'error-budget'),
 ])
@@ -51,6 +51,32 @@ plants.extend([
     ('history-owner', '    history = latest_source_outcomes(db)', '    db.execute(LATEST_SOURCE_SQL)\n    history = latest_source_outcomes(db)', 'history-owner'),
     ('history-index', 'CREATE INDEX IF NOT EXISTS outcomes_source_generation ON outcomes(path,generation);', '-- omit the path/generation index', 'history-index'),
 ])
+
+plants.extend([
+    ('unicode-lexical', "tokens = lexical_terms(strict_utf8(args.query or '', 'query'))", "tokens = __import__('re').findall(r'\\w+', args.query or '')", 'unicode-lexical'),
+    ('record-depth', 'if depth > MAX_JSON_DEPTH:', "if depth > MAX_JSON_DEPTH and field != 'record':", 'record-depth'),
+    ('manifest-depth', 'if depth > MAX_JSON_DEPTH:', "if depth > MAX_JSON_DEPTH and field != 'manifest':", 'manifest-depth'),
+    ('record-encoding', "text = raw.decode('utf-8-sig') if isinstance(raw, bytes) else raw", "text = raw.decode(json.detect_encoding(raw) if field=='record' else 'utf-8-sig') if isinstance(raw, bytes) else raw", 'record-encoding'),
+    ('manifest-encoding', "text = raw.decode('utf-8-sig') if isinstance(raw, bytes) else raw", "text = raw.decode(json.detect_encoding(raw) if field=='manifest' else 'utf-8-sig') if isinstance(raw, bytes) else raw", 'manifest-encoding'),
+    ('source-reader-owner', "    history = latest_source_outcomes(db)", "    read_regular(sources[0]['path'])\n    history = latest_source_outcomes(db)", 'source-reader-owner'),
+    ('source-read-boundary', "data, observed = read_source(path, 'read')", "data, observed = (lambda data: (data, digest(data)))(read_regular(path))", 'source-failure-read'),
+    ('source-parse-boundary', "with source_operation(path, 'parse'):", "with contextlib.nullcontext():", 'source-failure-parse'),
+    ('source-recheck-boundary', "            read_source(path, 'recheck', observed)", "            pass  # omit post-parse recheck", 'source-failure-recheck'),
+    ('source-message-boundary', "with source_operation(row[0], 'publish-message'):", "with contextlib.nullcontext():", 'source-failure-publish-message'),
+    ('source-fts-boundary', "with source_operation(row[0], 'publish-fts'):", "with contextlib.nullcontext():", 'source-failure-publish-fts'),
+    ('source-publication-boundary', "            read_source(path, 'publish-read', expected)", "            pass  # omit final source recheck", 'source-failure-publish-read'),
+    ('source-status-boundary', "_, current = read_source(path, 'status-read')", "current = digest(read_regular(path))", 'source-failure-status-read'),
+    ('source-publication-attribution', "diagnostic.update(exc.diagnostic())", "diagnostic.update({k:v for k,v in exc.diagnostic().items() if k!='path'})", 'source-failure-publish-message'),
+    ('source-publication-persistence', "if isinstance(exc, SourceError):\n            db.execute('UPDATE outcomes SET outcome=?, diagnostics=? WHERE generation=? AND path=?',\n                       (exc.outcome, json.dumps([exc.diagnostic()]), generation, exc.path))", "if isinstance(exc, SourceError):\n            pass  # discard durable source failure", 'source-persistence-publish-message'),
+    ('source-status-persistence', "            if attempt:\n                db.execute('UPDATE outcomes SET outcome=?, diagnostics=? WHERE generation=? AND path=?',\n                           (state, old['diagnostics'], attempt['generation'], path))", "            if attempt:\n                pass  # discard status-read failure", 'source-persistence-status-read'),
+    ('source-controlled-text', "outcome = 'source-failed'", 'outcome = str(exc)', 'source-failure-read'),
+    ('artifact-links', 'if any(component.is_symlink() for component in (artifact, *artifact.parents)):', 'if False:', 'artifact-links'),
+    ('erasure-failure', "        db.execute('VACUUM')", "        try:\n            db.execute('VACUUM')\n        except sqlite3.Error:\n            pass  # ignore failed erasure", 'erasure-failure'),
+    ('ambiguous-mirrors', "diagnostics.append({'line': message['line'], 'outcome': 'ambiguous-mirror-order'})", 'pass  # publish ambiguous mirrors', 'ambiguous-mirrors'),
+])
+for field in ('manifest', 'record'):
+    plants.append(('recursion-backstop-'+field, 'except RecursionError:',
+                   "except (RecursionError if field != "+repr(field)+" else OverflowError):", 'recursion-backstop-'+field))
 
 for field in ('path', 'dialect', 'project'):
     expression = "strict_utf8(source[field], 'manifest.' + field, nonempty=True)"

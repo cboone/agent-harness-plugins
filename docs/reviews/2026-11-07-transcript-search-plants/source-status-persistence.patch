@@ -1,0 +1,12 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -431,8 +431,7 @@
+             state = exc.outcome
+             old['diagnostics'] = json.dumps([exc.diagnostic()])
+             if attempt:
+-                db.execute('UPDATE outcomes SET outcome=?, diagnostics=? WHERE generation=? AND path=?',
+-                           (state, old['diagnostics'], attempt['generation'], path))
++                pass  # discard status-read failure
+         if state == 'ok' and (not attempt or attempt['state'] != 'completed'):
+             state = 'failed'
+         if state == 'ok' and (path not in committed or committed[path] == current):
