@@ -1,0 +1,10 @@
+--- a/plugins/plant-defects/scripts/checked_core.py
++++ b/plugins/plant-defects/scripts/checked_core.py
+@@ -396,7 +396,6 @@
+             "runtime requires waitid and WNOWAIT for safe group cleanup")
+     journal = journal or ACTIVE_JOURNAL.get()
+     target = target or "aux/" + uuid.uuid4().hex
+-    require_public(argv, reason="command metadata")
+     observe(journal, "command", target, argv=argv)
+     deadline, execution_deadline = allocation["deadline"], allocation["execution_deadline"]
+     with tempfile.TemporaryDirectory(prefix="checked-plant-cache-") as cache:

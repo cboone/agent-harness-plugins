@@ -18,7 +18,7 @@ import time
 # Keep module bytecode out of the shipped plugin.
 sys.dont_write_bytecode = True
 from checked_core import (command, pipeline_command, root_supervision, CLEANUP_MARGIN, StepPlan, ACTIVE_RUNTIME, digest, failure_cause, read_regular, relative,
-                          require, passed, parse_json, encode_json, FactJournal, journal_context, fold_receipt, validate_fold, valid_step, row_complete, row_for, record_result, record_error, validate_row, write_receipt, boundaries_match, validate_plan_observations, environment_enabled, secret_context, ACTIVE_SECRET_NAMES, RUNTIME_ENV_NAMES)
+                          require, passed, parse_json, encode_json, FactJournal, journal_context, fold_receipt, validate_fold, valid_step, row_complete, row_for, record_result, record_error, validate_row, write_receipt, boundaries_match, validate_plan_observations, environment_enabled, secret_context, ACTIVE_SECRET_NAMES, RUNTIME_ENV_NAMES, masked_text, require_public)
 
 SCHEMA = 1
 FINGERPRINT_LIMIT = 5
@@ -62,26 +62,20 @@ def environment_secrets(manifest):
 
 
 def environment_secret_names(manifest):
+    # Discover references before validation, including malformed or misspelled declarations.
     labels = {}
-    for owner in [manifest, *manifest["checks"]]:
-        for name, entry in owner.get("env", {}).items():
-            if isinstance(entry, dict) and entry.get("secret") and os.environ.get(entry["from_env"]):
-                labels.setdefault(os.environ[entry["from_env"]], set()).add(name)
+    def visit(value, name="environment"):
+        if isinstance(value, dict):
+            source = value.get("from_env")
+            if value.get("secret") is True and isinstance(source, str) and os.environ.get(source):
+                labels.setdefault(os.environ[source], set()).add(name)
+            for key, item in value.items():
+                visit(item, key)
+        elif isinstance(value, list):
+            for item in value:
+                visit(item, name)
+    visit(manifest)
     return labels
-
-
-def includes_secret(value, secrets):
-    if isinstance(value, str):
-        return any(secret in value for secret in secrets)
-    if isinstance(value, dict):
-        return any(includes_secret(item, secrets) for pair in value.items() for item in pair)
-    return isinstance(value, list) and any(includes_secret(item, secrets) for item in value)
-
-
-def require_public(value, labels=None, reason="fingerprint"):
-    labels = ACTIVE_SECRET_NAMES.get() if labels is None else labels
-    collisions = sorted({name for secret, names in labels.items() if includes_secret(value, [secret]) for name in names})
-    require(not collisions, "SecretEvidenceConflict (" + reason + "): " + ", ".join(collisions))
 
 
 def resolve_environments(manifest, root):
@@ -149,12 +143,23 @@ def timeout(value):
     return value
 
 
-def validate(manifest):
+def validate(manifest, *, legacy_receipt=False):
     require(isinstance(manifest, dict), "manifest must be an object")
+    enabled = environment_enabled(manifest)
+    def keys(owner, allowed):
+        unknown = set(owner) - allowed
+        if enabled:
+            require(not unknown, "unknown environment-spec keys: " + ", ".join(sorted(unknown)))
+        elif not legacy_receipt:
+            # Existing unrelated extension keys retain their legacy interpretation.
+            suspicious = {key for key in unknown if key.lower().replace("_", "").startswith("env")}
+            require(not suspicious, "unknown environment keys: " + ", ".join(sorted(suspicious)))
+    keys(manifest, {"checks", "action", "action_timeout", "env", "env_passthrough"})
     checks = manifest.get("checks")
     require(isinstance(checks, list) and checks, "declare at least one check")
     for check in checks:
         require(isinstance(check, dict), "check must be an object")
+        keys(check, {"argv", "pipeline", "inputs", "timeout", "expected_exit", "env"})
         require(("argv" in check) != ("pipeline" in check), "check declares either argv or pipeline")
         if "pipeline" in check:
             require(isinstance(check["pipeline"], list) and len(check["pipeline"]) >= 2, "pipeline needs at least two stages")
@@ -175,7 +180,8 @@ def validate(manifest):
                 relative(name)
     argv(manifest.get("action"))
     timeout(manifest.get("action_timeout", 60))
-    validate_environment(manifest)
+    if enabled or not legacy_receipt:
+        validate_environment(manifest)
     return manifest
 
 
@@ -208,7 +214,7 @@ def git(root, *args, env=None, plan=None, step=None):
     result = (plan.run(step, ["git", *args], root, runner=command, **options) if plan is not None
               else command(["git", *args], root, FINGERPRINT_LIMIT, **options))
     require(valid_step(result) and result["exit_code"] == 0,
-            f"Git fingerprint failed: {args}; exit {result['exit_code']}; see masked command facts")
+            f"Git fingerprint failed: {args}; exit {result['exit_code']}; " + result.get("masked_stderr", "")[-4096:])
     return result["stdout"].strip()
 
 
@@ -261,32 +267,37 @@ def record_boundary(journal, target, root, check, phase, plan=None, environment=
 
 
 def run(path, out, root):
-    out.mkdir(parents=True, exist_ok=False)
     raw, manifest, plan, failure = None, None, None, None
     environments, proof, secrets = None, None, ()
     labels = {}
     try:
         raw, _ = read_regular(path)
         manifest = parse_json(raw)
-        validate(manifest)
         labels = environment_secret_names(manifest)
         secrets = tuple(labels)
         with secret_context(secrets, names=labels):
+            validate(manifest)
             require_public(manifest, labels, "manifest")
             environments, proof, labels = resolve_environments(manifest, root.resolve())
+            require_public([str(path.absolute()), str(out.resolve()), str(Path(__file__).resolve()),
+                            sys.executable, tempfile.gettempdir()], labels, "execution paths")
         secrets = tuple(labels)
         plan = StepPlan(execution_plan(manifest))
     except (OSError, ValueError, TypeError, KeyError) as error:
         with secret_context(secrets):
             failure = failure_cause(error)
-    with secret_context(secrets, names=labels), root_supervision(out):
-        return run_supervised(path, out, root, raw, manifest, plan, failure, environments, proof)
+    with secret_context(secrets, names=labels):
+        out.mkdir(parents=True, exist_ok=False)
+        if failure is not None:
+            return run_supervised(path, out, root, raw, manifest, plan, failure, environments, proof)
+        with root_supervision(out):
+            return run_supervised(path, out, root, raw, manifest, plan, failure, environments, proof)
 
 
 def run_supervised(path, out, root, raw, manifest, plan, failure, environments=None, proof=None):
     root, out = root.resolve(), out.resolve()
     journal = FactJournal(out / "facts.jsonl", create=True)
-    journal.append("begin", manifest=str(path))
+    journal.append("begin", manifest=None if failure is not None else str(path))
     write_receipt(out / "receipt.json", journal.receipt())
     success = False
     with journal_context(journal):
@@ -327,14 +338,15 @@ def run_supervised(path, out, root, raw, manifest, plan, failure, environments=N
             if sys.exc_info()[0] is not None:
                 success = False
             try:
-                ACTIVE_RUNTIME.get().finish()
+                if failure is None:
+                    ACTIVE_RUNTIME.get().finish()
             except (OSError, ValueError, subprocess.SubprocessError) as error:
                 success = False
                 journal.append("refused", cause=failure_cause(error))
             journal.append("finished", success=success)
             receipt = journal.receipt()
             write_receipt(out / "receipt.json", receipt)
-    print(str(out / "receipt.json"))
+    print(masked_text(str(out / "receipt.json")))
     return 0 if receipt["success"] else 1
 
 
@@ -353,7 +365,7 @@ def load(path):
 def validate_receipt(value):
     require(isinstance(value, dict) and type(value.get("schema")) is int and value["schema"] in (SCHEMA, 2)
             and value.get("kind") == "checked-gate", "unknown receipt schema")
-    manifest = validate(value["manifest"])
+    manifest = validate(value["manifest"], legacy_receipt=value["schema"] == SCHEMA)
     require(value["schema"] == (2 if environment_enabled(manifest) else SCHEMA), "receipt environment schema mismatch")
     require(isinstance(value["checks"], list) and len(value["checks"]) == len(manifest["checks"]),
             "missing check evidence")
@@ -383,16 +395,18 @@ def validate_state(state, manifest):
 
 
 def verify(value, head=None, tree=None, root=None):
+    require(value["complete"] is True and value["success"] is True and value["action_refused"] is False
+            and value["cause"] is None, "incomplete or failed receipt")
     manifest = validate_receipt(value)["manifest"]
     _, proof, labels = resolve_environments(manifest, (root or Path.cwd()).resolve())
     if proof is not None:
+        require_public(manifest, labels, "manifest")
         require(all(state is not None and state.get("environment") == proof
                     for state in (value["before"], value["after_checks"], value["after_action"])),
                 "receipt environment mismatch")
         for state in (value["before"], value["after_checks"], value["after_action"]):
             require_public(state, labels)
-    require(value["complete"] is True and value["success"] is True and value["action_refused"] is False
-            and value["cause"] is None, "incomplete or failed receipt")
+
     require(value["before"] == value["after_checks"], "changed check inputs")
     require(boundaries_match(value), "check input boundary changed or unavailable")
     for state in (value["before"], value["after_action"]):
@@ -408,13 +422,13 @@ def verify(value, head=None, tree=None, root=None):
 
 def render(value):
     for index, row in enumerate(value["checks"], 1):
-        print(f"Check {index}: exit {row['exit_code']}; {row['state']}; argv {encode_json(row['pipeline'] if row['pipeline'] is not None else row['argv'])}; cause {encode_json(row['cause'])}.")
+        print(masked_text(f"Check {index}: exit {row['exit_code']}; {row['state']}; argv {encode_json(row['pipeline'] if row['pipeline'] is not None else row['argv'])}; cause {encode_json(row['cause'])}."))
         if row["pipeline"] is not None and row["result"] is not None:
             for number, stage in enumerate(row["result"]["stages"], 1):
-                print(f"Check {index} stage {number}: exit {stage['exit_code']}; {stage['state']}; argv {encode_json(stage['argv'])}; cause {encode_json(stage['cause'])}.")
+                print(masked_text(f"Check {index} stage {number}: exit {stage['exit_code']}; {stage['state']}; argv {encode_json(stage['argv'])}; cause {encode_json(stage['cause'])}."))
     row = value["action"]
-    print(f"Action: exit {row['exit_code']}; {row['state']}; refused {value['action_refused']}; "
-          f"cause {encode_json(value['cause'])}; argv {encode_json(row['argv'])}; command cause {encode_json(row['cause'])}.")
+    print(masked_text(f"Action: exit {row['exit_code']}; {row['state']}; refused {value['action_refused']}; "
+          f"cause {encode_json(value['cause'])}; argv {encode_json(row['argv'])}; command cause {encode_json(row['cause'])}."))
     return 0
 
 
@@ -435,17 +449,28 @@ def main():
     render_parser.add_argument("receipt", type=Path)
     args = parser.parse_args()
     try:
-        if args.command == "run":
-            return run(args.manifest.absolute(), args.out.resolve(), args.root.resolve())
-        value = load(args.receipt)
-        if args.command == "verify":
-            with secret_context(environment_secrets(value["manifest"])):
-                verify(value, args.head, args.tree, args.root)
-            return 0
-        return render(value)
+        source = args.manifest if args.command == "run" else args.receipt
+        document = parse_json(read_regular(source)[0])
+        labels = environment_secret_names(document if args.command == "run" else document.get("manifest"))
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
-        print("Refused: " + failure_cause(error), file=sys.stderr)
-        return 1
+        if args.command == "run":
+            labels = {}
+        else:
+            print("Refused: " + failure_cause(error), file=sys.stderr)
+            return 1
+    with secret_context(tuple(labels), names=labels):
+        try:
+            if args.command == "run":
+                return run(args.manifest.absolute(), args.out.resolve(), args.root.resolve())
+            value = load(args.receipt)
+            if args.command == "verify":
+                verify(value, args.head, args.tree, args.root)
+                return 0
+            require_public(value, labels, "rendered receipt")
+            return render(value)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+            print("Refused: " + failure_cause(error), file=sys.stderr)
+            return 1
 
 
 if __name__ == "__main__":

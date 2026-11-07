@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.0
+
+- Add spec and per-check environment declarations, an explicit passthrough
+  allowlist, worktree-relative paths and aggregated prerequisite refusals.
+- Fingerprint resolved nonsecret values; record marked secrets by name and
+  presence only. Mask split and overlapping output, retain masked interrupted
+  diagnostics and refuse secret collisions with public metadata.
+- Keep inherited environments and schema-1 semantics for legacy specs.
+  Environment-aware runs that record their manifest use schema 2, which released
+  1.3.0 and earlier verifiers cannot read. Preflight refusals retain failed
+  schema-1 receipts without a manifest. New verifiers still read old receipts.
+
 ## 1.3.0
 
 - Route command, pipeline-stage and process-inspection launches through one

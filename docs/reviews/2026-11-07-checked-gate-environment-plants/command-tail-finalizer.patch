@@ -1,10 +1,12 @@
 --- a/plugins/plant-defects/scripts/checked_core.py
 +++ b/plugins/plant-defects/scripts/checked_core.py
-@@ -457,7 +457,7 @@
-                 interruption["protected"] = True
+@@ -522,9 +522,7 @@
+                                          allocation=allocation))
                  for transport, capture in captures.items():
                      try:
--                        output_truncated = capture.finish() or output_truncated
+-                        output_truncated = capture.finish(interrupted=timed_out or output_truncated or capture_error is not None
+-                                                 or interruption["requested"] or process.returncode is None
+-                                                 or process.returncode < 0) or output_truncated
 +                        output_truncated = output_truncated
                      except (OSError, ValueError) as error:
                          capture_error = failure_cause(error)

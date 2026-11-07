@@ -1,11 +1,11 @@
 --- a/plugins/plant-defects/scripts/checked_core.py
 +++ b/plugins/plant-defects/scripts/checked_core.py
-@@ -128,7 +128,7 @@
+@@ -137,7 +137,7 @@
          if not chunk and interrupted:
              truncated = self.store(self.scrubber.finish(interrupted=True))
          else:
 -            truncated = self.store(self.scrubber.feed(chunk[:room], final=not chunk))
 +            truncated = self.store(chunk[:room])
          return truncated or len(chunk) > room
- 
-     def finish(self):
+
+     def finish(self, *, interrupted=True):

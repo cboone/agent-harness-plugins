@@ -1,0 +1,10 @@
+--- a/plugins/plant-defects/scripts/checked_core.py
++++ b/plugins/plant-defects/scripts/checked_core.py
+@@ -988,7 +988,6 @@
+     def append(self, kind, target="root", **data):
+         with self.mutex:
+             require(kind in FACT_KINDS and isinstance(target, str), "unknown journal fact")
+-            require_public([kind, target, data], reason="journal metadata")
+             fact = dict(schema=1, id=uuid.uuid4().hex, kind=kind, target=target, at=time.monotonic(), data=data)
+             encode_json(fact)
+             self.pending.append(fact)

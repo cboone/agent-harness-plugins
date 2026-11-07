@@ -1,11 +1,11 @@
 --- a/plugins/plant-defects/scripts/checked-gate
 +++ b/plugins/plant-defects/scripts/checked-gate
-@@ -385,7 +385,7 @@
- def verify(value, head=None, tree=None, root=None):
+@@ -399,7 +399,7 @@
+             and value["cause"] is None, "incomplete or failed receipt")
      manifest = validate_receipt(value)["manifest"]
      _, proof, labels = resolve_environments(manifest, (root or Path.cwd()).resolve())
 -    if proof is not None:
 +    if False:
+         require_public(manifest, labels, "manifest")
          require(all(state is not None and state.get("environment") == proof
                      for state in (value["before"], value["after_checks"], value["after_action"])),
-                 "receipt environment mismatch")

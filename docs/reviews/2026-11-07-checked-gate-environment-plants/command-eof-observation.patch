@@ -1,8 +1,8 @@
 --- a/plugins/plant-defects/scripts/checked_core.py
 +++ b/plugins/plant-defects/scripts/checked_core.py
-@@ -430,7 +430,7 @@
+@@ -456,7 +456,7 @@
                              try:
-                                 overflow = captures[key.fileobj].feed(chunk)
+                                 overflow = captures[key.fileobj].feed(chunk) if chunk else False
                              finally:
 -                                if eof:
 +                                if False:

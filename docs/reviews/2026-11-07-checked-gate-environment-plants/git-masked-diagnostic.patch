@@ -1,0 +1,9 @@
+--- a/plugins/plant-defects/scripts/checked-gate
++++ b/plugins/plant-defects/scripts/checked-gate
+@@ -214,5 +214,5 @@
+     result = (plan.run(step, ["git", *args], root, runner=command, **options) if plan is not None
+               else command(["git", *args], root, FINGERPRINT_LIMIT, **options))
+     require(valid_step(result) and result["exit_code"] == 0,
+-            f"Git fingerprint failed: {args}; exit {result['exit_code']}; " + result.get("masked_stderr", "")[-4096:])
++            f"Git fingerprint failed: {args}; exit {result['exit_code']}; " + "")
+     return result["stdout"].strip()

@@ -1,7 +1,7 @@
 {
-  "inputs": ["plugins/plant-defects/scripts/checked-gate", "plugins/plant-defects/scripts/checked_core.py", "bin/lib/git-environment.bash", "tests/checked_gate_environment_test.py", "tests/data/checked-gate-1.3.0-receipt.json.gz", "tests/fixtures/checked-gate-pump-error.py", "docs/reviews/2026-11-07-checked-gate-environment-plants/check.sh", "docs/reviews/2026-11-07-checked-gate-environment-plants/judge.py", "docs/reviews/2026-11-07-checked-gate-environment-plants/control.txt", "docs/reviews/2026-11-07-checked-gate-environment-plants/compatibility-control.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/missing-reference.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/missing-path.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/undeclared-inheritance.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/environment-fingerprint.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/secret-capture.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/legacy-inheritance.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/command-tail-finalizer.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/pipeline-tail-finalizer.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/raw-control-memory.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/secret-evidence-collision.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/spool-privacy.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/command-eof-observation.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/pipeline-eof-observation.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/action-environment.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/pipeline-interrupted-eof.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/capture-primary-cause.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/capture-observer-bypass.patch"],
+  "inputs": ["plugins/plant-defects/scripts/checked-gate", "plugins/plant-defects/scripts/checked_core.py", "bin/lib/git-environment.bash", "tests/checked_gate_environment_test.py", "tests/data/checked-gate-1.3.0-receipt.json.gz", "tests/fixtures/checked-gate-pump-error.py", "docs/reviews/2026-11-07-checked-gate-environment-plants/check.sh", "docs/reviews/2026-11-07-checked-gate-environment-plants/judge.py", "docs/reviews/2026-11-07-checked-gate-environment-plants/control.txt", "docs/reviews/2026-11-07-checked-gate-environment-plants/compatibility-control.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/missing-reference.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/missing-path.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/undeclared-inheritance.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/environment-fingerprint.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/secret-capture.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/legacy-inheritance.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/command-tail-finalizer.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/pipeline-tail-finalizer.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/raw-control-memory.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/secret-evidence-collision.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/spool-privacy.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/command-eof-observation.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/pipeline-eof-observation.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/action-environment.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/pipeline-interrupted-eof.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/capture-primary-cause.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/capture-observer-bypass.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/command-interrupted-eof.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/secret-overlap-union.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/error-secret-masking.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/journal-metadata-publication.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/command-metadata-before-launch.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/manifest-secret-publication.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/execution-path-publication.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/receipt-path-print.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/verify-manifest-secret-collision.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/verify-fingerprint-secret-collision.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/verify-root.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/verify-outcome-first.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/strict-spec-keys.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/legacy-pipeline-inheritance.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/legacy-action-inheritance.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/render-current-secret-collision.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/legacy-receipt-key-compatibility.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/refused-receipt-secret-discovery.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/git-masked-diagnostic.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/secret-prefix-table.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/pipeline-outcome-finalization.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/interrupted-prefix-fallback.patch", "docs/reviews/2026-11-07-checked-gate-environment-plants/verify-exception-context.patch"],
   "check": "docs/reviews/2026-11-07-checked-gate-environment-plants/check.sh",
-  "timeout": 90,
+  "timeout": 180,
   "git_timeout": 30,
   "green": {
     "exit_code": 0,
@@ -113,7 +113,7 @@
       "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/command-eof-observation.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ENVIRONMENT ASSERTION: test_final_flush_failure_retains_observed_eof", "ENVIRONMENT VERDICT: red"],
+        "contains": ["ENVIRONMENT ASSERTION: test_final_flush_failure_retains_observed_eof (pipeline=False)", "ENVIRONMENT VERDICT: red"],
         "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
       }
     },
@@ -122,7 +122,7 @@
       "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/pipeline-eof-observation.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ENVIRONMENT ASSERTION: test_final_flush_failure_retains_observed_eof", "ENVIRONMENT VERDICT: red"],
+        "contains": ["ENVIRONMENT ASSERTION: test_final_flush_failure_retains_observed_eof (pipeline=True)", "ENVIRONMENT VERDICT: red"],
         "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
       }
     },
@@ -140,7 +140,7 @@
       "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/pipeline-interrupted-eof.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ENVIRONMENT ASSERTION: test_pipeline_timeout_eof_masks_uncertain_suffix", "ENVIRONMENT VERDICT: red"],
+        "contains": ["ENVIRONMENT ASSERTION: test_external_signal_eof_before_controller_masks_uncertain_suffix", "ENVIRONMENT VERDICT: red"],
         "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
       }
     },
@@ -159,6 +159,213 @@
       "red": {
         "exit_code": 1,
         "contains": ["ENVIRONMENT ASSERTION: test_capture_failure_observations_are_centralized", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "command-interrupted-eof",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/command-interrupted-eof.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_command_signaled_after_output_masks_uncertain_suffix", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "secret-overlap-union",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/secret-overlap-union.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_scrubber_masks_union_of_overlapping_secrets", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "error-secret-masking",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/error-secret-masking.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_failure_messages_mask_overlapping_secrets", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "journal-metadata-publication",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/journal-metadata-publication.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_journal_rejects_dynamic_metadata_collisions_before_append", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "command-metadata-before-launch",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/command-metadata-before-launch.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_command_metadata_collision_refuses_before_launch", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "manifest-secret-publication",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/manifest-secret-publication.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_secret_manifest_collision_refuses_before_publication", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "execution-path-publication",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/execution-path-publication.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_secret_execution_path_collisions_refuse_without_path_evidence", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "receipt-path-print",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/receipt-path-print.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_secret_execution_path_collisions_refuse_without_path_evidence", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "verify-manifest-secret-collision",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/verify-manifest-secret-collision.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_verify_refuses_current_secret_manifest_collision", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "verify-fingerprint-secret-collision",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/verify-fingerprint-secret-collision.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_verify_refuses_current_secret_fingerprint_collision", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "verify-root",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/verify-root.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_cli_environment_root_and_named_prerequisites", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "verify-outcome-first",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/verify-outcome-first.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_cli_failed_receipts_refuse_by_outcome", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "strict-spec-keys",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/strict-spec-keys.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_unknown_keys_cannot_silently_disable_environment", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "legacy-pipeline-inheritance",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/legacy-pipeline-inheritance.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_legacy_specs_still_inherit_and_keep_schema (pipeline=True)", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "legacy-action-inheritance",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/legacy-action-inheritance.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_legacy_specs_still_inherit_and_keep_schema", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "render-current-secret-collision",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/render-current-secret-collision.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_render_refuses_current_secret_metadata_collision", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "legacy-receipt-key-compatibility",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/legacy-receipt-key-compatibility.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_released_receipt_remains_verifiable", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "refused-receipt-secret-discovery",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/refused-receipt-secret-discovery.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_cli_failed_receipts_refuse_by_outcome", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "git-masked-diagnostic",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/git-masked-diagnostic.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_git_failure_preserves_masked_diagnostic", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "secret-prefix-table",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/secret-prefix-table.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_interrupted_scrubber_handles_overlapping_prefixes", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "pipeline-outcome-finalization",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/pipeline-outcome-finalization.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_pipeline_stage_signaled_after_output_masks_uncertain_suffix", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "interrupted-prefix-fallback",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/interrupted-prefix-fallback.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_interrupted_scrubber_handles_overlapping_prefixes", "ENVIRONMENT VERDICT: red"],
+        "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
+      }
+    },
+    {
+      "name": "verify-exception-context",
+      "patch": "docs/reviews/2026-11-07-checked-gate-environment-plants/verify-exception-context.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ENVIRONMENT ASSERTION: test_verify_exception_formatting_keeps_secret_context", "ENVIRONMENT VERDICT: red"],
         "excludes": ["ENVIRONMENT VERDICT: invalid", "ENVIRONMENT ERROR:"]
       }
     }

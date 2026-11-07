@@ -51,55 +51,64 @@ def secret_context(values, *, names=None):
 
 
 class OutputScrubber:
-    """Mask complete secret bytes before capture, retaining partial matches."""
+    """Mask the union of secret matches before releasing bounded stream tails."""
     def __init__(self, values=None):
         self.secrets = sorted({value.encode('utf-8', errors='surrogateescape')
                                for value in (ACTIVE_SECRETS.get() if values is None else values) if value},
                               key=len, reverse=True)
         self.width = max(map(len, self.secrets), default=1)
-        self.pending = b''
+        self.pending, self.masked = b'', bytearray()
+        self.prefixes = []
+        for secret in self.secrets:
+            prefix, matched = [0] * len(secret), 0
+            for index in range(1, len(secret)):
+                while matched and secret[index] != secret[matched]:
+                    matched = prefix[matched - 1]
+                if secret[index] == secret[matched]:
+                    matched += 1
+                prefix[index] = matched
+            self.prefixes.append(prefix)
 
     def feed(self, chunk, *, final=False):
         if not self.secrets:
             return chunk
         self.pending += chunk
-        output = bytearray()
-        while self.pending:
-            safe = len(self.pending) if final else max(0, len(self.pending) - self.width + 1)
-            if not safe:
-                break
-            matches = [(position, -len(secret), secret) for secret in self.secrets
-                       if (position := self.pending.find(secret)) >= 0]
-            position, _, secret = min(matches) if matches else (len(self.pending), 0, b'')
-            if position >= safe:
-                output.extend(self.pending[:safe])
-                self.pending = self.pending[safe:]
-            else:
-                output.extend(self.pending[:position] + b'*' * len(secret))
-                self.pending = self.pending[position + len(secret):]
-        return bytes(output)
+        self.masked.extend(b'\0' * len(chunk))
+        # Interval counts include overlapping occurrences without revisiting each byte per match.
+        intervals = [0] * (len(self.pending) + 1)
+        for secret, prefix in zip(self.secrets, self.prefixes, strict=True):
+            matched = 0
+            for index, byte in enumerate(self.pending):
+                while matched and byte != secret[matched]:
+                    matched = prefix[matched - 1]
+                if byte == secret[matched]:
+                    matched += 1
+                if matched == len(secret):
+                    intervals[index + 1 - matched] += 1
+                    intervals[index + 1] -= 1
+                    matched = prefix[matched - 1]
+        active = 0
+        for index in range(len(self.pending)):
+            active += intervals[index]
+            if active:
+                self.masked[index] = 1
+        safe = len(self.pending) if final else max(0, len(self.pending) - self.width + 1)
+        output = bytes(42 if self.masked[index] else byte for index, byte in enumerate(self.pending[:safe]))
+        self.pending, self.masked = self.pending[safe:], self.masked[safe:]
+        return output
 
     def finish(self, *, interrupted):
-        uncertain = 0
         if interrupted:
-            for secret in self.secrets:
-                prefix = [0] * len(secret)
-                matched = 0
-                for index in range(1, len(secret)):
-                    while matched and secret[index] != secret[matched]:
-                        matched = prefix[matched - 1]
-                    if secret[index] == secret[matched]:
-                        matched += 1
-                    prefix[index] = matched
+            for secret, prefix in zip(self.secrets, self.prefixes, strict=True):
                 matched = 0
                 for byte in self.pending[-(len(secret) - 1):] if len(secret) > 1 else b'':
                     while matched and byte != secret[matched]:
                         matched = prefix[matched - 1]
                     if byte == secret[matched]:
                         matched += 1
-                uncertain = max(uncertain, matched)
-        output = self.feed(b'', final=True)
-        return output[:-uncertain] + b'*' * uncertain if uncertain else output
+                if matched:
+                    self.masked[-matched:] = b'\1' * matched
+        return self.feed(b'', final=True)
 
 
 class CaptureWriter:
@@ -131,8 +140,8 @@ class CaptureWriter:
             truncated = self.store(self.scrubber.feed(chunk[:room], final=not chunk))
         return truncated or len(chunk) > room
 
-    def finish(self):
-        return self.store(self.scrubber.finish(interrupted=True))
+    def finish(self, *, interrupted=True):
+        return self.store(self.scrubber.finish(interrupted=interrupted))
 
 
 def remaining(deadline, phase):
@@ -161,6 +170,26 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def masked_text(value, *, interrupted=False):
+    scrubber = OutputScrubber()
+    raw = value.encode("utf-8", errors="surrogateescape")
+    return (scrubber.feed(raw) + scrubber.finish(interrupted=interrupted)).decode("utf-8", errors="replace")
+
+
+def includes_secret(value, secrets):
+    if isinstance(value, str):
+        return any(secret in value for secret in secrets)
+    if isinstance(value, dict):
+        return any(includes_secret(item, secrets) for pair in value.items() for item in pair)
+    return isinstance(value, (list, tuple)) and any(includes_secret(item, secrets) for item in value)
+
+
+def require_public(value, labels=None, reason="fingerprint"):
+    labels = ACTIVE_SECRET_NAMES.get() if labels is None else labels
+    collisions = sorted({name for secret, names in labels.items() if includes_secret(value, [secret]) for name in names})
+    require(not collisions, "SecretEvidenceConflict (" + reason + "): " + ", ".join(collisions))
+
+
 def failure_cause(error):
     cause = f"{type(error).__name__}: {error}"
     for name in ("stdout", "stderr"):
@@ -169,12 +198,8 @@ def failure_cause(error):
             value = value[:OUTPUT_LIMIT]
             if isinstance(value, bytes):
                 value = value.decode("utf-8", errors="replace")
-            for secret in sorted(ACTIVE_SECRETS.get(), key=len, reverse=True):
-                value = value.replace(secret, '*' * len(secret)) if secret else value
-            cause += f"; {name}: {value!r}"
-    for value in sorted(ACTIVE_SECRETS.get(), key=len, reverse=True):
-        cause = cause.replace(value, '*' * len(value)) if value else cause
-    return cause
+            cause += f"; {name}: {masked_text(value, interrupted=isinstance(error, subprocess.TimeoutExpired))!r}"
+    return masked_text(cause)
 
 
 def write_json(path, value):
@@ -371,6 +396,7 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
             "runtime requires waitid and WNOWAIT for safe group cleanup")
     journal = journal or ACTIVE_JOURNAL.get()
     target = target or "aux/" + uuid.uuid4().hex
+    require_public(argv, reason="command metadata")
     observe(journal, "command", target, argv=argv)
     deadline, execution_deadline = allocation["deadline"], allocation["execution_deadline"]
     with tempfile.TemporaryDirectory(prefix="checked-plant-cache-") as cache:
@@ -428,7 +454,7 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
                                 continue
                             eof = not chunk
                             try:
-                                overflow = captures[key.fileobj].feed(chunk)
+                                overflow = captures[key.fileobj].feed(chunk) if chunk else False
                             finally:
                                 if eof:
                                     observe(journal, "eof", target, channel=channels[key.fileobj])
@@ -455,12 +481,6 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
                 observe(journal, "error", target, cause=capture_error)
             finally:
                 interruption["protected"] = True
-                for transport, capture in captures.items():
-                    try:
-                        output_truncated = capture.finish() or output_truncated
-                    except (OSError, ValueError) as error:
-                        capture_error = failure_cause(error)
-                        observe(journal, "capture-error", target, channel=channels[transport], cause=capture_error)
                 process.stdout.close()
                 process.stderr.close()
                 # Keep the leader unreaped until its owned group is stopped and checked.
@@ -500,6 +520,14 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
                         phase_expirations=phase_expirations, possibly_live_pgids=possibly_live_pgids,
                         supervision=dict(audit=str(runtime.journal.path), scope=allocation["scope"],
                                          allocation=allocation))
+                for transport, capture in captures.items():
+                    try:
+                        output_truncated = capture.finish(interrupted=timed_out or output_truncated or capture_error is not None
+                                                 or interruption["requested"] or process.returncode is None
+                                                 or process.returncode < 0) or output_truncated
+                    except (OSError, ValueError) as error:
+                        capture_error = failure_cause(error)
+                        observe(journal, "capture-error", target, channel=channels[transport], cause=capture_error)
             output = []
             for channel, stream in (("stdout", stdout_file), ("stderr", stderr_file)):
                 try:
@@ -512,11 +540,13 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
                     observe(journal, "capture-error", target, channel=channel, cause=capture_error)
             output_truncated = output_truncated or any(len(data) > OUTPUT_LIMIT for data in output)
             observe(journal, "flags", target, output_truncated=output_truncated)
-            stdout, stderr = [data[:OUTPUT_LIMIT].decode("utf-8", errors="replace") for data in output]
             if control_output:
                 stdout, stderr = [bytes(captures[transport].raw).decode("utf-8", errors="replace")
                                   for transport in (process.stdout, process.stderr)]
-    return dict(exit_code=process.returncode, stdout=stdout, stderr=stderr, timed_out=timed_out,
+            else:
+                stdout, stderr = [data[:OUTPUT_LIMIT].decode("utf-8", errors="replace") for data in output]
+    return dict(exit_code=process.returncode, stdout=stdout, stderr=stderr,
+                masked_stderr=output[1][:OUTPUT_LIMIT].decode("utf-8", errors="replace"), timed_out=timed_out,
                 termination_requested=termination_requested, terminated=process.returncode is not None and process.returncode < 0,
                 reaped=reaped, output_truncated=output_truncated, capture_error=capture_error,
                 pgid=process.pid, remaining_pids=remaining_pids, cleanup_error=cleanup_error,
@@ -958,6 +988,7 @@ class FactJournal:
     def append(self, kind, target="root", **data):
         with self.mutex:
             require(kind in FACT_KINDS and isinstance(target, str), "unknown journal fact")
+            require_public([kind, target, data], reason="journal metadata")
             fact = dict(schema=1, id=uuid.uuid4().hex, kind=kind, target=target, at=time.monotonic(), data=data)
             encode_json(fact)
             self.pending.append(fact)
@@ -1199,7 +1230,7 @@ def _pipeline_worker(request, response, interruption):
                    streams={key: dict(eof=False, cause=None) for key in ("stdout", "stderr")})
     processes, threads, spools, pending_pumps = [], [], [], []
     stopping = threading.Event()
-    interrupted_streams = threading.Event()
+    captures = []
     secret_values = ACTIVE_SECRETS.get()
 
     def fail(cause, stage_target):
@@ -1225,12 +1256,11 @@ def _pipeline_worker(request, response, interruption):
         row["streams"][channel]["cause"] = row["capture_error"]
         observe(journal, "capture-error", stage_target, channel=channel, cause=row["capture_error"])
 
-    def pump(transport, destination, spool, row, channel, stage_target):
+    def pump(transport, destination, capture, row, channel, stage_target):
         with secret_context(secret_values):
-            return pump_stream(transport, destination, spool, row, channel, stage_target)
+            return pump_stream(transport, destination, capture, row, channel, stage_target)
 
-    def pump_stream(transport, destination, spool, row, channel, stage_target):
-        capture = CaptureWriter(spool, journal, stage_target, channel, secrets=secret_values)
+    def pump_stream(transport, destination, capture, row, channel, stage_target):
         try:
             os.set_blocking(transport.fileno(), False)
             if destination is not None:
@@ -1245,7 +1275,7 @@ def _pipeline_worker(request, response, interruption):
                     continue
                 eof = not chunk
                 try:
-                    overflow = capture.feed(chunk, interrupted=eof and interrupted_streams.is_set())
+                    overflow = capture.feed(chunk) if chunk else False
                 finally:
                     if eof:
                         row["streams"][channel]["eof"] = True
@@ -1280,19 +1310,9 @@ def _pipeline_worker(request, response, interruption):
         except (OSError, ValueError) as error:
             capture_failure(row, channel, stage_target, error)
         finally:
-            try:
-                if capture.finish():
-                    row["output_truncated"] = True
-                    observe(journal, "flags", stage_target, output_truncated=True)
-            except (OSError, ValueError) as error:
-                capture_failure(row, channel, stage_target, error)
             transport.close()
             if destination is not None and destination is not sys.stdout.buffer:
                 destination.close()
-            try:
-                spool.flush()
-            except (OSError, ValueError) as error:
-                capture_failure(row, channel, stage_target, error)
 
     def cleanup_started():
         collect_exits()
@@ -1316,8 +1336,8 @@ def _pipeline_worker(request, response, interruption):
                     report["stages"][index]["phase_expirations"].append(
                         dict(phase=requested_signal.name, cause="pipeline stage observation deadline exceeded"))
         stopping.set()
-        for transport, _, spool, row, channel, stage_target in pending_pumps:
-            pump(transport, None, spool, row, channel, stage_target)
+        for transport, _, capture, row, channel, stage_target in pending_pumps:
+            pump(transport, None, capture, row, channel, stage_target)
         for thread, index, channel in threads:
             thread.join(max(0, until - time.monotonic()))
             if thread.is_alive():
@@ -1372,7 +1392,10 @@ def _pipeline_worker(request, response, interruption):
                     sys.stdout.buffer if len(processes) == len(stages) and report["cause"] is None else None)
                 for transport, destination, channel in ((process.stdout, next_input, "stdout"),
                                                          (process.stderr, None, "stderr")):
-                    pending_pumps.append((transport, destination, streams[channel][0], row, channel, f"{target}/stage/{index}"))
+                    stage_target = f"{target}/stage/{index}"
+                    capture = CaptureWriter(streams[channel][0], journal, stage_target, channel, secrets=secret_values)
+                    captures.append((capture, row, channel, stage_target))
+                    pending_pumps.append((transport, destination, capture, row, channel, stage_target))
             while pending_pumps:
                 args = pending_pumps[0]
                 index, channel = int(args[-1].rsplit("/", 1)[-1]), args[-2]
@@ -1400,18 +1423,27 @@ def _pipeline_worker(request, response, interruption):
             fail(failure_cause(error), target)
         finally:
             interruption["protected"] = True
-            if not report["complete"]:
-                interrupted_streams.set()
             if time.monotonic() >= deadline:
                 observe(journal, "flags", target, timed_out=True)
                 for index, process in enumerate(processes):
                     if process.returncode is None:
                         observe(journal, "flags", f"{target}/stage/{index}", timed_out=True)
             unjoined = cleanup_started()
-            write_json(response, report)
             if unjoined:
                 # Exit before closing descriptors still owned by capture threads.
                 os._exit(1)
+            # Only the controller can distinguish clean EOF from an interrupted stream.
+            for capture, row, channel, stage_target in captures:
+                try:
+                    interrupted = (not report["complete"] or interruption["requested"] or row["code"] is None
+                                   or row["code"] < 0 or row["capture_error"] is not None or row["output_truncated"])
+                    if capture.finish(interrupted=interrupted):
+                        row["output_truncated"] = True
+                        observe(journal, "flags", stage_target, output_truncated=True)
+                    capture.stream.flush()
+                except (OSError, ValueError) as error:
+                    capture_failure(row, channel, stage_target, error)
+            write_json(response, report)
     return 0 if report["complete"] and all(row["code"] == 0 for row in report["stages"]) else 1
 
 

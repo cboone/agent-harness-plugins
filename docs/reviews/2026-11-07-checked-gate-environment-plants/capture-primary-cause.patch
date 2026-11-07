@@ -1,6 +1,6 @@
 --- a/plugins/plant-defects/scripts/checked_core.py
 +++ b/plugins/plant-defects/scripts/checked_core.py
-@@ -334,7 +334,7 @@
+@@ -359,7 +359,7 @@
  def observe(journal, kind, target, **data):
      if journal is not None:
          try:

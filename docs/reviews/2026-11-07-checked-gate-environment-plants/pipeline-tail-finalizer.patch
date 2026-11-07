@@ -1,11 +1,11 @@
 --- a/plugins/plant-defects/scripts/checked_core.py
 +++ b/plugins/plant-defects/scripts/checked_core.py
-@@ -1281,7 +1281,7 @@
-             capture_failure(row, channel, stage_target, error)
-         finally:
-             try:
--                if capture.finish():
-+                if False:
-                     row["output_truncated"] = True
-                     observe(journal, "flags", stage_target, output_truncated=True)
-             except (OSError, ValueError) as error:
+@@ -1437,7 +1437,7 @@
+                 try:
+                     interrupted = (not report["complete"] or interruption["requested"] or row["code"] is None
+                                    or row["code"] < 0 or row["capture_error"] is not None or row["output_truncated"])
+-                    if capture.finish(interrupted=interrupted):
++                    if False:
+                         row["output_truncated"] = True
+                         observe(journal, "flags", stage_target, output_truncated=True)
+                     capture.stream.flush()

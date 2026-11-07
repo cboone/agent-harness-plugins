@@ -1,6 +1,6 @@
 --- a/plugins/plant-defects/scripts/checked-gate
 +++ b/plugins/plant-defects/scripts/checked-gate
-@@ -125,7 +125,7 @@
+@@ -119,7 +119,7 @@
          return dict(environment=values, secret_names=secrets), proof
      checks = [resolve(check.get("env", {})) for check in manifest["checks"]]
      action, action_proof = resolve({})

@@ -31,7 +31,7 @@ def main():
         return data
 
     def write(descriptor, data):
-        if (mode == 'write' and threading.current_thread() is not threading.main_thread() and data == b'diagnostic'
+        if (mode == 'write' and data == b'diagnostic'
                 and stat.S_ISREG(core.os.fstat(descriptor).st_mode)):
             raise OSError('injected spool write failure')
         return original_write(descriptor, data)

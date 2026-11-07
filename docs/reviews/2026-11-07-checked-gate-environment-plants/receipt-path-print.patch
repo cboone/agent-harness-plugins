@@ -1,0 +1,9 @@
+--- a/plugins/plant-defects/scripts/checked-gate
++++ b/plugins/plant-defects/scripts/checked-gate
+@@ -346,5 +346,5 @@
+             journal.append("finished", success=success)
+             receipt = journal.receipt()
+             write_receipt(out / "receipt.json", receipt)
+-    print(masked_text(str(out / "receipt.json")))
++    print(str(out / "receipt.json"))
+     return 0 if receipt["success"] else 1

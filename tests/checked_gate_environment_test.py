@@ -54,12 +54,15 @@ class EnvironmentTests(unittest.TestCase):
 
     def rendered(self):
         with contextlib.redirect_stdout(io.StringIO()) as output:
-            gate.render(gate.load(self.receipt))
+            gate.render(self.artifact(self.receipt))
         return output.getvalue()
 
     def artifact_bytes(self, path):
+        self.assertIsInstance(path, Path, 'artifact path has the wrong shape')
         self.assertTrue(path.is_file(), 'required test artifact is missing')
-        return path.read_bytes()
+        value = path.read_bytes()
+        self.assertIsInstance(value, bytes, 'artifact data has the wrong shape')
+        return value
 
     def artifact(self, path):
         value = json.loads(self.artifact_bytes(path))
@@ -70,12 +73,24 @@ class EnvironmentTests(unittest.TestCase):
         self.assertIsInstance(value['checks'], list)
         return gate.load(path)
 
+    def assert_private(self, secret, value):
+        self.assertTrue(secret not in self.printed, 'marked value reached the printed receipt path')
+        self.assertTrue(secret not in json.dumps(value), 'marked value reached receipt metadata')
+        for fact in value['journal']:
+            if fact['kind'] == 'bytes':
+                self.assertTrue(secret.encode() not in base64.b64decode(fact['data']['base64']),
+                                'marked value reached decoded journal data')
+        for path in self.out.rglob('*'):
+            if path.is_file():
+                self.assertTrue(secret.encode() not in self.artifact_bytes(path), 'marked value reached an output file')
+
     def run_gate(self):
         self.count += 1
         self.path.write_text(json.dumps(self.manifest))
-        self.out = self.work / f'out-{self.count}'
-        with contextlib.redirect_stdout(io.StringIO()):
+        self.out = self.work / getattr(self, 'output_name', f'out-{self.count}')
+        with contextlib.redirect_stdout(io.StringIO()) as output:
             self.code = gate.run(self.path, self.out, self.root)
+        self.printed = output.getvalue()
         self.receipt = self.out / 'receipt.json'
         return self.artifact(self.receipt)
 
@@ -94,7 +109,7 @@ class EnvironmentTests(unittest.TestCase):
         proof = value['before']['environment']
         self.assertEqual(proof['checks'][0]['MODE'], dict(value='local'))
         self.assertEqual(proof['action']['MODE'], dict(value='global'))
-        gate.verify(gate.load(self.receipt), head=self.head, root=self.root)
+        gate.verify(self.artifact(self.receipt), head=self.head, root=self.root)
 
     def test_missing_references_are_aggregated_before_checks(self):
         self.configure('raise AssertionError("must not execute")')
@@ -136,12 +151,12 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(self.code, 0, value.get('cause'))
         self.assertEqual(value['manifest']['env']['SUBJECT'], '${WORKTREE}/subject')
         self.assertEqual(value['before']['environment']['checks'][0]['SUBJECT']['value'], str(self.root.resolve() / 'subject'))
-        gate.verify(gate.load(self.receipt), tree=value['before']['tree'], root=self.root)
+        gate.verify(self.artifact(self.receipt), tree=value['before']['tree'], root=self.root)
         with self.assertRaisesRegex(ValueError, 'EnvironmentUnavailable'):
-            gate.verify(gate.load(self.receipt), tree=value['before']['tree'], root=self.work)
+            gate.verify(self.artifact(self.receipt), tree=value['before']['tree'], root=self.work)
         (self.root / 'subject').unlink()
         with self.assertRaisesRegex(ValueError, 'SUBJECT: missing path'):
-            gate.verify(gate.load(self.receipt), head=self.head, root=self.root)
+            gate.verify(self.artifact(self.receipt), head=self.head, root=self.root)
 
     def test_environment_change_refuses_verification(self):
         self.configure('import os; assert os.environ["MODE"] == "first"')
@@ -149,13 +164,13 @@ class EnvironmentTests(unittest.TestCase):
         with mock.patch.dict(os.environ, GATE_ENV_SOURCE='first'):
             value = self.run_gate()
             self.assertEqual(self.code, 0, value.get('cause'))
-            gate.verify(gate.load(self.receipt), head=self.head, root=self.root)
+            gate.verify(self.artifact(self.receipt), head=self.head, root=self.root)
         with mock.patch.dict(os.environ, GATE_ENV_SOURCE='second'):
             with self.assertRaisesRegex(ValueError, 'receipt environment mismatch'):
-                gate.verify(gate.load(self.receipt), head=self.head, root=self.root)
+                gate.verify(self.artifact(self.receipt), head=self.head, root=self.root)
         with mock.patch.dict(os.environ, {}, clear=True):
             with self.assertRaisesRegex(ValueError, 'GATE_ENV_SOURCE'):
-                gate.verify(gate.load(self.receipt), head=self.head, root=self.root)
+                gate.verify(self.artifact(self.receipt), head=self.head, root=self.root)
 
     def test_passthrough_values_are_fingerprinted(self):
         self.configure('import os; assert os.environ["GATE_ENV_SOURCE"] == "first"')
@@ -165,7 +180,7 @@ class EnvironmentTests(unittest.TestCase):
             self.assertEqual(self.code, 0, value.get('cause'))
         with mock.patch.dict(os.environ, GATE_ENV_SOURCE='second'):
             with self.assertRaisesRegex(ValueError, 'receipt environment mismatch'):
-                gate.verify(gate.load(self.receipt), head=self.head, root=self.root)
+                gate.verify(self.artifact(self.receipt), head=self.head, root=self.root)
 
     def test_pipeline_receives_only_declared_environment(self):
         self.configure('pass')
@@ -176,7 +191,7 @@ class EnvironmentTests(unittest.TestCase):
             value = self.run_gate()
         self.assertEqual(self.code, 0, value.get('cause'))
         self.assertEqual([row['exit_code'] for row in value['checks'][0]['result']['stages']], [0, 0])
-        gate.verify(gate.load(self.receipt), head=self.head, root=self.root)
+        gate.verify(self.artifact(self.receipt), head=self.head, root=self.root)
 
     def test_secret_outputs_never_reach_evidence(self):
         secret = secrets.token_hex(24)
@@ -190,7 +205,7 @@ class EnvironmentTests(unittest.TestCase):
                     check['pipeline'] = [command, [sys.executable, '-c', 'import sys; print(sys.stdin.read())']]
                 value = self.run_gate()
                 self.assertEqual(self.code, 0, value.get('cause'))
-                gate.verify(gate.load(self.receipt), head=self.head, root=self.root)
+                gate.verify(self.artifact(self.receipt), head=self.head, root=self.root)
                 self.assertTrue(secret not in self.rendered(), 'secret leak reached rendered evidence')
                 self.assertTrue(secret not in json.dumps(value), 'secret leak reached receipt')
                 for fact in value['journal']:
@@ -210,10 +225,10 @@ class EnvironmentTests(unittest.TestCase):
             value = self.run_gate()
         self.assertEqual(self.code, 0, value.get('cause'))
         with mock.patch.dict(os.environ, GATE_ENV_SAMPLE_SECRET=secrets.token_hex(24)):
-            gate.verify(gate.load(self.receipt), head=self.head, root=self.root)
+            gate.verify(self.artifact(self.receipt), head=self.head, root=self.root)
         with mock.patch.dict(os.environ, GATE_ENV_SAMPLE_SECRET=''):
             with self.assertRaisesRegex(ValueError, 'EnvironmentUnavailable'):
-                gate.verify(gate.load(self.receipt), head=self.head, root=self.root)
+                gate.verify(self.artifact(self.receipt), head=self.head, root=self.root)
 
     def test_secret_alias_cannot_enter_plaintext_fingerprint(self):
         self.configure('pass')
@@ -242,7 +257,196 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(self.code, 1)
         self.assertIn('SecretEvidenceConflict (fingerprint): TOKEN', value['cause'])
         self.assertFalse(any(fact['target'] == 'check/0' and fact['kind'] == 'command' for fact in value['journal']))
-        self.assertTrue(self.head not in json.dumps(value), 'secret fingerprint leaked')
+        self.assert_private(self.head, value)
+
+    def test_secret_manifest_collision_refuses_before_publication(self):
+        secret = secrets.token_hex(24)
+        self.configure('pass')
+        self.manifest['env'] = dict(TOKEN=dict(from_env='GATE_ENV_SOURCE', secret=True))
+        self.manifest['checks'][0]['argv'].append(secret)
+        with mock.patch.dict(os.environ, GATE_ENV_SOURCE=secret):
+            value = self.run_gate()
+        self.assertEqual(self.code, 1)
+        self.assertIn('SecretEvidenceConflict (manifest): TOKEN', value['cause'])
+        self.assertIsNone(value['manifest'])
+        self.assertFalse(any(fact['kind'] == 'command' for fact in value['journal']))
+        self.assert_private(secret, value)
+
+    def test_secret_execution_path_collisions_refuse_without_path_evidence(self):
+        for site in ('manifest', 'output'):
+            with self.subTest(site=site):
+                secret = secrets.token_hex(24)
+                self.configure('pass')
+                self.manifest['env'] = dict(TOKEN=dict(from_env='GATE_ENV_SOURCE', secret=True))
+                self.path = self.work / ('manifest-' + (secret if site == 'manifest' else 'public') + '.json')
+                self.output_name = 'output-' + secret if site == 'output' else 'output-public'
+                with mock.patch.dict(os.environ, GATE_ENV_SOURCE=secret):
+                    value = self.run_gate()
+                self.assertEqual(self.code, 1)
+                self.assertIn('SecretEvidenceConflict (execution paths): TOKEN', value['cause'])
+                self.assertIsNone(value['manifest'])
+                self.assertFalse(any(fact['kind'] == 'command' for fact in value['journal']))
+                self.assert_private(secret, value)
+
+    def test_journal_rejects_dynamic_metadata_collisions_before_append(self):
+        secret = secrets.token_hex(24)
+        journal = core.FactJournal(self.work / 'metadata.jsonl', create=True)
+        with core.secret_context([secret], names={secret: {'TOKEN'}}):
+            for kind, data in (('command', dict(argv=[sys.executable, '/temporary/' + secret])),
+                               ('cleanup', dict(supervision=dict(audit='/temporary/' + secret))),
+                               ('error', dict(cause=secret))):
+                with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, 'SecretEvidenceConflict.*TOKEN'):
+                    journal.append(kind, 'check/0', **data)
+        self.assertEqual(journal.facts(), [])
+        self.assertTrue(secret.encode() not in self.artifact_bytes(journal.path), 'rejected metadata was persisted')
+
+    def test_command_metadata_collision_refuses_before_launch(self):
+        secret = secrets.token_hex(24)
+        journal = core.FactJournal(self.work / 'argv.jsonl', create=True)
+        with core.secret_context([secret], names={secret: {'TOKEN'}}), \
+                mock.patch.object(core, 'launch', mock.create_autospec(core.launch, side_effect=core.launch)) as launch:
+            with self.assertRaisesRegex(ValueError, 'SecretEvidenceConflict.*TOKEN'):
+                core.command([sys.executable, '-c', 'pass', secret], self.root, 10, journal=journal, target='check/0')
+        launch.assert_not_called()
+
+    def test_verify_refuses_current_secret_fingerprint_collision(self):
+        self.configure('pass')
+        self.manifest['env'] = dict(TOKEN=dict(from_env='GATE_ENV_SOURCE', secret=True))
+        with mock.patch.dict(os.environ, GATE_ENV_SOURCE=secrets.token_hex(24)):
+            value = self.run_gate()
+        self.assertEqual(self.code, 0, value.get('cause'))
+        with mock.patch.dict(os.environ, GATE_ENV_SOURCE=self.head):
+            with self.assertRaisesRegex(ValueError, 'SecretEvidenceConflict.*TOKEN'):
+                gate.verify(value, head=self.head, root=self.root)
+
+    def test_verify_refuses_current_secret_manifest_collision(self):
+        self.configure('pass')
+        sample = secrets.token_hex(24)
+        self.manifest['checks'][0]['argv'].append(sample)
+        self.manifest['env'] = dict(TOKEN=dict(from_env='GATE_ENV_SOURCE', secret=True))
+        with mock.patch.dict(os.environ, GATE_ENV_SOURCE=secrets.token_hex(24)):
+            value = self.run_gate()
+        self.assertEqual(self.code, 0, value.get('cause'))
+        with mock.patch.dict(os.environ, GATE_ENV_SOURCE=sample):
+            with self.assertRaisesRegex(ValueError, 'SecretEvidenceConflict.*TOKEN'):
+                gate.verify(value, head=self.head, root=self.root)
+
+    def test_failure_messages_mask_overlapping_secrets(self):
+        sample = secrets.token_hex(24)
+        with core.secret_context([sample[:24], sample[12:]]):
+            result = core.failure_cause(ValueError(sample))
+        self.assertTrue(result == 'ValueError: ' + '*' * len(sample), 'overlapping values reached an error message')
+
+    def test_command_signaled_after_output_masks_uncertain_suffix(self):
+        self.configure('import os,signal; os.write(1,b"notice "+os.environ["TOKEN"][:12].encode()); os.kill(os.getpid(),signal.SIGTERM)')
+        self.manifest['env'] = dict(TOKEN=dict(from_env='GATE_ENV_SOURCE', secret=True))
+        with mock.patch.dict(os.environ, GATE_ENV_SOURCE=secrets.token_hex(24)):
+            value = self.run_gate()
+        self.assertEqual(self.code, 1)
+        row = value['checks'][0]
+        self.assertTrue(row['captures']['stdout']['eof_observed'])
+        self.assertEqual(row['exit_code'], -15)
+        self.assertTrue(row['result']['stdout'] == 'notice ' + '*' * 12, 'signaled command exposed a secret suffix')
+
+    def test_pipeline_stage_signaled_after_output_masks_uncertain_suffix(self):
+        self.configure('pass')
+        self.manifest['env'] = dict(TOKEN=dict(from_env='GATE_ENV_SOURCE', secret=True))
+        self.manifest['checks'][0] = dict(inputs=['tree'], pipeline=[
+            [sys.executable, '-c', 'import os,signal; os.write(1,b"notice "+os.environ["TOKEN"][:12].encode()); os.kill(os.getpid(),signal.SIGTERM)'],
+            [sys.executable, '-c', 'import sys; sys.stdin.read()']])
+        with mock.patch.dict(os.environ, GATE_ENV_SOURCE=secrets.token_hex(24)):
+            value = self.run_gate()
+        self.assertEqual(self.code, 1)
+        row = value['checks'][0]['result']['stages'][0]
+        self.assertTrue(row['captures']['stdout']['eof_observed'])
+        self.assertEqual(row['exit_code'], -15)
+        self.assertTrue(row['result']['stdout'] == 'notice ' + '*' * 12, 'signaled stage exposed a secret suffix')
+
+    def test_cli_environment_root_and_named_prerequisites(self):
+        self.configure('import os; from pathlib import Path; assert Path(os.environ["SUBJECT"]).is_file(); assert os.environ["TOKEN"]')
+        self.manifest['env'] = dict(SUBJECT='${WORKTREE}/subject', TOKEN=dict(from_env='GATE_ENV_SOURCE', secret=True),
+                                    MODE=dict(from_env='GATE_ENV_MODE'))
+        self.path.write_text(json.dumps(self.manifest))
+        self.out = self.work / 'cli-output'
+        secret = secrets.token_hex(24)
+        environment = dict(os.environ, GATE_ENV_SOURCE=secret, GATE_ENV_MODE='given')
+        def cli(*args, env=environment):
+            return subprocess.run([sys.executable, str(GATE), *map(str, args)], cwd=self.work, env=env,
+                                  text=True, capture_output=True, timeout=60)
+        result = cli('run', self.path, self.out, '--root', self.root)
+        self.assertEqual(result.returncode, 0, 'CLI run unavailable')
+        self.printed = result.stdout
+        self.receipt = self.out / 'receipt.json'
+        value = self.artifact(self.receipt)
+        self.assert_private(secret, value)
+        result = cli('verify', self.receipt, '--tree', value['before']['tree'], '--root', self.root)
+        self.assertEqual(result.returncode, 0, 'CLI root was not honored')
+        for environment in (dict(environment, GATE_ENV_MODE='changed'),
+                            {key: value for key, value in environment.items() if key != 'GATE_ENV_SOURCE'}):
+            result = cli('verify', self.receipt, '--tree', value['before']['tree'], '--root', self.root, env=environment)
+            self.assertEqual(result.returncode, 1)
+            self.assertTrue('receipt environment mismatch' in result.stderr or 'GATE_ENV_SOURCE' in result.stderr)
+            self.assertTrue(secret not in result.stdout + result.stderr, 'CLI refusal exposed the marked value')
+
+    def test_cli_failed_receipts_refuse_by_outcome(self):
+        for refused in (False, True):
+            with self.subTest(refused=refused):
+                self.configure('raise SystemExit(1)')
+                if refused:
+                    self.manifest['env'] = dict(MODE=dict(from_env='GATE_ENV_MISSING_A'))
+                else:
+                    self.manifest['env'] = dict(MODE=dict(from_env='GATE_ENV_SOURCE'))
+                with mock.patch.dict(os.environ, GATE_ENV_SOURCE='given'):
+                    self.run_gate()
+                result = subprocess.run([sys.executable, str(GATE), 'verify', str(self.receipt), '--head', self.head],
+                                        cwd=self.work, text=True, capture_output=True, timeout=30)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn('incomplete or failed receipt', result.stderr)
+                self.assertNotIn('TypeError', result.stderr)
+
+    def test_verify_exception_formatting_keeps_secret_context(self):
+        self.configure('pass')
+        self.manifest['env'] = dict(TOKEN=dict(from_env='GATE_ENV_SOURCE', secret=True))
+        secret = secrets.token_hex(24)
+        with mock.patch.dict(os.environ, GATE_ENV_SOURCE=secret):
+            value = self.run_gate()
+            self.assertEqual(self.code, 0, value.get('cause'))
+            original_argv = sys.argv[:]
+            sys.argv[:] = [str(GATE), 'verify', str(self.receipt), '--head', self.head]
+            try:
+                with mock.patch.object(gate, 'verify', mock.create_autospec(gate.verify, side_effect=ValueError(secret))), \
+                        contextlib.redirect_stderr(io.StringIO()) as errors:
+                    code = gate.main()
+            finally:
+                sys.argv[:] = original_argv
+        self.assertEqual(code, 1)
+        self.assertTrue(secret not in errors.getvalue(), 'verify exception was formatted outside the secret context')
+
+    def test_render_refuses_current_secret_metadata_collision(self):
+        self.configure('pass')
+        sample = secrets.token_hex(24)
+        self.manifest['checks'][0]['argv'].append(sample)
+        self.manifest['env'] = dict(TOKEN=dict(from_env='GATE_ENV_SOURCE', secret=True))
+        with mock.patch.dict(os.environ, GATE_ENV_SOURCE=secrets.token_hex(24)):
+            value = self.run_gate()
+        self.assertEqual(self.code, 0, value.get('cause'))
+        original_argv = sys.argv[:]
+        sys.argv[:] = [str(GATE), 'render', str(self.receipt)]
+        try:
+            with mock.patch.dict(os.environ, GATE_ENV_SOURCE=sample), \
+                    contextlib.redirect_stdout(io.StringIO()) as output, contextlib.redirect_stderr(io.StringIO()) as errors:
+                code = gate.main()
+        finally:
+            sys.argv[:] = original_argv
+        self.assertEqual(code, 1)
+        self.assertTrue(sample not in output.getvalue() + errors.getvalue(), 'render exposed a current marked value')
+
+    def test_git_failure_preserves_masked_diagnostic(self):
+        secret = secrets.token_hex(24)
+        with core.secret_context([secret]):
+            with self.assertRaises(ValueError) as captured:
+                gate.git(self.work, 'rev-parse', '--verify', 'HEAD')
+        self.assertIn('not a git repository', str(captured.exception))
 
     def test_control_output_is_raw_in_memory_and_masked_in_evidence(self):
         secret = secrets.token_hex(24)
@@ -309,9 +513,9 @@ class EnvironmentTests(unittest.TestCase):
 
     def test_interrupted_flush_failure_keeps_primary_error(self):
         sentinel = self.work / 'observed'
-        self.configure('import os,sys,time; from pathlib import Path; os.write(1,b"notice!"); Path(sys.argv[1]).write_text("observed"); time.sleep(5)')
+        self.configure('import os,sys,time; from pathlib import Path; os.write(1,b"notice!"); Path(sys.argv[1]).write_text("observed"); time.sleep(60)')
         self.manifest['checks'][0]['argv'].append(str(sentinel))
-        self.manifest['checks'][0]['timeout'] = 2
+        self.manifest['checks'][0]['timeout'] = 12
         self.manifest['env'] = dict(TOKEN=dict(from_env='GATE_ENV_SAMPLE_SECRET', secret=True))
         original = core.os.write
         def write(descriptor, data):
@@ -331,11 +535,11 @@ class EnvironmentTests(unittest.TestCase):
         sentinel = self.work / 'observed'
         script = ('import os,sys,time; from pathlib import Path; '
                   'os.write(1,b"notice "+os.environ["TOKEN"][:12].encode()); '
-                  'Path(sys.argv[1]).write_text("observed"); time.sleep(5)')
+                  'Path(sys.argv[1]).write_text("observed"); time.sleep(60)')
         self.configure('pass')
         command = [sys.executable, '-c', script, str(sentinel)]
         check = self.manifest['checks'][0]
-        check['timeout'] = 8 if pipeline and not timeout else 2
+        check['timeout'] = 24 if pipeline and not timeout else 12
         if pipeline:
             del check['argv']
             check['pipeline'] = [command, [sys.executable, '-c', 'import sys; sys.stdin.read()']]
@@ -357,8 +561,8 @@ class EnvironmentTests(unittest.TestCase):
         self.assertTrue(result['stdout'] == 'notice ' + '*' * 12, 'interrupted diagnostic was lost or exposed')
         if pipeline and not timeout:
             self.assertIn('injected capture read failure', result['capture_error'])
-        elif not pipeline:
-            self.assertTrue(result['timed_out'])
+        else:
+            self.assertTrue(value['checks'][0]['result']['timed_out'])
         self.assertTrue(value['action_refused'])
 
     def test_command_timeout_keeps_masked_diagnostic(self):
@@ -422,39 +626,114 @@ class EnvironmentTests(unittest.TestCase):
             self.assertTrue(secret not in core.failure_cause(ValueError(secret)), 'secret leak reached a failure message')
 
     def test_interrupted_scrubber_handles_overlapping_prefixes(self):
-        for secret in (secrets.token_hex(24), secrets.token_hex(1) * 32):
-            for count in range(len(secret)):
-                scrubber = core.OutputScrubber([secret])
-                result = scrubber.feed(b'notice!' + secret[:count].encode()) + scrubber.finish(interrupted=True)
-                self.assertTrue(result == b'notice!' + b'*' * count, 'interrupted prefix was lost or exposed')
+        samples = ('aab' + secrets.token_hex(4), 'ababababac', 'aaaaaaaab')
+        for sample in samples:
+            for left in range(len(sample)):
+                for right in range(len(sample)):
+                    raw = ('notice!' + sample[:left] + sample[:right]).encode()
+                    pattern = sample.encode()
+                    mask = [False] * len(raw)
+                    for start in range(len(raw)):
+                        if raw.startswith(pattern, start):
+                            mask[start:start + len(pattern)] = [True] * len(pattern)
+                    uncertain = max((count for count in range(1, len(pattern))
+                                     if raw.endswith(pattern[:count])), default=0)
+                    if uncertain:
+                        mask[-uncertain:] = [True] * uncertain
+                    expected = bytes(42 if hidden else byte for byte, hidden in zip(raw, mask, strict=True))
+                    scrubber = core.OutputScrubber([sample])
+                    split = len(raw) // 2
+                    actual = scrubber.feed(raw[:split]) + scrubber.feed(raw[split:]) + scrubber.finish(interrupted=True)
+                    self.assertTrue(actual == expected, 'interrupted suffix differs from the independent oracle')
+
+    def source_tree(self, path):
+        self.assertIn(path, (GATE, GATE.with_name('checked_core.py')))
+        self.assertTrue(path.is_file(), 'source input is missing')
+        source, _ = core.read_regular(path)
+        tree = ast.parse(source)
+        self.assertIsInstance(tree, ast.Module, 'invalid source shape')
+        return tree
 
     def test_capture_failure_observations_are_centralized(self):
-        source, _ = core.read_regular(GATE.with_name('checked_core.py'))
-        tree = ast.parse(source)
-        violations = [node.lineno for node in ast.walk(tree) if isinstance(node, ast.Call)
-                      and isinstance(node.func, ast.Attribute) and node.func.attr == 'append' and node.args
-                      and isinstance(node.args[0], ast.Constant) and node.args[0].value == 'capture-error']
+        violations = []
+        for path in (GATE, GATE.with_name('checked_core.py')):
+            tree = self.source_tree(path)
+            parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute) or node.func.attr != 'append':
+                    continue
+                if ast.unparse(node.func.value) not in ('journal', 'self.journal'):
+                    continue
+                kind = node.args[0] if node.args else next((item.value for item in node.keywords if item.arg == 'kind'), None)
+                parent = parents.get(node)
+                while parent is not None and not isinstance(parent, ast.FunctionDef):
+                    parent = parents.get(parent)
+                shared = parent is not None and parent.name == 'observe'
+                if not shared and (not isinstance(kind, ast.Constant) or kind.value == 'capture-error'):
+                    violations.append((path.name, node.lineno))
         self.assertEqual(violations, [], 'capture failures bypass the shared observer')
 
     def test_environment_declaration_validation(self):
-        for update in (dict(env={'BAD=NAME': 'x'}), dict(env={'PYTHONDONTWRITEBYTECODE': '0'}),
-                       dict(env={'TOKEN': dict(value='sample', secret=True)}),
-                       dict(env={'A': dict(from_env='PATH', unknown=True)}), dict(env_passthrough=['PATH', 'PATH'])):
+        updates = (dict(env={'BAD=NAME': 'x'}), dict(env={'PYTHONDONTWRITEBYTECODE': '0'}),
+                   dict(env={'TOKEN': dict(value='sample', secret=True)}), dict(env=[]),
+                   dict(env={'A': dict(from_env='PATH', unknown=True)}), dict(env_passthrough=['PATH', 'PATH']),
+                   dict(env_passthrough='PATH'), dict(env={'A': 'a\0b'}), dict(env={'A': {}}),
+                   dict(env={'A': dict(value='a', from_env='B')}), dict(env={'A': dict(from_env='B', path='yes')}),
+                   dict(env={'A': dict(from_env='B', secret='yes')}), dict(env={'A': dict(from_env='BAD=NAME')}),
+                   dict(env={'A': dict(from_env='PYTHONPYCACHEPREFIX')}), dict(env={'A': dict(value=1)}))
+        for update in updates:
             with self.subTest(update=update):
                 declaration = copy.deepcopy(self.manifest)
                 declaration.update(update)
                 with self.assertRaises(ValueError):
                     gate.validate(declaration)
+        declaration = copy.deepcopy(self.manifest)
+        declaration['checks'][0]['env_passthrough'] = ['PATH']
+        with self.assertRaises(ValueError):
+            gate.validate(declaration)
+
+    def test_unknown_keys_cannot_silently_disable_environment(self):
+        for owner, key in (('spec', 'envs'), ('spec', 'Env'), ('spec', 'environment'),
+                           ('spec', 'env_passthru'), ('check', 'envs'), ('check', 'env_passthrough')):
+            with self.subTest(owner=owner, key=key):
+                declaration = copy.deepcopy(self.manifest)
+                target = declaration if owner == 'spec' else declaration['checks'][0]
+                target[key] = {}
+                with self.assertRaisesRegex(ValueError, 'unknown environment'):
+                    gate.validate(declaration)
+        for owner in ('spec', 'check'):
+            declaration = copy.deepcopy(self.manifest)
+            declaration['env'] = {}
+            (declaration if owner == 'spec' else declaration['checks'][0])['unexpected'] = True
+            with self.assertRaisesRegex(ValueError, 'unknown environment-spec keys'):
+                gate.validate(declaration)
+        legacy = copy.deepcopy(self.manifest)
+        legacy['extension'] = True
+        self.assertEqual(gate.validate(legacy), legacy)
+        legacy['envs'] = {}
+        self.assertEqual(gate.validate(legacy, legacy_receipt=True), legacy)
+        secret = secrets.token_hex(24)
+        self.manifest['envs'] = dict(TOKEN=dict(from_env='GATE_ENV_SOURCE', secret=True))
+        with mock.patch.dict(os.environ, GATE_ENV_SOURCE=secret):
+            value = self.run_gate()
+        self.assertEqual(self.code, 1)
+        self.assertIsNone(value['manifest'])
+        self.assertFalse(any(fact['kind'] == 'command' for fact in value['journal']))
+        self.assert_private(secret, value)
 
     def test_legacy_specs_still_inherit_and_keep_schema(self):
-        self.manifest['checks'][0]['argv'] = [sys.executable, '-c', 'import os; assert os.environ["GATE_ENV_LEGACY"] == "given"']
-        with mock.patch.dict(os.environ, GATE_ENV_LEGACY='given'):
-            value = self.run_gate()
-        self.assertEqual(self.code, 0, value.get('cause'))
-        self.assertEqual(value['schema'], 1)
-        self.assertNotIn('environment', value['before'])
-        with mock.patch.dict(os.environ, GATE_ENV_LEGACY='changed'):
-            gate.verify(gate.load(self.receipt), head=self.head, root=self.root)
+        command = [sys.executable, '-c', 'import os; assert os.environ["GATE_ENV_LEGACY"] == "given"']
+        self.manifest['action'] = command
+        for pipeline in (False, True):
+            with self.subTest(pipeline=pipeline):
+                self.manifest['checks'][0] = dict(inputs=['tree'], **({'pipeline': [command, command]} if pipeline else {'argv': command}))
+                with mock.patch.dict(os.environ, GATE_ENV_LEGACY='given'):
+                    value = self.run_gate()
+                self.assertEqual(self.code, 0, value.get('cause'))
+                self.assertEqual(value['schema'], 1)
+                self.assertNotIn('environment', value['before'])
+                with mock.patch.dict(os.environ, GATE_ENV_LEGACY='changed'):
+                    gate.verify(self.artifact(self.receipt), head=self.head, root=self.root)
 
     def test_released_receipt_remains_verifiable(self):
         source = Path(__file__).parent / 'data/checked-gate-1.3.0-receipt.json.gz'
@@ -462,7 +741,14 @@ class EnvironmentTests(unittest.TestCase):
         self.receipt.write_bytes(gzip.decompress(self.artifact_bytes(source)))
         value = self.artifact(self.receipt)
         self.assertEqual(value['schema'], 1)
-        gate.verify(gate.load(self.receipt), tree=value['before']['tree'], root=self.root)
+        gate.verify(self.artifact(self.receipt), tree=value['before']['tree'], root=self.root)
+        # These extension keys were inert in the released legacy format.
+        for fact in value['journal']:
+            if fact['kind'] == 'manifest':
+                fact['data']['value']['envs'] = {'ignored': True}
+        extended = core.fold_receipt(value['journal'])
+        self.assertEqual(extended['schema'], 1)
+        gate.verify(extended, tree=extended['before']['tree'], root=self.root)
 
 
 if __name__ == '__main__':

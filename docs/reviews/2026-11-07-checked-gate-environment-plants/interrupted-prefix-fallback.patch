@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/checked_core.py
++++ b/plugins/plant-defects/scripts/checked_core.py
+@@ -103,7 +103,7 @@
+                 matched = 0
+                 for byte in self.pending[-(len(secret) - 1):] if len(secret) > 1 else b'':
+                     while matched and byte != secret[matched]:
+-                        matched = prefix[matched - 1]
++                        matched = 0
+                     if byte == secret[matched]:
+                         matched += 1
+                 if matched:

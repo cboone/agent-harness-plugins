@@ -26,7 +26,8 @@ def main():
         identities[name] = dict(sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
                                 mode=stat.S_IMODE(source.stat().st_mode))
     environment = dict(os.environ, PYTHONDONTWRITEBYTECODE='1',
-                       CHECKED_GATE_BIN=str(destination / 'plugins/plant-defects/scripts/checked-gate'))
+                       CHECKED_GATE_BIN=str(destination / 'plugins/plant-defects/scripts/checked-gate'),
+                       CHECKED_GATE_PUMP_ERROR_BIN=str(destination / 'tests/fixtures/checked-gate-pump-error.py'))
     prefix = 'docs/reviews/2026-11-07-checked-gate-environment-plants/'
     fixtures = [prefix + name for name in ('check.sh', 'judge.py')] + ['tests/checked_gate_environment_test.py',
                'tests/fixtures/checked-gate-pump-error.py']
@@ -37,24 +38,76 @@ def main():
         if not name.endswith('.py'):
             continue
         tree = ast.parse(source)
+        bindings = {}
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    bindings[alias.asname or alias.name.split('.')[0]] = alias.name if alias.asname else alias.name.split('.')[0]
+            elif isinstance(node, ast.ImportFrom):
+                for alias in node.names:
+                    bindings[alias.asname or alias.name] = (node.module or '') + '.' + alias.name
+        def qualified(node):
+            spelling = ast.unparse(node)
+            first, dot, rest = spelling.partition('.')
+            return bindings.get(first, first) + dot + rest
         parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
         for call in (node for node in ast.walk(tree) if isinstance(node, ast.Call)):
-            spelling = ast.unparse(call.func)
-            if spelling.endswith(('.read_bytes', '.read_text', '.open')):
+            spelling = qualified(call.func)
+            if spelling == 'open' or spelling.endswith(('.read_bytes', '.read_text', '.open', '.read_regular')):
                 parent = parents.get(call)
                 while parent is not None and not isinstance(parent, ast.FunctionDef):
                     parent = parents.get(parent)
-                guarded = parent is not None and parent.name == 'artifact_bytes' and any(
+                guarded = parent is not None and parent.name in ('artifact_bytes', 'source_tree') and any(
                     isinstance(part, ast.Call) and ast.unparse(part.func) == 'self.assertTrue'
                     and part.args and isinstance(part.args[0], ast.Call)
-                    and ast.unparse(part.args[0].func) == 'path.is_file' for part in ast.walk(parent))
+                    and ast.unparse(part.args[0].func) == 'path.is_file' for part in ast.walk(parent)) and any(
+                        isinstance(part, ast.Call) and ast.unparse(part.func) == 'self.assertIsInstance'
+                        for part in ast.walk(parent))
                 if not guarded:
                     raise ValueError('unguarded fixture artifact read: ' + name)
-            if spelling.startswith('mock.') and spelling not in ('mock.patch.dict', 'mock.create_autospec'):
-                autospecced = spelling == 'mock.patch.object' and len(call.args) == 3 and isinstance(call.args[2], ast.Call) \
-                    and ast.unparse(call.args[2].func) == 'mock.create_autospec'
+            if spelling.startswith('unittest.mock.') and spelling not in ('unittest.mock.patch.dict', 'unittest.mock.create_autospec'):
+                autospecced = spelling == 'unittest.mock.patch.object' and len(call.args) == 3 and isinstance(call.args[2], ast.Call) \
+                    and qualified(call.args[2].func) == 'unittest.mock.create_autospec'
                 if not autospecced:
                     raise ValueError('test double needs a contract: ' + name)
+            if spelling in ('json.loads', 'json.load', 'checked_gate.load', 'gate.load'):
+                parent = parents.get(call)
+                while parent is not None and not isinstance(parent, ast.FunctionDef):
+                    parent = parents.get(parent)
+                if parent is None or parent.name != 'artifact':
+                    raise ValueError('artifact shape must be validated in its guarded helper: ' + name)
+        # These wrappers delegate real return values or raise documented OS errors.
+        # Hashes bind the full wrapper bodies, so an unconstrained return needs review.
+        contracts = {
+            'read': '4bb34b5b313c251d9ebe2f22081751afd5eb13b8cd2bab600164c8ff6fa0e6f9',
+            'write': 'ecab6721460522204a079c26329b45b7f219e48bf32b980442b3a86dcb2df5cf',
+            'observe': '5b2091d2e4ade1070cadca0d58f01b6027270b038fb123f49bb2d11c47747e95',
+            'unwind': '2aea050c5c1d67ab492ee0c64d8212713b41877d5b028b81e8373cf71d411806',
+        } if name == 'tests/fixtures/checked-gate-pump-error.py' else {}
+        if not set(contracts) <= {node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}:
+            raise ValueError('missing test double contract')
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.name in contracts:
+                if hashlib.sha256(ast.dump(node).encode()).hexdigest() != contracts[node.name]:
+                    raise ValueError('test double contract changed: ' + node.name)
+        allowed = {'checked_core.os.read': {'read', 'original'}, 'checked_core.os.write': {'write', 'original_write'},
+                   'checked_core.observe': {'observe', 'original_observe'}, 'checked_core.term_unwind': {'unwind', 'original_unwind'}}
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+                continue
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            for target in targets:
+                pairs = zip(target.elts, node.value.elts, strict=True) if isinstance(target, ast.Tuple) \
+                    and isinstance(node.value, ast.Tuple) else [(target, node.value)]
+                for left, right in pairs:
+                    if not isinstance(left, ast.Attribute):
+                        continue
+                    spelling = qualified(left)
+                    if spelling == 'sys.dont_write_bytecode' and isinstance(right, ast.Constant) and right.value is True:
+                        continue
+                    if spelling.split('.')[0] in {value.split('.')[0] for value in bindings.values()}:
+                        if not contracts or spelling not in allowed or not isinstance(right, ast.Name) or right.id not in allowed[spelling]:
+                            raise ValueError('module replacement needs an explicit contract: ' + spelling)
     subprocess.run(['bash', '-n', str(destination / manifest['check'])], check=True)
     subprocess.run(['bash', '-c', 'set -euo pipefail\nsource "$1"', '_',
                     str(destination / 'bin/lib/git-environment.bash')], env=environment, check=True)

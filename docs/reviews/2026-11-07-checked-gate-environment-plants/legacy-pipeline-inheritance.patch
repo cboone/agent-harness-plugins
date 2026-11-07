@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/checked_core.py
++++ b/plugins/plant-defects/scripts/checked_core.py
+@@ -1376,7 +1376,7 @@
+                     processes.append(launch(row["command"], deadline=deadline, stdin=subprocess.PIPE if index else subprocess.DEVNULL,
+                                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0,
+                                                        env={name: os.environ[name] for name in request_value["environment_names"]}
+-                                                       if request_value.get("environment_names") is not None else None))
++                                                       if request_value.get("environment_names") is not None else {}))
+                     row.update(started=True, started_at=time.monotonic())
+                     journal.append("started", current_stage, pgid=os.getpgrp(), pid=processes[-1].pid)
+                     interruption["protected"] = False

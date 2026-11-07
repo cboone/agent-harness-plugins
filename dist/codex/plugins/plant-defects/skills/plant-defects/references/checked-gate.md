@@ -87,6 +87,10 @@ form. `{"from_env": "NAME"}` requires a caller variable. Both structured forms
 accept `path: true`; secrets require `from_env` and `secret: true`. Names use
 shell identifier syntax. Unknown entry fields, duplicate passthrough names,
 NUL values and attempts to override reserved runtime names are refused.
+Environment-aware specs reject unknown spec and check keys. New legacy runs
+also reject env-like misspellings instead of silently inheriting the caller.
+Other legacy extension keys keep their existing interpretation; verification
+of old schema-1 receipts adds no key restrictions or environment claims.
 
 Store paths as `${WORKTREE}` or `${WORKTREE}/normalized/relative/path`, never
 an absolute checkout path. These strings automatically declare path values;
@@ -100,7 +104,8 @@ One `EnvironmentUnavailable` error lists all unset references and missing paths
 by variable name. Empty nonsecret values are allowed; secret values must be
 nonempty. Verification applies the same prerequisite check. Dependencies cannot
 be inferred from opaque argv: declare caller references to get upfront refusal.
-A wholly undeclared variable is excluded, so a check depending on it fails.
+A wholly undeclared variable never reaches a check. A check requiring it fails,
+but one with a default can pass under that default. Declare every variable read.
 
 An environment declaration anywhere opts the whole spec into scrubbing, even
 `"env": {}`. Checks, pipeline stages and the action inherit only declared values
@@ -126,21 +131,28 @@ not invalidate the receipt. Never place secret values in argv or specs. Mark
 all references to a secret as secret, including aliases; recording the same
 value in nonsecret environment evidence is refused. Exact secret bytes are
 masked before stdout/stderr spool and journal writes, including split capture
-chunks and pipeline stages. Failure messages are masked too. Masking does not
+chunks, overlapping values and pipeline stages. Masks retain byte length and
+position. Failure messages are masked too. Masking does not
 recognize arbitrary encodings or transformations; trusted checks must not emit
 those representations or write secrets to files of their own.
 
-Secrets that collide with the checkout root, manifest text or public fingerprint
-data are refused with `SecretEvidenceConflict`, naming variables only. Internal
+Never place secret values in manifest, output, helper or interpreter paths.
+Secrets that collide with execution paths, manifest text, public fingerprint
+data or dynamic journal metadata are refused with `SecretEvidenceConflict`,
+naming variables only. Preflight refusals publish no manifest or path metadata.
+Internal
 Git control output stays in bounded memory separately from masked evidence.
-Interrupted capture retains observed bytes, masking any suffix that could start
-a secret; timeout and incomplete-capture outcomes remain failures.
+The controller retains buffered tails until the outcome is known. Interrupted
+capture retains observed bytes, masking any suffix that could start a secret;
+timeout and incomplete-capture outcomes remain failures.
 
 Specs without `env` or `env_passthrough` retain inherited environments and their
 existing schema-1 receipt semantics, including unmasked legacy output.
 New verifiers still read those receipts without claiming environment evidence.
-Opted-in runs emit schema-2 receipts, which released 1.3.0 and earlier verifiers
-refuse. Use the producing bundle's verifier for environment-aware receipts.
+Opted-in runs that record their manifest emit schema-2 receipts, which released
+1.3.0 and earlier verifiers refuse. Runs refused during preflight record no
+manifest and remain failed schema-1 receipts. Use the producing bundle's
+verifier for environment-aware receipts.
 
 The working tree ID comes from a private alternate Git index initialized from
 HEAD, updated with tracked and unignored untracked files, then written as a Git
@@ -221,9 +233,9 @@ owned checkout when a dependent action needs that guarantee.
 
 ```bash
 uv run --script /absolute/plugin/scripts/checked-gate verify \
-  /absolute/owned-run/receipt.json --tree FULL_TREE_ID
+  /absolute/owned-run/receipt.json --tree FULL_TREE_ID --root /absolute/checkout
 uv run --script /absolute/plugin/scripts/checked-gate verify \
-  /absolute/owned-run/receipt.json --head FULL_HEAD_ID
+  /absolute/owned-run/receipt.json --head FULL_HEAD_ID --root /absolute/checkout
 uv run --script /absolute/plugin/scripts/checked-gate render \
   /absolute/owned-run/receipt.json
 ```
@@ -241,7 +253,7 @@ evidence, not signatures or protection against deliberate forgery.
 `render` reads only the receipt and prints every check's recorded exit and
 status, every pipeline stage's recorded exit, then the action's exit, status and refusal cause. Rendering identifies failed and unrun commands; it does not claim successful
 verification.
-No command is run by `verify` or `render`. Both accept only the known schema;
+No command is run by `verify` or `render`. Both accept the known schemas, 1 and 2;
 rendering accepts every well-formed execution state, while verification requires
 passing, completed execution. The publisher refuses rows that bypass the shared
 constructor. A contract suite exercises setup, spawn, timeout, truncation, capture,
@@ -253,3 +265,6 @@ staged pipeline failure, opaque interpreter exits,
 tree and declared index changes, missing execution and the one-action success
 case. Source plants exercise the verdict, pipeline verdict, absence of interpreter classification, tree, completeness
 and verification boundaries through `checked-plant`.
+`tests/scrut/checked-gate-environment.md` covers environment declarations,
+scrubbing, secret masking and collisions, interrupted capture and compatibility
+with a sanitized released-format receipt fixture.

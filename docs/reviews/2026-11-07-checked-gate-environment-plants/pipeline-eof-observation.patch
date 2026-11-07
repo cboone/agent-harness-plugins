@@ -1,8 +1,8 @@
 --- a/plugins/plant-defects/scripts/checked_core.py
 +++ b/plugins/plant-defects/scripts/checked_core.py
-@@ -1247,7 +1247,7 @@
+@@ -1277,7 +1277,7 @@
                  try:
-                     overflow = capture.feed(chunk, interrupted=eof and interrupted_streams.is_set())
+                     overflow = capture.feed(chunk) if chunk else False
                  finally:
 -                    if eof:
 +                    if False:
