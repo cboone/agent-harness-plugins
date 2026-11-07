@@ -1,5 +1,14 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
+@@ -151,7 +151,7 @@
+ def connect(path):
+     db = sqlite3.connect(path, isolation_level=None)
+     db.row_factory = sqlite3.Row
+-    db.execute('PRAGMA secure_delete=ON')
++    db.execute('PRAGMA secure_delete=OFF')
+     db.executescript('''
+         CREATE TABLE IF NOT EXISTS attempts (
+             generation INTEGER PRIMARY KEY, manifest TEXT NOT NULL, state TEXT NOT NULL);
 @@ -238,7 +238,7 @@
          db.execute("UPDATE attempts SET state='completed' WHERE generation=?", (generation,))
          db.execute('COMMIT')
