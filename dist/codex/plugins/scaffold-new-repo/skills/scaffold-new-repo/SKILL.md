@@ -120,7 +120,7 @@ When the user explicitly specifies a project type that is NOT in the curated lis
    - The user's input as-is (e.g., `C++`)
      URL-encode special characters in the URL (e.g., `C++` → `C%2B%2B`). Stop at the first successful (non-404) response.
 
-1. **If any fetch succeeds**: merge the fetched entries with the common entries (`.DS_Store`, `.env`, `.claude/settings.local.json`), avoiding duplicates. Use the combined result as the `.gitignore`.
+1. **If any fetch succeeds**: merge the fetched entries with the common entries (`.DS_Store`, `.env`, `.claude/settings.local.json`, `.claude/worktree-resources.local.json*`), avoiding duplicates. Use the combined result as the `.gitignore`.
 
 1. **If all candidate fetches fail** (404 or network error): fall back to the Generic template and inform the user that no template was found for that language.
 

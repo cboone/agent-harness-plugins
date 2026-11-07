@@ -10,6 +10,7 @@ Choose the template matching the project type. Every template includes the commo
 
 # Agent config
 .claude/settings.local.json
+.claude/worktree-resources.local.json*
 
 # Secrets
 .env
@@ -31,6 +32,7 @@ token.json
 
 # Agent config
 .claude/settings.local.json
+.claude/worktree-resources.local.json*
 
 # Secrets
 .env
@@ -62,6 +64,7 @@ dist/
 
 # Agent config
 .claude/settings.local.json
+.claude/worktree-resources.local.json*
 
 # Secrets
 .env
@@ -91,6 +94,7 @@ go.work.sum
 
 # Agent config
 .claude/settings.local.json
+.claude/worktree-resources.local.json*
 
 # Secrets
 .env
@@ -112,6 +116,7 @@ token.json
 
 # Agent config
 .claude/settings.local.json
+.claude/worktree-resources.local.json*
 
 # Secrets
 .env
@@ -144,6 +149,7 @@ dist/
 
 # Agent config
 .claude/settings.local.json
+.claude/worktree-resources.local.json*
 
 # Secrets
 .env
@@ -177,6 +183,7 @@ spec/reports/
 
 # Agent config
 .claude/settings.local.json
+.claude/worktree-resources.local.json*
 
 # Secrets
 .env
@@ -210,6 +217,7 @@ backup/
 
 # Agent config
 .claude/settings.local.json
+.claude/worktree-resources.local.json*
 
 # Secrets
 .env
@@ -244,6 +252,7 @@ htmlcov/
 
 # Agent config
 .claude/settings.local.json
+.claude/worktree-resources.local.json*
 
 # Secrets
 .env
@@ -270,6 +279,7 @@ target/
 
 # Agent config
 .claude/settings.local.json
+.claude/worktree-resources.local.json*
 
 # Secrets
 .env
@@ -300,6 +310,7 @@ Package.resolved
 
 # Agent config
 .claude/settings.local.json
+.claude/worktree-resources.local.json*
 
 # Secrets
 .env
@@ -328,6 +339,7 @@ zig-out/
 
 # Agent config
 .claude/settings.local.json
+.claude/worktree-resources.local.json*
 
 # Secrets
 .env

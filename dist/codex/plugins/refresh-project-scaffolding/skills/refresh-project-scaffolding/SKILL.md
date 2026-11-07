@@ -93,7 +93,7 @@ Present a table with all detected tools and their status:
 | 4 | scaffold-new-repo     | Needs update   | CoC is v2.1 (current: v3.0)                     | Update CoC      |
 | 5 | clean-up-agent-config   | Needs update   | CLAUDE.md is regular file, not symlink           | Convert to symlink |
 | 6 | set-up-ci   | Up to date     |                                                 | None            |
-| 7 | scaffold-new-repo       | Needs update   | .gitignore missing .claude/settings.local.json   | Update file     |
+| 7 | scaffold-new-repo       | Needs update   | .gitignore missing .claude/worktree-resources.local.json*   | Update file     |
 | 8 | set-up-installers | Up to date     |                                                 | None            |
 ```
 
@@ -291,6 +291,7 @@ Must include these universal entries:
 ```text
 .DS_Store
 .claude/settings.local.json
+.claude/worktree-resources.local.json*
 .env
 .env.*
 !.env.example
@@ -301,6 +302,8 @@ Must include these universal entries:
 credentials.json
 token.json
 ```
+
+Check the settings file and claim-file prefix independently, accounting for negations. The claim rule must cover the file, its `.lock/owner` and temporary `.XXXXXX` siblings. `.claude/*.local.json` covers the settings and main claim file but needs sibling coverage. Report only missing coverage. Recommend `.claude/worktree-resources.local.json*` when siblings are uncovered; accept existing globs only when they cover those siblings. Use the two separate lines above in new templates.
 
 Must include language-specific entries appropriate for the detected project type:
 
@@ -315,7 +318,7 @@ Must include language-specific entries appropriate for the detected project type
 - `CLAUDE.md` is a symlink pointing to `AGENTS.md` (run `readlink CLAUDE.md` to verify)
 - `.claude/settings.json` exists
 - `.github/copilot-instructions.md` exists and references `AGENTS.md`
-- `.claude/settings.local.json` is listed in `.gitignore`
+- `.claude/settings.local.json` and `.claude/worktree-resources.local.json*` have `.gitignore` coverage, following the per-path coverage check above
 
 ## Reference: Linter Config Checks (set-up-linters)
 
@@ -504,7 +507,7 @@ These checks only establish that the config exists and covers what is present. F
 - `CLAUDE.md` is a symlink pointing to `AGENTS.md` (verify with `readlink`)
 - If `CLAUDE.md` is a regular file and `AGENTS.md` also exists, flag the duplication
 - `.claude/settings.json` exists and contains only team-shared settings (permissions, hooks, env vars for conventions)
-- `.claude/settings.local.json` is gitignored (check `.gitignore` for the entry)
+- `.claude/settings.local.json` and `.claude/worktree-resources.local.json*` have gitignore coverage (use the per-path coverage check in **Checks for .gitignore**, including the lock and temporary siblings)
 - `.github/copilot-instructions.md` cross-references `AGENTS.md`
 - `.github/instructions/**/*.instructions.md` files have `applyTo:` frontmatter
 
