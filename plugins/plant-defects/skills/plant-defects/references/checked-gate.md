@@ -88,9 +88,12 @@ accept `path: true`; secrets require `from_env` and `secret: true`. Names use
 shell identifier syntax. Unknown entry fields, duplicate passthrough names,
 NUL values and attempts to override reserved runtime names are refused.
 Environment-aware specs reject unknown spec and check keys. New legacy runs
-also reject env-like misspellings instead of silently inheriting the caller.
-Other legacy extension keys keep their existing interpretation; verification
-of old schema-1 receipts adds no key restrictions or environment claims.
+warn by name about env-like unknown keys and retain inherited execution. A
+legacy key can be old metadata or a misspelled declaration; explicitly declare
+`env`, even an empty map, to enable scrubbing and strict key validation. Other
+legacy metadata stays inert, including fields shaped like secret references.
+Verification and rendering of old schema-1 receipts retain their interpretation
+and add no environment claims.
 
 Store paths as `${WORKTREE}` or `${WORKTREE}/normalized/relative/path`, never
 an absolute checkout path. These strings automatically declare path values;

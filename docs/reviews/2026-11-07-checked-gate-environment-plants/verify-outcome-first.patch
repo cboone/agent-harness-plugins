@@ -1,6 +1,6 @@
 --- a/plugins/plant-defects/scripts/checked-gate
 +++ b/plugins/plant-defects/scripts/checked-gate
-@@ -395,8 +395,6 @@
+@@ -407,8 +407,6 @@
 
 
  def verify(value, head=None, tree=None, root=None):

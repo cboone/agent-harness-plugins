@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/checked-gate
++++ b/plugins/plant-defects/scripts/checked-gate
+@@ -291,7 +291,7 @@
+                 require_public([str(path.absolute()), str(out.resolve()), str(Path(__file__).resolve()),
+                                 sys.executable, tempfile.gettempdir()], labels, "execution paths")
+             else:
+-                warn_legacy_environment(manifest)
++                pass
+                 labels = {}
+         secrets = tuple(labels)
+         plan = StepPlan(execution_plan(manifest))

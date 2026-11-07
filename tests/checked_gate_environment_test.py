@@ -75,6 +75,7 @@ class EnvironmentTests(unittest.TestCase):
 
     def assert_private(self, secret, value):
         self.assertTrue(secret not in self.printed, 'marked value reached the printed receipt path')
+        self.assertTrue(secret not in getattr(self, 'reported_errors', ''), 'marked value reached a diagnostic')
         self.assertTrue(secret not in json.dumps(value), 'marked value reached receipt metadata')
         for fact in value['journal']:
             if fact['kind'] == 'bytes':
@@ -88,12 +89,13 @@ class EnvironmentTests(unittest.TestCase):
         self.count += 1
         self.path.write_text(json.dumps(self.manifest))
         self.out = self.work / getattr(self, 'output_name', f'out-{self.count}')
-        with contextlib.redirect_stdout(io.StringIO()) as output:
+        with contextlib.redirect_stdout(io.StringIO()) as output, contextlib.redirect_stderr(io.StringIO()) as errors:
             try:
                 self.code = gate.run(self.path, self.out, self.root)
             except (OSError, ValueError):
                 self.fail('gate API refused without publishing its failed receipt')
         self.printed = output.getvalue()
+        self.reported_errors = errors.getvalue()
         self.receipt = self.out / 'receipt.json'
         return self.artifact(self.receipt)
 
@@ -406,6 +408,12 @@ class EnvironmentTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertIn('incomplete or failed receipt', result.stderr)
                 self.assertNotIn('TypeError', result.stderr)
+        self.receipt.write_text(json.dumps(dict(schema=0, manifest=None)))
+        result = subprocess.run([sys.executable, str(GATE), 'verify', str(self.receipt), '--head', self.head],
+                                text=True, capture_output=True, timeout=30)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('unknown receipt schema', result.stderr)
+        self.assertNotIn('TypeError', result.stderr)
 
     def test_verify_exception_formatting_keeps_secret_context(self):
         self.configure('pass')
@@ -691,6 +699,7 @@ class EnvironmentTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     gate.validate(declaration)
         declaration = copy.deepcopy(self.manifest)
+        declaration['env'] = {}
         declaration['checks'][0]['env_passthrough'] = ['PATH']
         with self.assertRaises(ValueError):
             gate.validate(declaration)
@@ -700,6 +709,7 @@ class EnvironmentTests(unittest.TestCase):
                            ('spec', 'env_passthru'), ('check', 'envs'), ('check', 'env_passthrough')):
             with self.subTest(owner=owner, key=key):
                 declaration = copy.deepcopy(self.manifest)
+                declaration['env'] = {}
                 target = declaration if owner == 'spec' else declaration['checks'][0]
                 target[key] = {}
                 with self.assertRaisesRegex(ValueError, 'unknown environment'):
@@ -714,18 +724,20 @@ class EnvironmentTests(unittest.TestCase):
         legacy['extension'] = True
         self.assertEqual(gate.validate(legacy), legacy)
         legacy['envs'] = {}
-        self.assertEqual(gate.validate(legacy, legacy_receipt=True), legacy)
+        self.assertEqual(gate.validate(legacy), legacy)
         secret = secrets.token_hex(24)
         self.manifest['envs'] = dict(TOKEN=dict(from_env='GATE_ENV_SOURCE', secret=True))
         with mock.patch.dict(os.environ, GATE_ENV_SOURCE=secret):
             value = self.run_gate()
-        self.assertEqual(self.code, 1)
-        self.assertIsNone(value['manifest'])
-        self.assertFalse(any(fact['kind'] == 'command' for fact in value['journal']))
+        self.assertEqual(self.code, 0, 'legacy extension keys stopped working')
+        self.assertEqual(value['schema'], 1)
+        self.assertNotIn('environment', value['before'])
+        self.assertIn('legacy spec ignores environment-like keys: spec.envs', self.reported_errors)
         self.assert_private(secret, value)
 
     def test_legacy_specs_still_inherit_and_keep_schema(self):
         command = [sys.executable, '-c', 'import os; assert os.environ["GATE_ENV_LEGACY"] == "given"']
+        self.manifest['opaque_metadata'] = dict(TOKEN=dict(from_env='GATE_ENV_LEGACY', secret=True))
         self.manifest['action'] = command
         for pipeline in (False, True):
             with self.subTest(pipeline=pipeline):
@@ -748,13 +760,20 @@ class EnvironmentTests(unittest.TestCase):
         # These extension keys were inert in the released legacy format.
         for fact in value['journal']:
             if fact['kind'] == 'manifest':
-                fact['data']['value']['envs'] = {'ignored': True}
+                fact['data']['value']['envs'] = dict(TOKEN=dict(from_env='GATE_ENV_LEGACY', secret=True),
+                                                    LITERAL='given')
+                fact['data']['sha256'] = core.digest(json.dumps(fact['data']['value']).encode())
         extended = core.fold_receipt(value['journal'])
         self.assertEqual(extended['schema'], 1)
         try:
             gate.verify(extended, tree=extended['before']['tree'], root=self.root)
         except ValueError:
             self.fail('released legacy extension keys no longer verify')
+        self.receipt.write_text(core.encode_json(extended))
+        with mock.patch.dict(os.environ, GATE_ENV_LEGACY='given'):
+            result = subprocess.run([sys.executable, str(GATE), 'render', str(self.receipt)],
+                                    text=True, capture_output=True, timeout=30)
+        self.assertEqual(result.returncode, 0, 'legacy receipt CLI reinterprets inert metadata')
 
 
 if __name__ == '__main__':

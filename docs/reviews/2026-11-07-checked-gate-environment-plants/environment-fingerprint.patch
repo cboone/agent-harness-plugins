@@ -1,6 +1,6 @@
 --- a/plugins/plant-defects/scripts/checked-gate
 +++ b/plugins/plant-defects/scripts/checked-gate
-@@ -399,7 +399,7 @@
+@@ -411,7 +411,7 @@
              and value["cause"] is None, "incomplete or failed receipt")
      manifest = validate_receipt(value)["manifest"]
      _, proof, labels = resolve_environments(manifest, (root or Path.cwd()).resolve())

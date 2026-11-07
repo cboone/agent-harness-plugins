@@ -1,6 +1,6 @@
 --- a/plugins/plant-defects/scripts/checked-gate
 +++ b/plugins/plant-defects/scripts/checked-gate
-@@ -464,7 +464,7 @@
+@@ -478,7 +478,7 @@
                  return run(args.manifest.absolute(), args.out.resolve(), args.root.resolve())
              value = load(args.receipt)
              if args.command == "verify":

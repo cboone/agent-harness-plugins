@@ -1,6 +1,6 @@
 --- a/plugins/plant-defects/scripts/checked-gate
 +++ b/plugins/plant-defects/scripts/checked-gate
-@@ -147,7 +147,7 @@
+@@ -159,7 +159,7 @@
      require(isinstance(manifest, dict), "manifest must be an object")
      enabled = environment_enabled(manifest)
      def keys(owner, allowed):
@@ -8,4 +8,4 @@
 +        unknown = set()
          if enabled:
              require(not unknown, "unknown environment-spec keys: " + ", ".join(sorted(unknown)))
-         elif not legacy_receipt:
+     keys(manifest, {"checks", "action", "action_timeout", "env", "env_passthrough"})

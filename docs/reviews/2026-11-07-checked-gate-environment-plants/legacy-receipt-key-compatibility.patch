@@ -1,11 +1,11 @@
 --- a/plugins/plant-defects/scripts/checked-gate
 +++ b/plugins/plant-defects/scripts/checked-gate
-@@ -365,7 +365,7 @@
- def validate_receipt(value):
-     require(isinstance(value, dict) and type(value.get("schema")) is int and value["schema"] in (SCHEMA, 2)
-             and value.get("kind") == "checked-gate", "unknown receipt schema")
--    manifest = validate(value["manifest"], legacy_receipt=value["schema"] == SCHEMA)
-+    manifest = validate(value["manifest"])
-     require(value["schema"] == (2 if environment_enabled(manifest) else SCHEMA), "receipt environment schema mismatch")
-     require(isinstance(value["checks"], list) and len(value["checks"]) == len(manifest["checks"]),
-             "missing check evidence")
+@@ -157,7 +157,7 @@
+
+ def validate(manifest):
+     require(isinstance(manifest, dict), "manifest must be an object")
+-    enabled = environment_enabled(manifest)
++    enabled = True
+     def keys(owner, allowed):
+         unknown = set(owner) - allowed
+         if enabled:

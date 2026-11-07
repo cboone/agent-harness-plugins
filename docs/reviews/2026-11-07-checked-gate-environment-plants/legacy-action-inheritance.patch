@@ -1,6 +1,6 @@
 --- a/plugins/plant-defects/scripts/checked-gate
 +++ b/plugins/plant-defects/scripts/checked-gate
-@@ -325,7 +325,7 @@
+@@ -337,7 +337,7 @@
                          zip(receipt["checks"], manifest["checks"], strict=True)), "check failed, incomplete or unrun")
              journal.append("allow-action")
              execute(receipt["action"], root, manifest.get("action_timeout", 60), journal=journal, target="action", plan=plan,

@@ -7,6 +7,8 @@
 - Fingerprint resolved nonsecret values; record marked secrets by name and
   presence only. Mask split and overlapping output, retain masked interrupted
   diagnostics and refuse secret collisions with public metadata.
+- Reject unknown environment-aware keys; warn by name about ambiguous legacy
+  environment-like keys while keeping inherited execution and inert metadata.
 - Keep inherited environments and schema-1 semantics for legacy specs.
   Environment-aware runs that record their manifest use schema 2, which released
   1.3.0 and earlier verifiers cannot read. Preflight refusals retain failed

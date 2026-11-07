@@ -10,7 +10,8 @@ function main() {
     test_git_failure_preserves_masked_diagnostic \
     test_interrupted_scrubber_handles_overlapping_prefixes \
     test_pipeline_stage_signaled_after_output_masks_uncertain_suffix \
-    test_verify_exception_formatting_keeps_secret_context
+    test_verify_exception_formatting_keeps_secret_context \
+    test_unknown_keys_cannot_silently_disable_environment
 }
 
 main "$@"

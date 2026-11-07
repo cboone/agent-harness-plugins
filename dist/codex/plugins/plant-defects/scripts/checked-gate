@@ -61,8 +61,12 @@ def environment_secrets(manifest):
     return tuple(environment_secret_names(manifest))
 
 
+def environment_key(name):
+    return isinstance(name, str) and name.lower().replace("_", "").replace("-", "").startswith("env")
+
+
 def environment_secret_names(manifest):
-    # Discover references before validation, including malformed or misspelled declarations.
+    # Discover references for masked refusals before validation; activation requires environment opt-in.
     labels = {}
     def visit(value, name="environment"):
         if isinstance(value, dict):
@@ -76,6 +80,14 @@ def environment_secret_names(manifest):
                 visit(item, name)
     visit(manifest)
     return labels
+
+
+def warn_legacy_environment(manifest):
+    owners = [("spec", manifest), *((f"check/{index}", check) for index, check in enumerate(manifest["checks"]))]
+    names = sorted(scope + "." + key for scope, owner in owners for key in owner if environment_key(key))
+    if names:
+        print(masked_text("Warning: legacy spec ignores environment-like keys: " + ", ".join(names) +
+                          ". Declare env to opt into scrubbing."), file=sys.stderr)
 
 
 def resolve_environments(manifest, root):
@@ -143,17 +155,13 @@ def timeout(value):
     return value
 
 
-def validate(manifest, *, legacy_receipt=False):
+def validate(manifest):
     require(isinstance(manifest, dict), "manifest must be an object")
     enabled = environment_enabled(manifest)
     def keys(owner, allowed):
         unknown = set(owner) - allowed
         if enabled:
             require(not unknown, "unknown environment-spec keys: " + ", ".join(sorted(unknown)))
-        elif not legacy_receipt:
-            # Existing unrelated extension keys retain their legacy interpretation.
-            suspicious = {key for key in unknown if key.lower().replace("_", "").startswith("env")}
-            require(not suspicious, "unknown environment keys: " + ", ".join(sorted(suspicious)))
     keys(manifest, {"checks", "action", "action_timeout", "env", "env_passthrough"})
     checks = manifest.get("checks")
     require(isinstance(checks, list) and checks, "declare at least one check")
@@ -180,7 +188,7 @@ def validate(manifest, *, legacy_receipt=False):
                 relative(name)
     argv(manifest.get("action"))
     timeout(manifest.get("action_timeout", 60))
-    if enabled or not legacy_receipt:
+    if enabled:
         validate_environment(manifest)
     return manifest
 
@@ -277,10 +285,14 @@ def run(path, out, root):
         secrets = tuple(labels)
         with secret_context(secrets, names=labels):
             validate(manifest)
-            require_public(manifest, labels, "manifest")
-            environments, proof, labels = resolve_environments(manifest, root.resolve())
-            require_public([str(path.absolute()), str(out.resolve()), str(Path(__file__).resolve()),
-                            sys.executable, tempfile.gettempdir()], labels, "execution paths")
+            if environment_enabled(manifest):
+                require_public(manifest, labels, "manifest")
+                environments, proof, labels = resolve_environments(manifest, root.resolve())
+                require_public([str(path.absolute()), str(out.resolve()), str(Path(__file__).resolve()),
+                                sys.executable, tempfile.gettempdir()], labels, "execution paths")
+            else:
+                warn_legacy_environment(manifest)
+                labels = {}
         secrets = tuple(labels)
         plan = StepPlan(execution_plan(manifest))
     except (OSError, ValueError, TypeError, KeyError) as error:
@@ -365,7 +377,7 @@ def load(path):
 def validate_receipt(value):
     require(isinstance(value, dict) and type(value.get("schema")) is int and value["schema"] in (SCHEMA, 2)
             and value.get("kind") == "checked-gate", "unknown receipt schema")
-    manifest = validate(value["manifest"], legacy_receipt=value["schema"] == SCHEMA)
+    manifest = validate(value["manifest"])
     require(value["schema"] == (2 if environment_enabled(manifest) else SCHEMA), "receipt environment schema mismatch")
     require(isinstance(value["checks"], list) and len(value["checks"]) == len(manifest["checks"]),
             "missing check evidence")
@@ -451,7 +463,9 @@ def main():
     try:
         source = args.manifest if args.command == "run" else args.receipt
         document = parse_json(read_regular(source)[0])
-        labels = environment_secret_names(document if args.command == "run" else document.get("manifest"))
+        manifest = document if args.command == "run" else document.get("manifest")
+        legacy = args.command != "run" and document.get("schema") == SCHEMA and not environment_enabled(manifest)
+        labels = {} if legacy else environment_secret_names(manifest)
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         if args.command == "run":
             labels = {}

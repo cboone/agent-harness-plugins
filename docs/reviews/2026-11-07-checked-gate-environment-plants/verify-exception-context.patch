@@ -1,6 +1,6 @@
 --- a/plugins/plant-defects/scripts/checked-gate
 +++ b/plugins/plant-defects/scripts/checked-gate
-@@ -469,5 +469,6 @@
+@@ -483,5 +483,6 @@
              require_public(value, labels, "rendered receipt")
              return render(value)
          except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:

@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/checked-gate
++++ b/plugins/plant-defects/scripts/checked-gate
+@@ -465,7 +465,7 @@
+         document = parse_json(read_regular(source)[0])
+         manifest = document if args.command == "run" else document.get("manifest")
+         legacy = args.command != "run" and document.get("schema") == SCHEMA and not environment_enabled(manifest)
+-        labels = {} if legacy else environment_secret_names(manifest)
++        labels = environment_secret_names(manifest)
+     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+         if args.command == "run":
+             labels = {}

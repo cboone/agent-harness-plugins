@@ -1,6 +1,6 @@
 --- a/plugins/plant-defects/scripts/checked-gate
 +++ b/plugins/plant-defects/scripts/checked-gate
-@@ -346,5 +346,5 @@
+@@ -358,5 +358,5 @@
              journal.append("finished", success=success)
              receipt = journal.receipt()
              write_receipt(out / "receipt.json", receipt)
