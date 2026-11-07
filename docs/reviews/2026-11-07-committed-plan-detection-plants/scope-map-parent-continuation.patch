@@ -1,6 +1,6 @@
 --- a/plugins/commit/skills/commit/references/plan-handling.md
 +++ b/plugins/commit/skills/commit/references/plan-handling.md
-@@ -34,7 +34,6 @@
+@@ -35,7 +35,6 @@
  | Continuation | `commit, then push`                                          | saved scope   | Equivalent to the push modifier.                              |
  | Continuation | `commit and push`                                            | saved scope   | Equivalent to the push modifier.                              |
  | Continuation | `commit, then open a PR`                                     | saved scope   | Finish commit post-processing, then return to the next skill. |

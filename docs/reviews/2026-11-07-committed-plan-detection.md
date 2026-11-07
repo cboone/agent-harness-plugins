@@ -84,3 +84,12 @@ selection-boundary recurrence goes to Chris (he/him).
 End state: **stopped: recurring defect**. Focused review prompts were prepared,
 but no focused reviewer was launched. Trims, Semgrep, lint-and-fix, tidy,
 version gate, the full suite, push and PR remain unrun.
+
+## Scope-table baseline correction
+
+The dynamic mapping assertion identified the existing `commit staged` routing
+phrase as unmapped. The table now maps it to staged-only selection. The failed
+baseline was inspected after draft commit `4f342c4c`; no pass was recorded and
+no review launched. This sequencing mistake was reported through mailbox
+message 000006. The next commit is the action of a checked gate that runs the
+unchanged contract command first.

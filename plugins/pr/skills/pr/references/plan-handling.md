@@ -24,6 +24,7 @@ continuation must preserve the decision when returning from a composed skill.
 | Selection    | `--staged`                                                   | `staged-only` | Highest precedence among commit options.                      |
 | Selection    | `--plan`                                                     | `plans-only`  | Include plan candidates, excluding code.                      |
 | Selection    | `--all`                                                      | `all-changes` | Include staged, unstaged and untracked changes.               |
+| Selection    | `commit staged`                                              | `staged-only` | Natural-language alias for staged-only selection.             |
 | Selection    | `commit the plan`                                            | `plans-only`  | Limit to named plans when the request names particular plans. |
 | Selection    | `give the plan a meaningful name and commit`                 | `plans-only`  | Apply name cleanup to the selected plans.                     |
 | Selection    | `commit the plan as one commit, then the changes as another` | `all-changes` | Plan chunks precede code chunks.                              |

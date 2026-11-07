@@ -7,4 +7,4 @@
 -| Selection    | `--staged`                                                   | `staged-only` | Highest precedence among commit options.                      |
  | Selection    | `--plan`                                                     | `plans-only`  | Include plan candidates, excluding code.                      |
  | Selection    | `--all`                                                      | `all-changes` | Include staged, unstaged and untracked changes.               |
- | Selection    | `commit the plan`                                            | `plans-only`  | Limit to named plans when the request names particular plans. |
+ | Selection    | `commit staged`                                              | `staged-only` | Natural-language alias for staged-only selection.             |

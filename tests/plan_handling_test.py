@@ -49,7 +49,7 @@ def scope_mappings(text, reference):
         require(rows[selector] in allowed, f"scope-map-kind:{selector}")
 
     selectors = {
-        "pr", "--staged", "--plan", "--all", "--push", "ordinary commit",
+        "pr", "--staged", "--plan", "--all", "--push", "ordinary commit", "commit staged",
         "only staged changes", "include everything", "parent continuation",
         "commit the plan", "give the plan a meaningful name and commit",
         "commit the plan as one commit, then the changes as another",
@@ -64,7 +64,7 @@ def scope_mappings(text, reference):
         require(selector in rows, f"scope-map:{selector}")
         require(rows[selector] in {"staged-only", "plans-only", "all-changes", "saved scope"}, f"scope-map-mode:{selector}")
     expected = {
-        "pr": "all-changes", "--staged": "staged-only", "--plan": "plans-only",
+        "pr": "all-changes", "--staged": "staged-only", "--plan": "plans-only", "commit staged": "staged-only",
         "--all": "all-changes", "--push": "saved scope", "ordinary commit": "all-changes",
         "only staged changes": "staged-only", "include everything": "all-changes",
         "parent continuation": "saved scope", "commit the plan": "plans-only",

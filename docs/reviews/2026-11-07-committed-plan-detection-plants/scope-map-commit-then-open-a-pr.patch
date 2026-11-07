@@ -1,10 +1,10 @@
 --- a/plugins/commit/skills/commit/references/plan-handling.md
 +++ b/plugins/commit/skills/commit/references/plan-handling.md
-@@ -32,7 +32,6 @@
- | Selection    | `ordinary commit`                                            | `all-changes` | Include branch plans even when the working tree is clean.     |
+@@ -34,7 +34,6 @@
  | Modifier     | `--push`                                                     | saved scope   | Perform the requested push after committing.                  |
  | Continuation | `commit, then push`                                          | saved scope   | Equivalent to the push modifier.                              |
--| Continuation | `commit and push`                                            | saved scope   | Equivalent to the push modifier.                              |
- | Continuation | `commit, then open a PR`                                     | saved scope   | Finish commit post-processing, then return to the next skill. |
+ | Continuation | `commit and push`                                            | saved scope   | Equivalent to the push modifier.                              |
+-| Continuation | `commit, then open a PR`                                     | saved scope   | Finish commit post-processing, then return to the next skill. |
  | Continuation | `parent continuation`                                        | saved scope   | Resume the recorded workflow step without changing scope.     |
  
+ Filter the candidate union using that saved scope. `staged-only` includes only
