@@ -2,7 +2,8 @@
 
 Apply this reference before deciding that there is nothing to commit. Both
 Plan Name Cleanup and Moving Completed Plans use the candidate union below,
-including plans committed earlier on the branch.
+including plans committed earlier on the branch. Discover candidates first;
+resolve the caller's commit scope before renaming, staging or committing plans.
 
 ## Resolve the base
 

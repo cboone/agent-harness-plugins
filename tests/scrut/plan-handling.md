@@ -88,3 +88,22 @@ pr: wiring contract checked
 $ uv run --no-project python "${REPO_ROOT}/tests/plan_handling_test.py" commit wiring
 commit: wiring contract checked
 ```
+
+## Scope resolves before plan mutations
+
+```scrut
+$ uv run --no-project python "${REPO_ROOT}/tests/plan_handling_test.py" commit scope
+commit: scope contract checked
+```
+
+```scrut
+$ uv run --no-project python "${REPO_ROOT}/tests/plan_handling_test.py" pr scope
+pr: scope contract checked
+```
+
+## Plan-only commits continue through requested pushes
+
+```scrut
+$ uv run --no-project python "${REPO_ROOT}/tests/plan_handling_test.py" commit post-commit
+commit: post-commit contract checked
+```

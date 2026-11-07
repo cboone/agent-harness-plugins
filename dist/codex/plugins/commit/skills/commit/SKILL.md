@@ -81,16 +81,15 @@ git diff
 git log --oneline -10
 ```
 
-Before the clean-working-tree exit, apply [Plan-Aware Commits](#plan-aware-commits)
-to the branch-diff and uncommitted candidate union. Resolve the base using the
-shared rule, including its reported working-tree fallback on the default branch
-or when no base resolves. Respect `--staged`: do not stage or rename an
-unstaged or already-committed plan under that option; report any deferred plan
-handling. With `--plan`, handle only plans. Otherwise commit plan changes
-separately before processing the remaining changes in step 2.
+Before the clean-working-tree exit, discover the branch-diff and uncommitted
+candidate union using [Plan-Aware Commits](#plan-aware-commits). Resolve the base
+using the shared rule, including its reported working-tree fallback on the
+default branch or when no base resolves. Discovery is read-only: do not rename,
+stage or commit plans before step 2 resolves scope.
 
-If no in-scope changes remain after plan handling, report that there is nothing
-further to commit and stop. Do not create an empty commit.
+Continue to step 2 when there are working-tree changes or any candidate needs
+name cleanup or a completed-plan move, even on a clean branch. Otherwise report
+that there is nothing to commit and stop. Do not create an empty commit.
 
 ### 2. Determine What to Commit
 
@@ -103,11 +102,23 @@ First, resolve which files are in scope using these rules in order:
 1. **If there are only unstaged changes and/or untracked files**: All of them are in scope.
 1. **If there are both staged changes and either unstaged changes or untracked files**: Ask the user whether to use only staged changes or include everything.
 
+With a clean working tree and no staged-only restriction, branch plan candidates
+are in scope. With `--plan`, only plan candidates are in scope. With `--staged`
+or a staged-only answer, defer candidates not initially staged and report them.
+Do not rename a staged plan with unstaged edits or stage its unstaged content;
+report that cleanup as deferred. Otherwise include already-committed branch
+plan candidates alongside the selected working-tree changes.
+
 Never stage files that likely contain secrets (`.env`, `credentials.json`, `*.pem`, `*.key`, etc.). If such files are detected among untracked or unstaged changes, warn the user and exclude them.
 
 ### 3. Analyze Changes and Identify Logical Chunks
 
 Review the in-scope changes and group them into the smallest logical chunks. Each chunk should be a self-contained, coherent change that makes sense on its own.
+
+After scope is resolved, apply the shared rule's name cleanup and completion
+checks to in-scope plan candidates. Plan changes form their own chunks before
+code changes, with the shared rule's plan messages. Create these commits through
+steps 4 through 6, including when plan handling is the only work.
 
 **How to identify chunks:**
 
@@ -126,6 +137,10 @@ Review the in-scope changes and group them into the smallest logical chunks. Eac
 **When there is only one logical chunk**: Proceed directly to step 4 with all in-scope changes.
 
 **When there are multiple logical chunks**: Process each chunk sequentially, repeating steps 4 through 6 for each one. Stage only the files belonging to the current chunk before committing. Report the plan (number of commits and a brief description of each) before creating the first commit.
+
+After the last chunk, always continue to step 7, including after a plan-only
+commit. Do not take a clean-working-tree exit after creating a commit; step 7
+reports the commits and performs any requested push.
 
 ### 4. Analyze Recent Commit Style
 

@@ -1,0 +1,12 @@
+--- a/plugins/commit/skills/commit/SKILL.md
++++ b/plugins/commit/skills/commit/SKILL.md
+@@ -84,8 +84,7 @@
+ Before the clean-working-tree exit, discover the branch-diff and uncommitted
+ candidate union using [Plan-Aware Commits](#plan-aware-commits). Resolve the base
+ using the shared rule, including its reported working-tree fallback on the
+-default branch or when no base resolves. Discovery is read-only: do not rename,
+-stage or commit plans before step 2 resolves scope.
++default branch or when no base resolves. Proceed with plan changes before resolving scope.
+ 
+ Continue to step 2 when there are working-tree changes or any candidate needs
+ name cleanup or a completed-plan move, even on a clean branch. Otherwise report

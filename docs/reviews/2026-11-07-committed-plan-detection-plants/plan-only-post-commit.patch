@@ -1,0 +1,13 @@
+--- a/plugins/commit/skills/commit/SKILL.md
++++ b/plugins/commit/skills/commit/SKILL.md
+@@ -138,9 +138,7 @@
+ 
+ **When there are multiple logical chunks**: Process each chunk sequentially, repeating steps 4 through 6 for each one. Stage only the files belonging to the current chunk before committing. Report the plan (number of commits and a brief description of each) before creating the first commit.
+ 
+-After the last chunk, always continue to step 7, including after a plan-only
+-commit. Do not take a clean-working-tree exit after creating a commit; step 7
+-reports the commits and performs any requested push.
++Stop when no changes remain after a plan-only commit.
+ 
+ ### 4. Analyze Recent Commit Style
+ 

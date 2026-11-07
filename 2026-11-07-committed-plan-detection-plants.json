@@ -1,5 +1,5 @@
 {
-  "inputs": ["tests/plan_handling_test.py", "docs/reviews/2026-11-07-committed-plan-detection-plants/check.bash", "docs/reviews/2026-11-07-committed-plan-detection-plants/check.py", "plugins/pr/skills/pr/SKILL.md", "plugins/pr/skills/pr/references/plan-handling.md", "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-working-tree-only.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-frontmatter.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-suffix.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-root.patch", "plugins/commit/skills/commit/SKILL.md", "plugins/commit/skills/commit/references/plan-handling.md", "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-working-tree-only.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-frontmatter.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-suffix.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-root.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/heading-control.patch"],
+  "inputs": ["tests/plan_handling_test.py", "docs/reviews/2026-11-07-committed-plan-detection-plants/check.bash", "docs/reviews/2026-11-07-committed-plan-detection-plants/check.py", "plugins/pr/skills/pr/SKILL.md", "plugins/pr/skills/pr/references/plan-handling.md", "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-working-tree-only.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-frontmatter.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-suffix.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/pr-root.patch", "plugins/commit/skills/commit/SKILL.md", "plugins/commit/skills/commit/references/plan-handling.md", "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-working-tree-only.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-frontmatter.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-suffix.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/commit-root.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/heading-control.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-before-mutation.patch", "docs/reviews/2026-11-07-committed-plan-detection-plants/plan-only-post-commit.patch"],
   "check": "docs/reviews/2026-11-07-committed-plan-detection-plants/check.bash",
   "timeout": 60,
   "green": {
@@ -77,6 +77,24 @@
       "red": {
         "exit_code": 1,
         "contains": ["VERDICT: assertion:commit:permanent-root-signal\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "scope-before-mutation",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/scope-before-mutation.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:commit-discovery-read-only\n"],
+        "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
+      }
+    },
+    {
+      "name": "plan-only-post-commit",
+      "patch": "docs/reviews/2026-11-07-committed-plan-detection-plants/plan-only-post-commit.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["VERDICT: assertion:commit:plan-only-post-commit\n"],
         "excludes": ["Traceback", "SyntaxError", "ImportError", "SKIP"]
       }
     }

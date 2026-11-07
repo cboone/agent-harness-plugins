@@ -79,7 +79,14 @@ def candidate_fixture(example, base):
         def candidates():
             output = run(["bash", "--noprofile", "--norc", "-c", example], repo, env)
             require(not output or output.endswith(b"\0"), "nul-delimited-candidates")
-            return {os.fsdecode(path) for path in output.split(b"\0") if path and (repo / os.fsdecode(path)).is_file()}
+            paths = set()
+            for raw_path in output.split(b"\0"):
+                if not raw_path:
+                    continue
+                path = os.fsdecode(raw_path)
+                if (repo / path).is_file():
+                    paths.add(path)
+            return paths
 
         clean = candidates()
         require(clean == (committed if base else set()), "committed-candidate-union")
@@ -130,6 +137,16 @@ def check(root, skill, proof):
         require("Check every candidate's filename, including already-committed plans" in flat, "cleanup-all-candidates")
         require("partially complete" in flat, "partial-completion-guard")
         require("A completed-plan move is its own signed commit with `docs: move plan to done for <meaningful-description>`" in flat, "separate-move-commit")
+    elif proof == "scope":
+        require("resolve the caller's commit scope before renaming, staging or committing plans" in flat, "scope-before-plan-mutation")
+        if skill == "commit":
+            workflow = " ".join(text.split())
+            require("do not rename, stage or commit plans before step 2 resolves scope" in workflow, "commit-discovery-read-only")
+            require("With `--staged` or a staged-only answer, defer candidates not initially staged" in workflow, "staged-only-plan-scope")
+    elif proof == "post-commit":
+        if skill == "commit":
+            workflow = " ".join(text.split())
+            require("After the last chunk, always continue to step 7, including after a plan-only commit" in workflow, "plan-only-post-commit")
     else:
         raise ValueError(f"Unknown proof: {proof}")
 
