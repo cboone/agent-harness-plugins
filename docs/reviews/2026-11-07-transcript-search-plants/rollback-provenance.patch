@@ -1,9 +1,9 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -239,7 +239,7 @@
-                 raise SourceError('unstable')
+@@ -297,7 +297,7 @@
          except SourceError as exc:
              outcome = exc.outcome
+             diagnostics.append({'outcome': exc.outcome, 'errno': exc.error_number})
 -        successful = previous.get(path, {}).get('successful')
 +        successful = observed if outcome == 'ok' else previous.get(path, {}).get('successful')
          db.execute('INSERT INTO outcomes VALUES (?,?,?,?,?,?,?,?)',

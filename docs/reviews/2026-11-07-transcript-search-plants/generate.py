@@ -29,23 +29,85 @@ plants = [
     ('artifact-collision', "for suffix in ('', '-journal', '-wal', '-shm', '.lock')", "for suffix in ('',)", 'artifact-collision'),
     ('completion-after-erasure', "UPDATE attempts SET state='publishing' WHERE generation=?", "UPDATE attempts SET state='completed' WHERE generation=?", 'completion-after-erasure'),
     ('rollback-provenance', "successful = previous.get(path, {}).get('successful')", "successful = observed if outcome == 'ok' else previous.get(path, {}).get('successful')", 'rollback-provenance'),
-    ('last-successful', "'SELECT o.* FROM outcomes o WHERE generation=(SELECT max(generation) FROM outcomes p WHERE p.path=o.path)'", "'SELECT * FROM outcomes WHERE generation=(SELECT max(generation) FROM outcomes)'", 'last-successful'),
+    ('last-successful', "previous = latest_source_outcomes(db)", "previous = {path: row for path, row in latest_source_outcomes(db).items() if row['generation']==generation-1}", 'last-successful'),
     ('parent-link', "directory = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,", "directory = os.open(component, os.O_RDONLY | os.O_DIRECTORY,", 'parent-link'),
 ]
+plants.extend([
+    ('byte-clipping-flag', "            value['results_truncated'] = True", "            pass  # omit the result-specific flag", 'byte-clipping-flag'),
+    ('all-terms', "query = ' AND '.join", "query = ' OR '.join", 'all-terms'),
+    ('mixed-health', "    return {'state': state, 'committed_generation':", "    if counts['stale'] or counts['partial']:\n        eligible.clear()\n    return {'state': state, 'committed_generation':", 'mixed-health'),
+    ('global-coverage', "report, eligible = coverage(db, sources, manifest_hash)", "report, eligible = coverage(db, [s for s in sources if not args.project or s['project']==args.project], manifest_hash)", 'global-coverage'),
+    ('concurrency-lock', 'fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)', 'pass  # allow concurrent attempts', 'concurrency-lock'),
+    ('actionable-diagnostic', "reason=exc.message", "reason='Unavailable'", 'actionable-diagnostic'),
+    ('storage-diagnostic', "sqlite_errorname=getattr(exc, 'sqlite_errorname', None)", "sqlite_errorname=None", 'storage-diagnostic'),
+    ('fts-diagnostic', '    require_fts5()', '    pass  # omit capability classification', 'fts-diagnostic'),
+    ('strict-json', 'return json.loads(raw, parse_constant=reject_constant)', "return json.loads(raw) if field=='record' else json.loads(raw, parse_constant=reject_constant)", 'strict-json'),
+    ('strict-manifest-json', 'return json.loads(raw, parse_constant=reject_constant)', "return json.loads(raw) if field=='manifest' else json.loads(raw, parse_constant=reject_constant)", 'strict-manifest-json'),
+    ('lf-framing', 'enumerate(io.BytesIO(data), 1)', 'enumerate(data.splitlines(keepends=True), 1)', 'lf-framing'),
+    ('error-budget', "while diagnostic['path'] and len((encode(failure) + '\\n').encode()) > args.max_bytes:", 'while False:', 'error-budget'),
+])
+plants.extend([
+    ('last-successful-live', "'last_successful': history.get(path, {}).get('successful')", "'last_successful': old.get('successful')", 'last-successful-live'),
+    ('history-owner', '    history = latest_source_outcomes(db)', '    db.execute(LATEST_SOURCE_SQL)\n    history = latest_source_outcomes(db)', 'history-owner'),
+    ('history-index', 'CREATE INDEX IF NOT EXISTS outcomes_source_generation ON outcomes(path,generation);', '-- omit the path/generation index', 'history-index'),
+])
+
+for field in ('path', 'dialect', 'project'):
+    expression = "strict_utf8(source[field], 'manifest.' + field, nonempty=True)"
+    plants.append(('utf8-manifest-'+field, expression,
+                   "(source[field] if field == "+repr(field)+" else "+expression+")", 'utf8-manifest-'+field))
+for name, expression, raw in (
+    ('claude-session', "strict_utf8(record['sessionId'], 'claude.sessionId', nonempty=True)", "record['sessionId']"),
+    ('codex-session', "strict_utf8(payload['id'], 'codex.session_meta.id', nonempty=True)", "payload['id']"),
+):
+    plants.append(('utf8-'+name, expression, raw, 'utf8-'+name))
+message_conditions = {
+    'claude-text': "dialect=='claude' and kind=='assistant' and isinstance(record['message']['content'],str)",
+    'claude-block': "dialect=='claude' and kind=='assistant' and isinstance(record['message']['content'],list) and any(b.get('type')=='text' for b in record['message']['content'])",
+    'claude-user-text': "dialect=='claude' and kind=='user' and isinstance(record['message']['content'],str)",
+    'claude-tool': "dialect=='claude' and kind=='user' and isinstance(record['message']['content'],list)",
+    'claude-input': "dialect=='claude' and kind=='assistant' and isinstance(record['message']['content'],list) and any(b.get('type')=='tool_use' for b in record['message']['content'])",
+    'codex-message': "dialect=='codex' and kind=='response_item' and payload.get('type')=='message' and role=='user'",
+    'codex-output': "dialect=='codex' and kind=='response_item' and payload.get('type')=='message' and role=='assistant'",
+    'function-call': "dialect=='codex' and kind=='response_item' and payload.get('type')=='function_call'",
+    'custom-call': "dialect=='codex' and kind=='response_item' and payload.get('type')=='custom_tool_call'",
+    'function-output': "dialect=='codex' and kind=='response_item' and payload.get('type')=='function_call_output'",
+    'custom-output': "dialect=='codex' and kind=='response_item' and payload.get('type')=='custom_tool_call_output'",
+    'user-event': "dialect=='codex' and kind=='event_msg' and payload.get('type')=='user_message'",
+    'agent-event': "dialect=='codex' and kind=='event_msg' and payload.get('type')=='agent_message'",
+}
+for name, condition in message_conditions.items():
+    plants.append(('utf8-'+name, "text = strict_utf8(text, 'message.text')",
+                   "text = text if ("+condition+") else strict_utf8(text, 'message.text')", 'utf8-'+name))
+
 variants = []
 for name, old, new, assertion in plants:
     assert original.count(old) == 1, name
     mutant = original.replace(old, new)
+    if name == 'manifest-shape':
+        mutant = original.replace("raise ValidationError('source-shape', 'manifest.sources', 'each source needs path, dialect and project only')", 'continue  # silently omit malformed entries')
+    if name == 'error-budget':
+        mutant = mutant.replace("if len((encode(failure) + '\\n').encode()) > args.max_bytes:", 'if False:')
     if name == 'token-erasure':
         mutant = mutant.replace("        db.execute('VACUUM')", '        pass  # retain obsolete storage')
     if name == 'repeated-event':
         mutant = original.replace("        deduplicated.append(message)", "        if message['mirror'] and any(not m['mirror'] and m['text']==message['text'] for m in deduplicated):\n            continue\n        deduplicated.append(message)")
     patch = folder / (name + '.patch')
     patch.write_text(''.join(difflib.unified_diff(original.splitlines(True), mutant.splitlines(True), fromfile='a/'+subject, tofile='b/'+subject)))
-    variants.append({'name': name, 'patch': str(patch), 'red': {'exit_code': 1, 'contains': ['ASSERTION: '+assertion, 'FAILED (failures='], 'excludes': ['ERROR:', 'skipped', 'SyntaxError', 'ImportError']}})
+    variants.append({'name': name, 'patch': str(patch), 'red': {'exit_code': 1, 'contains': ['AssertionError: ASSERTION: '+assertion+'\n', 'FAILED (failures='], 'excludes': ['ERROR:', 'skipped', 'SyntaxError', 'ImportError']}})
+
+guard_path = 'tests/fixtures/transcript_search_cli.py'
+guard_source = Path(guard_path).read_text()
+guard_mutant = guard_source.replace('sys.addaudithook(audit)', 'pass  # disable the independent read guard')
+assert guard_mutant != guard_source
+guard_patch = folder/'cli-read-control.patch'
+guard_patch.write_text(''.join(difflib.unified_diff(guard_source.splitlines(True), guard_mutant.splitlines(True), fromfile='a/'+guard_path, tofile='b/'+guard_path)))
+variants.append({'name':'cli-read-control','patch':str(guard_patch),
+                 'red':{'exit_code':1,'contains':['AssertionError: ASSERTION: cli-read-control\n','FAILED (failures='],
+                        'excludes':['ERROR:','skipped','SyntaxError','ImportError']}})
 control = folder / 'comment-control.patch'
 control.write_text(''.join(difflib.unified_diff(original.splitlines(True), original.replace('"""Explicit-source,','"""Sample-controlled explicit-source,').splitlines(True), fromfile='a/'+subject, tofile='b/'+subject)))
-inputs = [subject, 'tests/transcript_search_test.py', str(folder/'check.sh'), str(folder/'preflight.py'), str(folder/'generate.py'), *[v['patch'] for v in variants], str(control)]
+inputs = [subject, 'tests/transcript_search_test.py', 'tests/fixtures/transcript_search_cli.py', str(folder/'check.sh'), str(folder/'preflight.py'), str(folder/'generate.py'), *[v['patch'] for v in variants], str(control)]
 data = {'inputs': inputs, 'check': str(folder/'check.sh'), 'timeout': 60, 'green': {'exit_code': 0, 'contains': ['\nOK\n'], 'excludes': ['ERROR:', 'skipped', 'FAILED']}, 'variants': variants, 'controls': [{'name': 'comment-control', 'patch': str(control)}]}
 Path('2026-11-07-transcript-search-plants.json').write_text(json.dumps(data,indent=2)+'\n')
 # Refresh only after auditing the trial's artifact guards and doubles.

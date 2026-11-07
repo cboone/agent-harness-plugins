@@ -1,11 +1,11 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -149,7 +149,7 @@
-                 if not isinstance(text, str) or role not in ('user', 'assistant', 'system', 'tool', 'developer'):
-                     raise ValueError('invalid message')
+@@ -183,7 +183,7 @@
+                 if session is None:
+                     raise ValidationError('missing-session', 'message.session')
                  messages.append({'session': session, 'role': role, 'text': text,
 -                                 'line': line, 'start': start, 'end': offset, 'mirror': mirror})
 +                                 'line': line + 1, 'start': start, 'end': offset, 'mirror': mirror})
+         except ValidationError as exc:
+             diagnostics.append({'line': line, 'outcome': exc.code, 'field': exc.field})
          except (ValueError, KeyError, TypeError, UnicodeError):
-             diagnostics.append({'line': line, 'outcome': 'unsupported-or-malformed'})
-     # Pair each event with at most one adjacent response occurrence in its

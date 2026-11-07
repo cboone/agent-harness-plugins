@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -379,6 +379,8 @@
+         state = 'stale'
+     else:
+         state = 'complete'
++    if counts['stale'] or counts['partial']:
++        eligible.clear()
+     return {'state': state, 'committed_generation': published[0] if published else None,
+             'attempted_generation': attempt['generation'] if attempt else None,
+             'attempt_state': attempt['state'] if attempt else 'none',

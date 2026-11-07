@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -439,7 +439,7 @@
+                 tokens = re.findall(r'\w+', args.query or '', re.UNICODE)
+                 if not tokens:
+                     raise ValidationError('empty-query', 'query', 'search needs lexical query terms')
+-                query = ' AND '.join('"' + t + '"' for t in tokens)
++                query = ' OR '.join('"' + t + '"' for t in tokens)
+                 rows = db.execute('''SELECT messages.* FROM search_index
+                     JOIN messages ON messages.id=search_index.rowid
+                     WHERE search_index MATCH ? ORDER BY messages.id''', (query,))

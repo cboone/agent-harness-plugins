@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -141,7 +141,7 @@
+             kind = record['type']
+             payload = record.get('payload', {})
+             if dialect == 'claude' and 'sessionId' in record:
+-                session = strict_utf8(record['sessionId'], 'claude.sessionId', nonempty=True)
++                session = record['sessionId']
+             absent = object()
+             role, text, mirror = None, absent, False
+             if dialect == 'claude':

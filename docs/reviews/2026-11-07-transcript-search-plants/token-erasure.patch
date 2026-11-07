@@ -1,15 +1,15 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -175,7 +175,7 @@
- def connect(path):
+@@ -221,7 +221,7 @@
      db = sqlite3.connect(path, isolation_level=None)
-     db.row_factory = sqlite3.Row
--    db.execute('PRAGMA secure_delete=ON')
-+    db.execute('PRAGMA secure_delete=OFF')
-     db.executescript('''
-         CREATE TABLE IF NOT EXISTS attempts (
-             generation INTEGER PRIMARY KEY, manifest TEXT NOT NULL, state TEXT NOT NULL);
-@@ -270,7 +270,7 @@
+     try:
+         db.row_factory = sqlite3.Row
+-        db.execute('PRAGMA secure_delete=ON')
++        db.execute('PRAGMA secure_delete=OFF')
+         db.executescript('''
+             CREATE TABLE IF NOT EXISTS attempts (
+                 generation INTEGER PRIMARY KEY, manifest TEXT NOT NULL, state TEXT NOT NULL);
+@@ -328,7 +328,7 @@
          db.execute("UPDATE attempts SET state='publishing' WHERE generation=?", (generation,))
          db.execute('COMMIT')
          # Erase removed FTS terms from unused pages as well as searchable rows.

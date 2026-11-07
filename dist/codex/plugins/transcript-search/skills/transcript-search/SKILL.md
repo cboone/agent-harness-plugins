@@ -3,7 +3,7 @@ name: transcript-search
 description: >-
   Search explicitly approved Claude and Codex JSONL files offline. Use for
   "search transcripts" or "transcript search" with an exact source manifest.
-argument-hint: <rebuild|search|status> --manifest <absolute-path> --db <private-index> [query]
+argument-hint: <rebuild|search|status> [query] --manifest <absolute-path> --db <private-index>
 ---
 
 # Transcript search

@@ -111,6 +111,14 @@
     {
       "name": "tests/fixtures/checked-pipeline-launch-lock.py",
       "reason": "Python pipeline journal-lock probe retains the stage launch flag and recorded holder exit as JSON."
+    },
+    {
+      "name": "plugins/transcript-search/scripts/transcript-search",
+      "reason": "Python SQLite CLI, not Bash source; controlled JSON diagnostics preserve operations, validation reasons and storage error codes without source contents."
+    },
+    {
+      "name": "tests/fixtures/transcript_search_cli.py",
+      "reason": "Python sample-only CLI guard records denied reads and external activity; its trial verifies fresh reports, helper hashes, modes and process exits."
     }
   ],
   "parse_exceptions": []

@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -132,7 +132,7 @@
+@@ -163,7 +163,7 @@
                  elif item == 'function_call':
                      role, text = 'assistant', payload['arguments']
                  elif item == 'custom_tool_call':

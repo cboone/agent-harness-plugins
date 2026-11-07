@@ -1,10 +1,10 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -365,6 +365,7 @@
-         parser.error('limit must be 1..100 and max-bytes 2048..1048576')
+@@ -426,6 +426,7 @@
+     operation, context_path = 'load-manifest', args.manifest
      try:
          sources, manifest_hash = manifest(args.manifest)
 +        read_regular(str(Path(args.manifest).with_name('excluded.md')))
          if args.db in {s['path'] for s in sources} or args.db == args.manifest:
-             raise ValueError('database must differ from manifest and sources')
-         with locked_database(args.db, [args.manifest, *(s["path"] for s in sources)]) as db:
+             raise ValidationError('index-input-alias', 'db', 'database must differ from manifest and sources')
+         operation, context_path = 'open-index', args.db

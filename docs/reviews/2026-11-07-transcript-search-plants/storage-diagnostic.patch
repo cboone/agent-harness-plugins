@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -481,7 +481,7 @@
+                               remedy='Check the exact approved file and its access permissions.')
+         elif isinstance(exc, sqlite3.Error):
+             diagnostic.update(sqlite_errorcode=getattr(exc, 'sqlite_errorcode', None),
+-                              sqlite_errorname=getattr(exc, 'sqlite_errorname', None),
++                              sqlite_errorname=None,
+                               remedy='Check the private index path and storage; preserve it before repair or recreation.')
+         elif isinstance(exc, BlockingIOError):
+             error = 'index-busy'

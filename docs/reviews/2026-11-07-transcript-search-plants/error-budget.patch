@@ -1,0 +1,16 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -495,11 +495,11 @@
+                               remedy='Check the manifest schema and command arguments.')
+         failure = {'error': error, 'diagnostic': diagnostic,
+                    'coverage': {'state': 'unavailable'}, 'truncated': False}
+-        while diagnostic['path'] and len((encode(failure) + '\n').encode()) > args.max_bytes:
++        while False:
+             diagnostic['path'] = diagnostic['path'][:len(diagnostic['path']) // 2]
+             diagnostic['path_truncated'] = True
+             failure['truncated'] = True
+-        if len((encode(failure) + '\n').encode()) > args.max_bytes:
++        if False:
+             failure['diagnostic'] = {'operation': operation, 'reason': 'Failure details truncated.'}
+             failure['truncated'] = True
+         print(encode(failure))

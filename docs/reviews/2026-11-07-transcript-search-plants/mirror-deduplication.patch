@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -162,6 +162,7 @@
+@@ -198,6 +198,7 @@
              if same and previous['mirror'] and not message['mirror'] and message['line'] == previous['line'] + 1:
                  message['paired'] = True
                  deduplicated[-1] = message

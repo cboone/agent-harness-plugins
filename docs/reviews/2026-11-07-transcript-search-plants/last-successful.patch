@@ -1,11 +1,11 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -225,7 +225,7 @@
+@@ -282,7 +282,7 @@
+ def rebuild(db, sources, manifest_hash):
      generation = db.execute('SELECT coalesce(max(generation),0)+1 FROM attempts').fetchone()[0]
      db.execute('INSERT INTO attempts VALUES (?,?,?)', (generation, manifest_hash, 'running'))
-     previous = {r['path']: dict(r) for r in db.execute(
--        'SELECT o.* FROM outcomes o WHERE generation=(SELECT max(generation) FROM outcomes p WHERE p.path=o.path)')}
-+        'SELECT * FROM outcomes WHERE generation=(SELECT max(generation) FROM outcomes)')}
+-    previous = latest_source_outcomes(db)
++    previous = {path: row for path, row in latest_source_outcomes(db).items() if row['generation']==generation-1}
      collected, valid = [], []
      for source in sources:
          path, observed, diagnostics, rows = source['path'], None, [], []

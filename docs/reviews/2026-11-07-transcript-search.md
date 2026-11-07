@@ -139,14 +139,14 @@ The sample trial and complete plant manifest have a verified receipt at the same
 
 The trial records each command, exit, runtime, serialized bytes, index bytes and sidecar bytes. Measurement rows additionally name the testcase and whether the index path existed before invocation, allowing the successful recall-case rebuild and searches to be compared as cold and warm samples. Known-answer recall and message totals come from the trial output, not handwritten report figures.
 
-## Correctness review: Nit round, awaiting conductor call
+## Correctness review: Nit round
 
 Frozen head `3b8a0c27a6e4c0d2584f063a3b01ee093890d679`. Code, errors, tests, comments and types ran through the owned codex-aspects helper with gpt-6.1-sol, high effort, an 872000-token window and read-only sandboxes. Output validation, pre/post input hashes and the unchanged before/after scope were checked in the same strict call as this record. No clean end state is claimed.
 
 ### code: Uncited: The Python helper lacks the exclusion required by repository validation.
 
 - Reviewer label: `critical`.
-- Our severity: Important (proposed; conductor call pending). docs/plugin-development.md requires: "Non-Bash files in script directories need a named language-specific exclusion in the same policy." The new Python helper has no entry in bin/lib/error-output-policy.json. bin/check-fixture-environments includes this path, rejects its Python shebang without that exclusion, and exits 1, blocking make validate and make test-all.
+- Our severity: Important (conductor approved). docs/plugin-development.md requires: "Non-Bash files in script directories need a named language-specific exclusion in the same policy." The new Python helper has no entry in bin/lib/error-output-policy.json. bin/check-fixture-environments includes this path, rejects its Python shebang without that exclusion, and exits 1, blocking make validate and make test-all.
 - Take or record: take, after the severity/recurrence gate is resolved.
 - Review again: yes for product behavior; test/docs-only edits do not add a round.
 
@@ -221,3 +221,39 @@ Frozen head `3b8a0c27a6e4c0d2584f063a3b01ee093890d679`. Code, errors, tests, com
 - Review again: yes for product behavior; test/docs-only edits do not add a round.
 
 The validation blocker is a build failure, which repository rules rate Important; the reviewer Critical label needs a conductor downgrade call before fixes. Unicode and session-identity validation may extend the earlier parser-boundary class. TOOLING has been asked to decide recurrence treatment and name a structural correction covering UTF-8 manifest fields, session identities and normalized text. No implementation or further review launch proceeds before that answer.
+
+## Correctness correction authorized
+
+TOOLING mailbox sequence 000004 approved rating the reviewer Critical build
+finding Important: repository validation fails visibly; no reachable path causes
+serious harm. The original reviewer label remains above. The same reply treated
+Unicode and supplied session identities as recurrence of unvalidated parsed
+fields reaching storage/output. The named structural correction uses one strict
+UTF-8 string validator for manifest paths/labels, supplied session identities and
+all normalized message text, without coercion. Source validation failures retain
+physical-line diagnostics and suppress only that source. Decoder exception text
+never enters diagnostics.
+
+The other Nit-round takes cover byte-budget flags, controlled actionable errors,
+real locking coverage, all-terms matching, mixed-health global coverage and the
+documentation corrections. The trial additionally measures isolated external CLI
+invocations with an explicit-file read guard and a denied synthetic sentinel;
+this is application-level auditing, not a syscall trace. Code and guard hashes,
+output shapes and each invocation's measurement context are recorded.
+
+## Provenance recurrence and structural correction
+
+A new assertion exposed loss of last-successful provenance in status immediately
+after a partial interruption. The earlier rebuild correction had left coverage's
+separate latest-generation lookup intact. The failing sample probe is retained
+as `evidence/provenance-live-probe.txt`; no clean result is claimed for it.
+TOOLING mailbox sequence 000006 authorized a single latest-per-source reader
+shared by rebuild and coverage, with history used only for provenance and the
+current attempt still deciding eligibility. The correction adds the supporting
+path/generation index. Tests and plants require that owner and query-plan index
+use, as well as immediate status and subsequent rebuild provenance.
+
+Correctness round counts remain Nit round completed, first Important round next.
+The structural loop's historical end state does not substitute for these pending
+checks. Pending source and fixture changes are committed before the next private
+preflight, gated plants and frozen review launch.

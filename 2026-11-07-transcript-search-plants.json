@@ -1,5 +1,5 @@
 {
-  "inputs": ["plugins/transcript-search/scripts/transcript-search", "tests/transcript_search_test.py", "docs/reviews/2026-11-07-transcript-search-plants/check.sh", "docs/reviews/2026-11-07-transcript-search-plants/preflight.py", "docs/reviews/2026-11-07-transcript-search-plants/generate.py", "docs/reviews/2026-11-07-transcript-search-plants/recall.patch", "docs/reviews/2026-11-07-transcript-search-plants/physical-line.patch", "docs/reviews/2026-11-07-transcript-search-plants/physical-bytes.patch", "docs/reviews/2026-11-07-transcript-search-plants/retained-rows.patch", "docs/reviews/2026-11-07-transcript-search-plants/stale-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/hidden-ledger.patch", "docs/reviews/2026-11-07-transcript-search-plants/scope.patch", "docs/reviews/2026-11-07-transcript-search-plants/token-erasure.patch", "docs/reviews/2026-11-07-transcript-search-plants/bounded-json.patch", "docs/reviews/2026-11-07-transcript-search-plants/mirror-deduplication.patch", "docs/reviews/2026-11-07-transcript-search-plants/interruption-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/explicit-excerpts.patch", "docs/reviews/2026-11-07-transcript-search-plants/unreadable-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/no-discovery.patch", "docs/reviews/2026-11-07-transcript-search-plants/manifest-shape.patch", "docs/reviews/2026-11-07-transcript-search-plants/null-text.patch", "docs/reviews/2026-11-07-transcript-search-plants/custom-tool-input.patch", "docs/reviews/2026-11-07-transcript-search-plants/repeated-event.patch", "docs/reviews/2026-11-07-transcript-search-plants/artifact-collision.patch", "docs/reviews/2026-11-07-transcript-search-plants/completion-after-erasure.patch", "docs/reviews/2026-11-07-transcript-search-plants/rollback-provenance.patch", "docs/reviews/2026-11-07-transcript-search-plants/last-successful.patch", "docs/reviews/2026-11-07-transcript-search-plants/parent-link.patch", "docs/reviews/2026-11-07-transcript-search-plants/comment-control.patch"],
+  "inputs": ["plugins/transcript-search/scripts/transcript-search", "tests/transcript_search_test.py", "tests/fixtures/transcript_search_cli.py", "docs/reviews/2026-11-07-transcript-search-plants/check.sh", "docs/reviews/2026-11-07-transcript-search-plants/preflight.py", "docs/reviews/2026-11-07-transcript-search-plants/generate.py", "docs/reviews/2026-11-07-transcript-search-plants/recall.patch", "docs/reviews/2026-11-07-transcript-search-plants/physical-line.patch", "docs/reviews/2026-11-07-transcript-search-plants/physical-bytes.patch", "docs/reviews/2026-11-07-transcript-search-plants/retained-rows.patch", "docs/reviews/2026-11-07-transcript-search-plants/stale-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/hidden-ledger.patch", "docs/reviews/2026-11-07-transcript-search-plants/scope.patch", "docs/reviews/2026-11-07-transcript-search-plants/token-erasure.patch", "docs/reviews/2026-11-07-transcript-search-plants/bounded-json.patch", "docs/reviews/2026-11-07-transcript-search-plants/mirror-deduplication.patch", "docs/reviews/2026-11-07-transcript-search-plants/interruption-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/explicit-excerpts.patch", "docs/reviews/2026-11-07-transcript-search-plants/unreadable-visible.patch", "docs/reviews/2026-11-07-transcript-search-plants/no-discovery.patch", "docs/reviews/2026-11-07-transcript-search-plants/manifest-shape.patch", "docs/reviews/2026-11-07-transcript-search-plants/null-text.patch", "docs/reviews/2026-11-07-transcript-search-plants/custom-tool-input.patch", "docs/reviews/2026-11-07-transcript-search-plants/repeated-event.patch", "docs/reviews/2026-11-07-transcript-search-plants/artifact-collision.patch", "docs/reviews/2026-11-07-transcript-search-plants/completion-after-erasure.patch", "docs/reviews/2026-11-07-transcript-search-plants/rollback-provenance.patch", "docs/reviews/2026-11-07-transcript-search-plants/last-successful.patch", "docs/reviews/2026-11-07-transcript-search-plants/parent-link.patch", "docs/reviews/2026-11-07-transcript-search-plants/byte-clipping-flag.patch", "docs/reviews/2026-11-07-transcript-search-plants/all-terms.patch", "docs/reviews/2026-11-07-transcript-search-plants/mixed-health.patch", "docs/reviews/2026-11-07-transcript-search-plants/global-coverage.patch", "docs/reviews/2026-11-07-transcript-search-plants/concurrency-lock.patch", "docs/reviews/2026-11-07-transcript-search-plants/actionable-diagnostic.patch", "docs/reviews/2026-11-07-transcript-search-plants/storage-diagnostic.patch", "docs/reviews/2026-11-07-transcript-search-plants/fts-diagnostic.patch", "docs/reviews/2026-11-07-transcript-search-plants/strict-json.patch", "docs/reviews/2026-11-07-transcript-search-plants/strict-manifest-json.patch", "docs/reviews/2026-11-07-transcript-search-plants/lf-framing.patch", "docs/reviews/2026-11-07-transcript-search-plants/error-budget.patch", "docs/reviews/2026-11-07-transcript-search-plants/last-successful-live.patch", "docs/reviews/2026-11-07-transcript-search-plants/history-owner.patch", "docs/reviews/2026-11-07-transcript-search-plants/history-index.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-manifest-path.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-manifest-dialect.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-manifest-project.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-session.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-codex-session.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-text.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-block.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-user-text.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-tool.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-input.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-codex-message.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-codex-output.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-function-call.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-custom-call.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-function-output.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-custom-output.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-user-event.patch", "docs/reviews/2026-11-07-transcript-search-plants/utf8-agent-event.patch", "docs/reviews/2026-11-07-transcript-search-plants/cli-read-control.patch", "docs/reviews/2026-11-07-transcript-search-plants/comment-control.patch"],
   "check": "docs/reviews/2026-11-07-transcript-search-plants/check.sh",
   "timeout": 60,
   "green": {
@@ -13,7 +13,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/recall.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: recall", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: recall\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -22,7 +22,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/physical-line.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: physical-line", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: physical-line\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -31,7 +31,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/physical-bytes.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: physical-bytes", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: physical-bytes\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -40,7 +40,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/retained-rows.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: deletion", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: deletion\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -49,7 +49,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/stale-visible.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: stale-visible", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: stale-visible\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -58,7 +58,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/hidden-ledger.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: partial-visible", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: partial-visible\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -67,7 +67,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/scope.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: scope", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: scope\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -76,7 +76,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/token-erasure.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: fake-token-erasure", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: fake-token-erasure\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -85,7 +85,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/bounded-json.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: bounded-json", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: bounded-json\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -94,7 +94,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/mirror-deduplication.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: recall", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: recall\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -103,7 +103,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/interruption-visible.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: interruption-visible", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: interruption-visible\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -112,7 +112,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/explicit-excerpts.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: explicit-excerpts", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: explicit-excerpts\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -121,7 +121,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/unreadable-visible.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: unreadable-visible", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: unreadable-visible\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -130,7 +130,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/no-discovery.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: no-discovery", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: no-discovery\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -139,7 +139,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/manifest-shape.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: manifest-shape", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: manifest-shape\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -148,7 +148,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/null-text.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: null-text", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: null-text\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -157,7 +157,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/custom-tool-input.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: custom-tool-input", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: custom-tool-input\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -166,7 +166,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/repeated-event.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: repeated-event", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: repeated-event\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -175,7 +175,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/artifact-collision.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: artifact-collision", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: artifact-collision\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -184,7 +184,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/completion-after-erasure.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: completion-after-erasure", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: completion-after-erasure\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -193,7 +193,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/rollback-provenance.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: rollback-provenance", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: rollback-provenance\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -202,7 +202,7 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/last-successful.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: last-successful", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: last-successful\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     },
@@ -211,7 +211,313 @@
       "patch": "docs/reviews/2026-11-07-transcript-search-plants/parent-link.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["ASSERTION: parent-link", "FAILED (failures="],
+        "contains": ["AssertionError: ASSERTION: parent-link\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "byte-clipping-flag",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/byte-clipping-flag.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: byte-clipping-flag\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "all-terms",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/all-terms.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: all-terms\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "mixed-health",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/mixed-health.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: mixed-health\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "global-coverage",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/global-coverage.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: global-coverage\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "concurrency-lock",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/concurrency-lock.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: concurrency-lock\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "actionable-diagnostic",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/actionable-diagnostic.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: actionable-diagnostic\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "storage-diagnostic",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/storage-diagnostic.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: storage-diagnostic\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "fts-diagnostic",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/fts-diagnostic.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: fts-diagnostic\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "strict-json",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/strict-json.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: strict-json\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "strict-manifest-json",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/strict-manifest-json.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: strict-manifest-json\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "lf-framing",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/lf-framing.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: lf-framing\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "error-budget",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/error-budget.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: error-budget\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "last-successful-live",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/last-successful-live.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: last-successful-live\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "history-owner",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/history-owner.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: history-owner\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "history-index",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/history-index.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: history-index\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "utf8-manifest-path",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/utf8-manifest-path.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: utf8-manifest-path\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "utf8-manifest-dialect",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/utf8-manifest-dialect.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: utf8-manifest-dialect\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "utf8-manifest-project",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/utf8-manifest-project.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: utf8-manifest-project\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "utf8-claude-session",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-session.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: utf8-claude-session\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "utf8-codex-session",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/utf8-codex-session.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: utf8-codex-session\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "utf8-claude-text",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-text.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: utf8-claude-text\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "utf8-claude-block",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-block.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: utf8-claude-block\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "utf8-claude-user-text",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-user-text.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: utf8-claude-user-text\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "utf8-claude-tool",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-tool.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: utf8-claude-tool\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "utf8-claude-input",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/utf8-claude-input.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: utf8-claude-input\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "utf8-codex-message",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/utf8-codex-message.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: utf8-codex-message\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "utf8-codex-output",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/utf8-codex-output.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: utf8-codex-output\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "utf8-function-call",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/utf8-function-call.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: utf8-function-call\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "utf8-custom-call",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/utf8-custom-call.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: utf8-custom-call\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "utf8-function-output",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/utf8-function-output.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: utf8-function-output\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "utf8-custom-output",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/utf8-custom-output.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: utf8-custom-output\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "utf8-user-event",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/utf8-user-event.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: utf8-user-event\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "utf8-agent-event",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/utf8-agent-event.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: utf8-agent-event\n", "FAILED (failures="],
+        "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
+      }
+    },
+    {
+      "name": "cli-read-control",
+      "patch": "docs/reviews/2026-11-07-transcript-search-plants/cli-read-control.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["AssertionError: ASSERTION: cli-read-control\n", "FAILED (failures="],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     }

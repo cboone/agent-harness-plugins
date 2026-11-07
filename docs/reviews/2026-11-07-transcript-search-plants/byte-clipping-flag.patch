@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -400,7 +400,7 @@
+         value['truncated'] = True
+         if value['results']:
+             value['results'].pop()
+-            value['results_truncated'] = True
++            pass  # omit the result-specific flag
+         elif value['coverage']['sources']:
+             value['coverage']['sources'].pop()
+             value['coverage']['sources_truncated'] = True

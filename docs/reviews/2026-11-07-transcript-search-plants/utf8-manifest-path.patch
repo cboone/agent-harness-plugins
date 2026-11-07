@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -94,7 +94,7 @@
+     for source in sources:
+         if not isinstance(source, dict) or set(source) != {'path', 'dialect', 'project'}:
+             raise ValidationError('source-shape', 'manifest.sources', 'each source needs path, dialect and project only')
+-        source = {field: strict_utf8(source[field], 'manifest.' + field, nonempty=True)
++        source = {field: (source[field] if field == 'path' else strict_utf8(source[field], 'manifest.' + field, nonempty=True))
+                   for field in ('path', 'dialect', 'project')}
+         if '\0' in source['path']:
+             raise ValidationError('invalid-path', 'manifest.path')

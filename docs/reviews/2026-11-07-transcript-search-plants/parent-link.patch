@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -32,7 +32,7 @@
+@@ -59,7 +59,7 @@
              directory = os.open('/', os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
              opened.callback(os.close, directory)
              for component in p.parts[1:-1]:

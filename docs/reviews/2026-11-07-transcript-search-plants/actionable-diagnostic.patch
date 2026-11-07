@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -471,7 +471,7 @@
+         error = type(exc).__name__
+         if isinstance(exc, ValidationError):
+             error = exc.code
+-            diagnostic.update(field=exc.field, reason=exc.message,
++            diagnostic.update(field=exc.field, reason='Unavailable',
+                               remedy='Correct the named input field without broadening the manifest.')
+             if exc.code == 'fts5-unavailable':
+                 diagnostic['remedy'] = 'Use a Python SQLite runtime with FTS5; do not install a fallback automatically.'

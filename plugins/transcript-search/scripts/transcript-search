@@ -4,6 +4,7 @@ import argparse
 import contextlib
 import fcntl
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -14,8 +15,34 @@ import sys
 
 
 class SourceError(Exception):
-    def __init__(self, outcome):
+    def __init__(self, outcome, error_number=None):
         self.outcome = outcome
+        self.error_number = error_number
+
+
+class ValidationError(ValueError):
+    def __init__(self, code, field, message=None):
+        self.code = code
+        self.field = field
+        self.message = message or code
+
+
+def strict_utf8(value, field, nonempty=False):
+    if not isinstance(value, str):
+        raise ValidationError('expected-string', field)
+    if nonempty and not value:
+        raise ValidationError('empty-string', field)
+    try:
+        value.encode('utf-8')
+    except UnicodeError:
+        raise ValidationError('invalid-utf8', field) from None
+    return value
+
+
+def strict_json(raw, field):
+    def reject_constant(_):
+        raise ValidationError('invalid-json-number', field)
+    return json.loads(raw, parse_constant=reject_constant)
 
 
 def digest(data):
@@ -49,34 +76,37 @@ def read_regular(path):
             if identity(before) != identity(after) or identity(after) != identity(current):
                 raise SourceError('unstable')
             return data
-    except FileNotFoundError:
-        raise SourceError('missing') from None
-    except OSError:
-        raise SourceError('unreadable') from None
+    except FileNotFoundError as exc:
+        raise SourceError('missing', exc.errno) from None
+    except OSError as exc:
+        raise SourceError('unreadable', exc.errno) from None
 
 
 def manifest(path):
     raw = read_regular(path)
-    value = json.loads(raw)
+    value = strict_json(raw, 'manifest')
     if not isinstance(value, dict):
-        raise ValueError('manifest must be an object')
+        raise ValidationError('manifest-shape', 'manifest', 'manifest must be an object')
     sources = value['sources']
     if not isinstance(sources, list) or not sources:
-        raise ValueError('sources must be a nonempty list')
-    seen = set()
+        raise ValidationError('manifest-shape', 'manifest.sources', 'sources must be a nonempty list')
+    seen, normalized = set(), []
     for source in sources:
         if not isinstance(source, dict) or set(source) != {'path', 'dialect', 'project'}:
-            raise ValueError('each source needs path, dialect and project only')
-        if any(not isinstance(v, str) or not v for v in source.values()):
-            raise ValueError('source labels must be nonempty strings')
+            raise ValidationError('source-shape', 'manifest.sources', 'each source needs path, dialect and project only')
+        source = {field: strict_utf8(source[field], 'manifest.' + field, nonempty=True)
+                  for field in ('path', 'dialect', 'project')}
+        if '\0' in source['path']:
+            raise ValidationError('invalid-path', 'manifest.path')
         p = Path(source['path'])
         if (not p.is_absolute() or str(p) != source['path'] or '..' in p.parts
                 or any(c in str(p) for c in '*?[]') or str(p) in seen):
-            raise ValueError('paths must be unique, exact absolute paths without globs')
+            raise ValidationError('invalid-path', 'manifest.path', 'paths must be unique, exact absolute paths without globs')
         if source['dialect'] not in ('claude', 'codex'):
-            raise ValueError('dialect must be claude or codex')
+            raise ValidationError('invalid-dialect', 'manifest.dialect', 'dialect must be claude or codex')
         seen.add(str(p))
-    return sources, digest(raw)
+        normalized.append(source)
+    return normalized, digest(raw)
 
 
 def content_text(content):
@@ -94,23 +124,24 @@ def content_text(content):
         elif kind == 'tool_result':
             texts.append(content_text(block['content']))
         elif kind == 'tool_use':
-            texts.append(json.dumps(block['input'], ensure_ascii=False))
+            texts.append(json.dumps(block['input'], ensure_ascii=False, allow_nan=False))
         elif kind not in ('thinking', 'redacted_thinking', 'image', 'input_image'):
             raise ValueError('unknown content block')
     return '\n'.join(texts)
 
 
 def parse(data, dialect):
-    messages, diagnostics, offset, session = [], [], 0, ''
-    for line, raw in enumerate(data.splitlines(keepends=True), 1):
+    messages, diagnostics, offset, session = [], [], 0, None
+    for line, raw in enumerate(io.BytesIO(data), 1):
         start, offset = offset, offset + len(raw)
         if not raw.strip():
             continue
         try:
-            record = json.loads(raw)
+            record = strict_json(raw, 'record')
             kind = record['type']
             payload = record.get('payload', {})
-            session = str(record.get('sessionId', session))
+            if dialect == 'claude' and 'sessionId' in record:
+                session = strict_utf8(record['sessionId'], 'claude.sessionId', nonempty=True)
             absent = object()
             role, text, mirror = None, absent, False
             if dialect == 'claude':
@@ -122,7 +153,7 @@ def parse(data, dialect):
                                   'queue-operation', 'last-prompt'):
                     raise ValueError('unknown Claude record')
             elif kind == 'session_meta':
-                session = str(payload['id'])
+                session = strict_utf8(payload['id'], 'codex.session_meta.id', nonempty=True)
             elif kind == 'response_item':
                 item = payload['type']
                 if item == 'message':
@@ -146,10 +177,15 @@ def parse(data, dialect):
             elif kind not in ('turn_context', 'compacted'):
                 raise ValueError('unknown Codex record')
             if text is not absent:
-                if not isinstance(text, str) or role not in ('user', 'assistant', 'system', 'tool', 'developer'):
-                    raise ValueError('invalid message')
+                text = strict_utf8(text, 'message.text')
+                if role not in ('user', 'assistant', 'system', 'tool', 'developer'):
+                    raise ValidationError('unsupported-role', 'message.role')
+                if session is None:
+                    raise ValidationError('missing-session', 'message.session')
                 messages.append({'session': session, 'role': role, 'text': text,
                                  'line': line, 'start': start, 'end': offset, 'mirror': mirror})
+        except ValidationError as exc:
+            diagnostics.append({'line': line, 'outcome': exc.code, 'field': exc.field})
         except (ValueError, KeyError, TypeError, UnicodeError):
             diagnostics.append({'line': line, 'outcome': 'unsupported-or-malformed'})
     # Pair each event with at most one adjacent response occurrence in its
@@ -172,26 +208,41 @@ def parse(data, dialect):
     return deduplicated, diagnostics
 
 
+def require_fts5():
+    with contextlib.closing(sqlite3.connect(':memory:')) as probe:
+        try:
+            probe.execute('CREATE VIRTUAL TABLE capability_probe USING fts5(text)')
+        except sqlite3.OperationalError:
+            raise ValidationError('fts5-unavailable', 'runtime.sqlite') from None
+
+
 def connect(path):
+    require_fts5()
     db = sqlite3.connect(path, isolation_level=None)
-    db.row_factory = sqlite3.Row
-    db.execute('PRAGMA secure_delete=ON')
-    db.executescript('''
-        CREATE TABLE IF NOT EXISTS attempts (
-            generation INTEGER PRIMARY KEY, manifest TEXT NOT NULL, state TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS outcomes (
-            generation INTEGER, path TEXT, dialect TEXT, project TEXT, outcome TEXT,
-            observed TEXT, successful TEXT, diagnostics TEXT,
-            PRIMARY KEY(generation,path));
-        CREATE TABLE IF NOT EXISTS publication (generation INTEGER);
-        CREATE TABLE IF NOT EXISTS messages (
-            id INTEGER PRIMARY KEY, path TEXT, dialect TEXT, project TEXT, session TEXT,
-            role TEXT, hash TEXT, line INTEGER, start INTEGER, end INTEGER, text TEXT);
-        CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5(text);
-    ''')
-    # A running attempt cannot retain its old completion claim after restart.
-    db.execute("UPDATE attempts SET state='interrupted' WHERE state IN ('running','publishing')")
-    return db
+    try:
+        db.row_factory = sqlite3.Row
+        db.execute('PRAGMA secure_delete=ON')
+        db.executescript('''
+            CREATE TABLE IF NOT EXISTS attempts (
+                generation INTEGER PRIMARY KEY, manifest TEXT NOT NULL, state TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS outcomes (
+                generation INTEGER, path TEXT, dialect TEXT, project TEXT, outcome TEXT,
+                observed TEXT, successful TEXT, diagnostics TEXT,
+                PRIMARY KEY(generation,path));
+        CREATE INDEX IF NOT EXISTS outcomes_source_generation ON outcomes(path,generation);
+            CREATE TABLE IF NOT EXISTS publication (generation INTEGER);
+            CREATE TABLE IF NOT EXISTS messages (
+                id INTEGER PRIMARY KEY, path TEXT, dialect TEXT, project TEXT, session TEXT,
+                role TEXT, hash TEXT, line INTEGER, start INTEGER, end INTEGER, text TEXT);
+            CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5(text);
+        ''')
+        # A running attempt cannot retain its old completion claim after restart.
+        db.execute("UPDATE attempts SET state='interrupted' WHERE state IN ('running','publishing')")
+        return db
+    except BaseException:
+        db.close()
+        raise
+
 
 
 @contextlib.contextmanager
@@ -200,19 +251,19 @@ def locked_database(path, inputs):
     artifacts = [Path(str(p) + suffix) for suffix in ('', '-journal', '-wal', '-shm', '.lock')]
     for artifact in artifacts:
         if any(component.is_symlink() for component in (artifact, *artifact.parents)):
-            raise ValueError('database artifact contains a link')
+            raise ValidationError('index-link', 'db', 'database artifact contains a link')
         if artifact.exists():
             info = artifact.stat()
             if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
-                raise ValueError('database artifact is not an unaliased regular file')
+                raise ValidationError('index-alias', 'db', 'database artifact is not an unaliased regular file')
         for source in inputs:
             if artifact == Path(source) or (artifact.exists() and Path(source).exists()
                                            and os.path.samefile(artifact, source)):
-                raise ValueError('database artifact aliases an input')
+                raise ValidationError('index-input-alias', 'db', 'database artifact aliases an input')
     fd = os.open(str(p) + '.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, 'rb') as lock:
         if not stat.S_ISREG(os.fstat(lock.fileno()).st_mode):
-            raise ValueError('database is not regular')
+            raise ValidationError('index-type', 'db', 'database is not regular')
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         db = connect(path)
         try:
@@ -221,11 +272,17 @@ def locked_database(path, inputs):
             db.close()
 
 
+LATEST_SOURCE_SQL = 'SELECT o.* FROM outcomes o WHERE generation=(SELECT max(generation) FROM outcomes p WHERE p.path=o.path)'
+
+
+def latest_source_outcomes(db):
+    return {row['path']: dict(row) for row in db.execute(LATEST_SOURCE_SQL)}
+
+
 def rebuild(db, sources, manifest_hash):
     generation = db.execute('SELECT coalesce(max(generation),0)+1 FROM attempts').fetchone()[0]
     db.execute('INSERT INTO attempts VALUES (?,?,?)', (generation, manifest_hash, 'running'))
-    previous = {r['path']: dict(r) for r in db.execute(
-        'SELECT o.* FROM outcomes o WHERE generation=(SELECT max(generation) FROM outcomes p WHERE p.path=o.path)')}
+    previous = latest_source_outcomes(db)
     collected, valid = [], []
     for source in sources:
         path, observed, diagnostics, rows = source['path'], None, [], []
@@ -239,6 +296,7 @@ def rebuild(db, sources, manifest_hash):
                 raise SourceError('unstable')
         except SourceError as exc:
             outcome = exc.outcome
+            diagnostics.append({'outcome': exc.outcome, 'errno': exc.error_number})
         successful = previous.get(path, {}).get('successful')
         db.execute('INSERT INTO outcomes VALUES (?,?,?,?,?,?,?,?)',
                    (generation, path, source['dialect'], source['project'], outcome,
@@ -285,6 +343,7 @@ def coverage(db, sources, manifest_hash):
     latest = {r['path']: dict(r) for r in db.execute('SELECT * FROM outcomes WHERE generation=?',
               (attempt['generation'] if attempt else 0,))}
     committed = {r['path']: r['hash'] for r in db.execute('SELECT DISTINCT path,hash FROM messages')}
+    history = latest_source_outcomes(db)
     counts = {'stale': 0, 'failed': 0, 'missing': 0, 'partial': 0, 'removed': 0}
     details, eligible = [], set()
     same_manifest = bool(attempt and attempt['manifest'] == manifest_hash)
@@ -308,7 +367,7 @@ def coverage(db, sources, manifest_hash):
         else:
             counts['failed'] += 1
         details.append({'path': path, 'outcome': state, 'observed': current,
-                        'last_successful': old.get('successful'),
+                        'last_successful': history.get(path, {}).get('successful'),
                         'diagnostics': json.loads(old.get('diagnostics', '[]'))[:10]})
     listed = {s['path'] for s in sources}
     counts['removed'] = len((set(committed) | {p for p,r in latest.items() if r['outcome'] == 'removed'}) - listed)
@@ -341,11 +400,12 @@ def bounded_output(value, maximum):
         value['truncated'] = True
         if value['results']:
             value['results'].pop()
+            value['results_truncated'] = True
         elif value['coverage']['sources']:
             value['coverage']['sources'].pop()
             value['coverage']['sources_truncated'] = True
         else:
-            raise ValueError('output budget too small for coverage summary')
+            raise ValidationError('output-budget', 'max-bytes', 'output budget too small for coverage summary')
 
 
 def main():
@@ -363,11 +423,14 @@ def main():
     args = parser.parse_args()
     if not 1 <= args.limit <= 100 or not 2048 <= args.max_bytes <= 1048576:
         parser.error('limit must be 1..100 and max-bytes 2048..1048576')
+    operation, context_path = 'load-manifest', args.manifest
     try:
         sources, manifest_hash = manifest(args.manifest)
         if args.db in {s['path'] for s in sources} or args.db == args.manifest:
-            raise ValueError('database must differ from manifest and sources')
+            raise ValidationError('index-input-alias', 'db', 'database must differ from manifest and sources')
+        operation, context_path = 'open-index', args.db
         with locked_database(args.db, [args.manifest, *(s["path"] for s in sources)]) as db:
+            operation = args.command
             if args.command == 'rebuild':
                 rebuild(db, sources, manifest_hash)
             report, eligible = coverage(db, sources, manifest_hash)
@@ -375,7 +438,7 @@ def main():
             if args.command == 'search':
                 tokens = re.findall(r'\w+', args.query or '', re.UNICODE)
                 if not tokens:
-                    raise ValueError('search needs lexical query terms')
+                    raise ValidationError('empty-query', 'query', 'search needs lexical query terms')
                 query = ' AND '.join('"' + t + '"' for t in tokens)
                 rows = db.execute('''SELECT messages.* FROM search_index
                     JOIN messages ON messages.id=search_index.rowid
@@ -402,9 +465,44 @@ def main():
             print(bounded_output(value, args.max_bytes))
             return {'complete': 0, 'stale': 3, 'incomplete': 4}[report['state']]
     except (SourceError, ValueError, KeyError, TypeError, sqlite3.Error, OSError) as exc:
-        # Never print source contents or decoder exception text.
-        print(encode({'error': exc.outcome if isinstance(exc, SourceError) else type(exc).__name__,
-                      'coverage': {'state': 'unavailable'}}))
+        # Only controlled validation text and operating-system/SQLite codes
+        # enter diagnostics; decoder exceptions can contain source bytes.
+        diagnostic = {'operation': operation, 'path': context_path}
+        error = type(exc).__name__
+        if isinstance(exc, ValidationError):
+            error = exc.code
+            diagnostic.update(field=exc.field, reason=exc.message,
+                              remedy='Correct the named input field without broadening the manifest.')
+            if exc.code == 'fts5-unavailable':
+                diagnostic['remedy'] = 'Use a Python SQLite runtime with FTS5; do not install a fallback automatically.'
+        elif isinstance(exc, SourceError):
+            error = exc.outcome
+            diagnostic.update(errno=exc.error_number, reason=exc.outcome,
+                              remedy='Check the exact approved file and its access permissions.')
+        elif isinstance(exc, sqlite3.Error):
+            diagnostic.update(sqlite_errorcode=getattr(exc, 'sqlite_errorcode', None),
+                              sqlite_errorname=getattr(exc, 'sqlite_errorname', None),
+                              remedy='Check the private index path and storage; preserve it before repair or recreation.')
+        elif isinstance(exc, BlockingIOError):
+            error = 'index-busy'
+            diagnostic.update(errno=exc.errno, reason='Another invocation holds this private index.',
+                              remedy='Retry after the active invocation finishes.')
+        elif isinstance(exc, OSError):
+            diagnostic.update(errno=exc.errno,
+                              remedy='Check the exact path, access permissions and available storage.')
+        else:
+            diagnostic.update(reason='Invalid input encoding or structure.',
+                              remedy='Check the manifest schema and command arguments.')
+        failure = {'error': error, 'diagnostic': diagnostic,
+                   'coverage': {'state': 'unavailable'}, 'truncated': False}
+        while diagnostic['path'] and len((encode(failure) + '\n').encode()) > args.max_bytes:
+            diagnostic['path'] = diagnostic['path'][:len(diagnostic['path']) // 2]
+            diagnostic['path_truncated'] = True
+            failure['truncated'] = True
+        if len((encode(failure) + '\n').encode()) > args.max_bytes:
+            failure['diagnostic'] = {'operation': operation, 'reason': 'Failure details truncated.'}
+            failure['truncated'] = True
+        print(encode(failure))
         return 2
 
 

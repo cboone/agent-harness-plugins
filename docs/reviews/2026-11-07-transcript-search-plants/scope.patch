@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -383,7 +383,7 @@
+@@ -446,7 +446,7 @@
                  for row in rows:
                      if row['path'] not in eligible:
                          continue

@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -197,7 +197,7 @@
+@@ -248,7 +248,7 @@
  @contextlib.contextmanager
  def locked_database(path, inputs):
      p = Path(path)
@@ -8,4 +8,4 @@
 +    artifacts = [Path(str(p) + suffix) for suffix in ('',)]
      for artifact in artifacts:
          if any(component.is_symlink() for component in (artifact, *artifact.parents)):
-             raise ValueError('database artifact contains a link')
+             raise ValidationError('index-link', 'db', 'database artifact contains a link')

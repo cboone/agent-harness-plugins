@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -42,7 +42,7 @@
+ def strict_json(raw, field):
+     def reject_constant(_):
+         raise ValidationError('invalid-json-number', field)
+-    return json.loads(raw, parse_constant=reject_constant)
++    return json.loads(raw) if field=='manifest' else json.loads(raw, parse_constant=reject_constant)
+ 
+ 
+ def digest(data):

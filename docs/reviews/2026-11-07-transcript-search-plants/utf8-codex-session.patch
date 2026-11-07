@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -153,7 +153,7 @@
+                                   'queue-operation', 'last-prompt'):
+                     raise ValueError('unknown Claude record')
+             elif kind == 'session_meta':
+-                session = strict_utf8(payload['id'], 'codex.session_meta.id', nonempty=True)
++                session = payload['id']
+             elif kind == 'response_item':
+                 item = payload['type']
+                 if item == 'message':

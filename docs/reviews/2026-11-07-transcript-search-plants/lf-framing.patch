@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -132,7 +132,7 @@
+ 
+ def parse(data, dialect):
+     messages, diagnostics, offset, session = [], [], 0, None
+-    for line, raw in enumerate(io.BytesIO(data), 1):
++    for line, raw in enumerate(data.splitlines(keepends=True), 1):
+         start, offset = offset, offset + len(raw)
+         if not raw.strip():
+             continue

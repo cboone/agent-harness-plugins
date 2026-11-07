@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -177,7 +177,7 @@
+             elif kind not in ('turn_context', 'compacted'):
+                 raise ValueError('unknown Codex record')
+             if text is not absent:
+-                text = strict_utf8(text, 'message.text')
++                text = text if (dialect=='claude' and kind=='assistant' and isinstance(record['message']['content'],list) and any(b.get('type')=='text' for b in record['message']['content'])) else strict_utf8(text, 'message.text')
+                 if role not in ('user', 'assistant', 'system', 'tool', 'developer'):
+                     raise ValidationError('unsupported-role', 'message.role')
+                 if session is None:

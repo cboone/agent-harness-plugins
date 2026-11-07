@@ -1,0 +1,11 @@
+--- a/plugins/transcript-search/scripts/transcript-search
++++ b/plugins/transcript-search/scripts/transcript-search
+@@ -217,7 +217,7 @@
+ 
+ 
+ def connect(path):
+-    require_fts5()
++    pass  # omit capability classification
+     db = sqlite3.connect(path, isolation_level=None)
+     try:
+         db.row_factory = sqlite3.Row

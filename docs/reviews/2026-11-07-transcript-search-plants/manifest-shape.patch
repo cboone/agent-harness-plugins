@@ -1,11 +1,11 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -65,7 +65,7 @@
-         raise ValueError('sources must be a nonempty list')
-     seen = set()
+@@ -93,7 +93,7 @@
+     seen, normalized = set(), []
      for source in sources:
--        if not isinstance(source, dict) or set(source) != {'path', 'dialect', 'project'}:
-+        if set(source) != {'path', 'dialect', 'project'}:
-             raise ValueError('each source needs path, dialect and project only')
-         if any(not isinstance(v, str) or not v for v in source.values()):
-             raise ValueError('source labels must be nonempty strings')
+         if not isinstance(source, dict) or set(source) != {'path', 'dialect', 'project'}:
+-            raise ValidationError('source-shape', 'manifest.sources', 'each source needs path, dialect and project only')
++            continue  # silently omit malformed entries
+         source = {field: strict_utf8(source[field], 'manifest.' + field, nonempty=True)
+                   for field in ('path', 'dialect', 'project')}
+         if '\0' in source['path']:

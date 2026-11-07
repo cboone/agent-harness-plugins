@@ -1,6 +1,6 @@
 --- a/plugins/transcript-search/scripts/transcript-search
 +++ b/plugins/transcript-search/scripts/transcript-search
-@@ -163,6 +163,8 @@
+@@ -199,6 +199,8 @@
                  message['paired'] = True
                  deduplicated[-1] = message
                  continue
