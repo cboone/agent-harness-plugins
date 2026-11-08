@@ -9,6 +9,7 @@ import uuid
 import json
 import math
 import os
+import runpy
 from pathlib import Path
 import selectors
 import signal
@@ -25,6 +26,33 @@ IO_LIMIT = 15
 ACTIVE_DEADLINE = ContextVar("supervision_deadline", default=None)
 ACTIVE_RUNTIME = ContextVar("supervision_runtime", default=None)
 AUDIT_CACHE = {}
+
+
+def helper_bundle_identity():
+    raw = os.environ.get("HELPER_BUNDLE_IDENTITY")
+    if raw is None:
+        scripts = Path(__file__).resolve().parent
+        if (scripts.parent / ".claude-plugin/plugin.json").is_file():
+            return runpy.run_path(str(scripts / "helper-snapshot"))["describe"](scripts.parent)
+        # Standalone source fixtures have no plugin metadata or reference tree.
+        files = {}
+        for name in ("checked-gate", "checked-plant", "checked_core.py"):
+            path = scripts / name
+            if path.is_file():
+                data, mode = read_regular(path)
+                files[name] = dict(sha256=digest(data), mode=mode)
+        return dict(name="standalone", version="unbundled", sha256=digest(encode_json(files, sort_keys=True).encode()))
+    value = parse_json(raw)
+    require(isinstance(value, dict) and set(value) == {"name", "version", "sha256"}
+            and all(isinstance(v, str) and v for v in value.values())
+            and len(value["sha256"]) == 64
+            and all(c in "0123456789abcdef" for c in value["sha256"]), "invalid helper bundle identity")
+    return value
+
+
+def require_helper_bundle(value):
+    require(value.get("helper_bundle") == helper_bundle_identity(),
+            "helper bundle mismatch; use the snapshot that produced this evidence")
 
 
 def remaining(deadline, phase):
@@ -1020,6 +1048,7 @@ def fold_receipt(facts):
             value["complete"], requested_success = True, data["success"]
         elif kind == "journal-error":
             value["journal_errors"].append(data["cause"])
+    value["helper_bundle"] = facts[0]["data"].get("helper_bundle")
     manifest = value["manifest"]
     if isinstance(manifest, dict) and isinstance(manifest.get("checks"), list):
         for index, declaration in enumerate(manifest["checks"]):

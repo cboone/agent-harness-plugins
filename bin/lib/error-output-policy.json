@@ -111,6 +111,30 @@
     {
       "name": "tests/fixtures/checked-pipeline-launch-lock.py",
       "reason": "Python pipeline journal-lock probe retains the stage launch flag and recorded holder exit as JSON."
+    },
+    {
+      "name": "plugins/plant-defects/scripts/helper-snapshot",
+      "reason": "Python snapshot launcher verifies complete bundles, leaves diagnostics live and preserves the invoked command exit through exec; not Bash source."
+    },
+    {
+      "name": "plugins/review-pr-with-codex/scripts/helper-snapshot",
+      "reason": "Python snapshot launcher verifies complete bundles, leaves diagnostics live and preserves the invoked command exit through exec; not Bash source."
+    },
+    {
+      "name": "plugins/review-until-clean/scripts/helper-snapshot",
+      "reason": "Python snapshot launcher verifies complete bundles, leaves diagnostics live and preserves the invoked command exit through exec; not Bash source."
+    },
+    {
+      "name": "plugins/review-anti-patterns/scripts/helper-snapshot",
+      "reason": "Python snapshot launcher verifies complete bundles, leaves diagnostics live and preserves the invoked command exit through exec; not Bash source."
+    },
+    {
+      "name": "plugins/trim-comments/scripts/helper-snapshot",
+      "reason": "Python snapshot launcher verifies complete bundles, leaves diagnostics live and preserves the invoked command exit through exec; not Bash source."
+    },
+    {
+      "name": "plugins/trim-text/scripts/helper-snapshot",
+      "reason": "Python snapshot launcher verifies complete bundles, leaves diagnostics live and preserves the invoked command exit through exec; not Bash source."
     }
   ],
   "parse_exceptions": []

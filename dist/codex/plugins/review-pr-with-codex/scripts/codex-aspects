@@ -2,22 +2,35 @@
 # codex-aspects -- Render, run and validate the review-pr-with-codex aspects.
 set -euo pipefail
 
+if [[ -n "${HELPER_SNAPSHOT_PATH+x}${HELPER_SNAPSHOT_HASH+x}${HELPER_BUNDLE_IDENTITY+x}" ]]; then
+  uv run --script "$(dirname "${BASH_SOURCE[0]}")/helper-snapshot" check \
+    "${HELPER_SNAPSHOT_PATH:?snapshot path is required}" "${HELPER_SNAPSHOT_HASH:?snapshot manifest hash is required}" "${BASH_SOURCE[0]}" > /dev/null || exit 1
+fi
+
 # Only the child wrapper establishes aspect process groups.
 set +m
 
 # Make `set -e` apply inside command substitutions, where Bash supports it.
 shopt -s inherit_errexit 2> /dev/null || true # error-output-allow: Bash 3.2 lacks inherit_errexit; later commands check status explicitly
 
-SCRIPT_NAME="$(basename "$0")"
+SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
 readonly SCRIPT_NAME
 
 # Found relative to this script rather than ${CLAUDE_PLUGIN_ROOT}, which Codex
 # CLI does not substitute in skills.
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd -P)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 ASPECTS_DIR="${CODEX_ASPECTS_DIR:-${SCRIPT_DIR}/../skills/review-pr-with-codex/references/aspects}"
 readonly SCRIPT_DIR ASPECTS_DIR
+if [[ -n "${HELPER_SNAPSHOT_PATH:-}" ]]; then
+  bundled_aspects="$(cd "${SCRIPT_DIR}/../skills/review-pr-with-codex/references/aspects" && pwd -P)"
+  selected_aspects="$(cd "${ASPECTS_DIR}" && pwd -P)"
+  if [[ "${selected_aspects}" != "${bundled_aspects}" ]]; then
+    echo "${SCRIPT_NAME}: aspect references are outside the verified snapshot bundle" >&2
+    exit 1
+  fi
+fi
 # shellcheck source=plugins/review-pr-with-codex/scripts/review-git.bash
-source "${SCRIPT_DIR}/review-git.bash"
+source "${SCRIPT_DIR}/review-git.bash" || exit 1
 
 KNOWN_ASPECTS=(code errors tests comments types simplify cleanup-reuse cleanup-simplification cleanup-efficiency cleanup-altitude)
 readonly KNOWN_ASPECTS
@@ -367,6 +380,10 @@ function require_aspect() {
 }
 
 function require_scope_file() {
+  jq -e --argjson bundle "${HELPER_BUNDLE_IDENTITY:-null}" \
+    '.helper_bundle == $bundle' "${1}" > /dev/null \
+    || die "helper bundle mismatch; use the snapshot that produced this scope"
+
   local scope="${1}"
 
   [[ -n "${scope}" ]] || die "--scope is required"
@@ -459,6 +476,17 @@ function print_schema() {
       },
       "type": "array"
     },
+    "helper_bundle": {
+      "description": "Producing helper bundle copied from the prompt; null for legacy direct invocations.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string"},
+        "version": {"type": "string"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      },
+      "required": ["name", "version", "sha256"]
+    },
     "reviewed": {
       "description": "Snapshot identifier the review ran against, copied from the prompt.",
       "type": "string"
@@ -473,15 +501,15 @@ function print_schema() {
       "type": "string"
     }
   },
-  "required": ["aspect", "findings", "reviewed", "strengths", "summary"],
+  "required": ["aspect", "findings", "helper_bundle", "reviewed", "strengths", "summary"],
   "type": "object"
 }
 SCHEMA_TEXT
 }
 
-# valid_output: the schema above, checked in jq, since no JSON Schema validator
-# can be assumed on the user's machine. Paths use safe_path rather than the
-# schema's pattern, which jq can express directly.
+# Validate current replies and legacy replies without helper_bundle. Snapshot
+# status and gate checks require matching provenance. Paths use safe_path
+# rather than the schema pattern.
 #
 # The $ names are jq variables and the single quotes keep them from the shell.
 # shellcheck disable=SC2016
@@ -497,9 +525,15 @@ VALIDATE_DEFS="${JQ_PATH_DEFS}"'
     and (.line == null or (.line | type == "number" and . == floor and . >= 1))
     and (.severity | IN("critical", "important", "suggestion"))
     and (.title | type == "string");
+  def valid_bundle:
+    . == null or (type == "object" and exact_keys(["name", "version", "sha256"])
+      and ([.name, .version] | all(type == "string" and length > 0))
+      and (.sha256 | type == "string" and test("^[0-9a-f]{64}$")));
   def valid_output:
     type == "object"
-    and exact_keys(["aspect", "findings", "reviewed", "strengths", "summary"])
+    and (exact_keys(["aspect", "findings", "reviewed", "strengths", "summary"])
+      or exact_keys(["aspect", "findings", "helper_bundle", "reviewed", "strengths", "summary"]))
+    and (.helper_bundle | valid_bundle)
     and (.aspect | type == "string")
     and (.findings | type == "array" and all(finding))
     and (.reviewed | type == "string")
@@ -528,11 +562,13 @@ function aspect_status() {
     # Reads the file as a list of values: over the raw stream, `jq -e` reports
     # on the last value, so an invalid object followed by a valid one would
     # pass. A parse error exits non-zero, which is the not-JSON case.
-    reason="$(jq -n -r --arg aspect "${aspect}" --arg snapshot "${snapshot}" "${VALIDATE_DEFS}"'
+    reason="$(jq -n -r --arg aspect "${aspect}" --arg snapshot "${snapshot}" --argjson bundle "${HELPER_BUNDLE_IDENTITY:-null}" "${VALIDATE_DEFS}"'
       [inputs] as $values
       | if ($values | length) == 0 then "the output is not JSON"
         elif ($values | length) > 1 then "the output holds \($values | length) JSON values, not one"
         elif ($values[0] | valid_output | not) then "the output does not match the schema"
+        elif $bundle != null and ($values[0] | has("helper_bundle") | not) then "the output has no helper_bundle provenance"
+        elif $values[0].helper_bundle != $bundle then "the output names a different helper bundle"
         elif $values[0].aspect != $aspect then "the output names a different aspect"
         elif $values[0].reviewed != $snapshot then "the output reviewed a different snapshot"
         else "" end
@@ -545,6 +581,7 @@ function aspect_status() {
     --arg exit_code "${exit_code}" \
     --arg output "${output}" \
     --arg log "${log}" \
+    --argjson bundle "${HELPER_BUNDLE_IDENTITY:-null}" \
     --slurpfile members "${members}" \
     '{
       aspect: $aspect,
@@ -553,7 +590,8 @@ function aspect_status() {
       exit_code: (if $exit_code == "" then null else ($exit_code | tonumber) end),
       output: $output,
       log: (if $log == "" then null else $log end),
-      membership_paths: ($members[0] | map(.path))
+      membership_paths: ($members[0] | map(.path)),
+      helper_bundle: $bundle
     }' \
     || die "could not build the status for the ${aspect} aspect"
 }
@@ -837,6 +875,7 @@ else.
 GUIDE_TEXT
   printf -- '- Set "aspect" to exactly: %s\n' "${aspect}"
   printf -- '- Set "reviewed" to exactly: %s\n' "${snapshot}"
+  printf -- '- Set "helper_bundle" to exactly this JSON: %s\n' "${HELPER_BUNDLE_IDENTITY:-null}"
   cat << 'CONTRACT_TEXT'
 - Severity "critical" means it must be fixed before merging, "important" that
   it should be fixed, and "suggestion" that it would be nice to have.
@@ -870,12 +909,13 @@ INLINE_CLEANUP
   members="$(mktemp "${TMP_DIR}/cleanup-members.XXXXXX")" || return 1
   review_read_membership "${scope}" > "${members}" || return 1
   expected="$(printf '%s\n' "${angles[@]}" | jq -Rs 'split("\n") | map(select(length > 0)) | sort')" || return 1
-  reason="$(jq -r -n --argjson expected "${expected}" --slurpfile members "${members}" '
+  reason="$(jq -r -n --argjson expected "${expected}" --argjson bundle "${HELPER_BUNDLE_IDENTITY:-null}" --slurpfile members "${members}" '
     [inputs] as $v
     | if ($v | length) != 1 or ($v[0] | type) != "array" then "statuses must be one array"
       elif ($v[0] | map(.aspect) | sort) != $expected then "cleanup angle coverage is missing or duplicated"
       elif any($v[0][]; .status != "ok" or (.exit_code != null and .exit_code != 0)) then "a cleanup reviewer failed"
       elif any($v[0][]; .membership_paths != ($members[0] | map(.path))) then "cleanup membership differs from the current scope"
+      elif any($v[0][]; .helper_bundle != $bundle) then "cleanup status names a different helper bundle"
       else "" end
   ' "${cleanup_dir}/statuses.json")" || {
     printf 'Could not read cleanup statuses at %s; rerun cleanup against the current scope\n' "${cleanup_dir}/statuses.json" >&2
@@ -968,15 +1008,18 @@ function cmd_gate() {
     "${statuses}" > /dev/null 2>&1 || die "aspect statuses are invalid" # error-output-allow: invalid statuses receive the explicit invalid-statuses diagnostic
   jq -n --slurpfile before "${scope}" --slurpfile after "${after}" --slurpfile results "${results}" \
     --slurpfile before_members "${before_members}" --slurpfile after_members "${after_members}" \
-    --slurpfile statuses "${statuses}" --argjson expected "${expected}" '
+    --slurpfile statuses "${statuses}" --argjson expected "${expected}" --argjson bundle "${HELPER_BUNDLE_IDENTITY:-null}" '
     (if ($expected | unique | length) != ($expected | length) then "a selected aspect is duplicated"
      elif ($statuses[0] | map(.aspect) | sort) != $expected or any($statuses[0][]; .status != "ok")
        then "a selected review aspect failed or is missing"
      elif any($statuses[0][]; .membership_paths != ($before_members[0] | map(.path)))
        then "a selected aspect status used different review membership"
+     elif any($statuses[0][]; .helper_bundle != $bundle) then "a selected aspect status names a different helper bundle"
      elif ($results[0] | map(.aspect) | sort) != $expected then "review results do not match selected aspects"
      elif $before[0].snapshot != $after[0].snapshot then "the review scope changed; see scope-validity.md"
      elif $before_members[0] != $after_members[0] then "the review membership changed"
+     elif $bundle != null and any($results[0][]; has("helper_bundle") | not) then "a review has no helper_bundle provenance"
+     elif any($results[0][]; .helper_bundle != $bundle) then "a review names a different helper bundle"
      elif any($results[0][]; .reviewed != $before[0].snapshot) then "a review names another snapshot"
      elif any($results[0][].findings[]; .severity == "critical") then "a review reported a Critical finding"
      else null end) as $reason

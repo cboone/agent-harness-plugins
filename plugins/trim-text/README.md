@@ -32,6 +32,8 @@ How it applies the result depends on the input:
 
 ## Requirements
 
+Complete helper bundles are snapshotted into a task-owned directory and verified before each invocation. Snapshot creation and verification require [`uv`](https://docs.astral.sh/uv/) and `jq`. Keep the producing snapshot with its results; cache updates do not change that copy.
+
 - The [GitHub CLI](https://cli.github.com/), authenticated, for PR and issue bodies and current-branch PR lookups.
 - A Git repository for file paths.
 - `realpath` (GNU coreutils, or macOS 13 and later) for a symlinked instruction file such as `CLAUDE.md`.

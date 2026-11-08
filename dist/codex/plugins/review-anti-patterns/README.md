@@ -35,6 +35,8 @@ The existing JSON shape is unchanged. Its final result aggregates outstanding fi
 
 ## Requirements
 
+Complete helper bundles are snapshotted into a task-owned directory and verified before each invocation. Snapshot creation and verification require [`uv`](https://docs.astral.sh/uv/) and `jq`. Keep the producing snapshot with its results; cache updates do not change that copy.
+
 - A Git repository with an `origin` remote. The skill finds the default branch from `origin/HEAD`, falling back to the [GitHub CLI](https://cli.github.com/). The GitHub CLI also reads the open pull request's body; without it, the report says the body was not reviewed.
 - For `--edit`: [Review Until Clean](../review-until-clean/README.md) and [`jq`](https://jqlang.org/), required by its bundled `review-scope` helper for before and after captures. The loop itself does not run.
 - For the preferred report-only Codex path: [`codex`](https://github.com/openai/codex), authenticated, and [`jq`](https://jqlang.org/). These are optional for report-only fallback execution.
@@ -69,12 +71,19 @@ This skill runs read-only Git and GitHub CLI commands to find its scope, every G
 ```json
 {
   "permissions": {
-    "allow": ["Bash(git --no-pager -c core.fsmonitor=false *)", "Bash(ssh -G *)", "Bash(gh repo view *)", "Bash(gh pr list *)", "Bash(command -v codex)", "Bash(mktemp -d*)", "Bash(bash \"*/check-edit-worktree\")", "Bash(bash \"*/review-scope\" *)"]
+    "allow": [
+      "Bash(git --no-pager -c core.fsmonitor=false *)",
+      "Bash(ssh -G *)",
+      "Bash(gh repo view *)",
+      "Bash(gh pr list *)",
+      "Bash(command -v codex)",
+      "Bash(mktemp -d*)"
+    ]
   }
 }
 ```
 
-If you already have a `permissions.allow` array, merge these entries into it. The multi-line `codex exec` command matches no simple permission rule. Approve its prompt or pass `--no-codex`. The mechanical checks run the project's own linters, validators and tests, which depend on the project.
+If you already have a `permissions.allow` array, merge these entries into it. Snapshot creation and each verified launcher invocation stay manual approvals. Pass `--no-codex` to use the inline review path. The mechanical checks run the project's own linters, validators and tests, which depend on the project.
 
 ## Examples
 

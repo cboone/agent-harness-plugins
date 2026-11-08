@@ -6,12 +6,12 @@ How each entry point runs an aspect, and how a finished aspect is told apart fro
 
 1. Review aspects must not write. Standalone runs use a read-only sandbox; native subagents rely on instructions and the documented end-state checks.
 1. It covers the whole scope that `review-scope` reported.
-1. Its result is one JSON object matching `codex-aspects schema`, naming its aspect and the snapshot it reviewed.
+1. Its result is one JSON object matching `uv run --script "${launcher}" run "${snapshot}" "${snapshot_hash}" scripts/codex-aspects schema`, naming its aspect and the snapshot it reviewed.
 1. **A completed aspect is distinguishable from one that did not finish**, by every signal the entry point offers. A missing, empty, unparseable or non-matching result is a failed aspect, never an empty findings list.
 
 ## The `codex exec` path
 
-`codex-aspects run` builds this invocation for each aspect and runs them in parallel:
+`uv run --script "${launcher}" run "${snapshot}" "${snapshot_hash}" scripts/codex-aspects run` builds this invocation for each aspect and runs them in parallel:
 
 ```bash
 codex exec \
@@ -43,7 +43,7 @@ Each part is there for a reason:
 - **`--output-schema` is checked before the review starts, and not every keyword survives.** Measured against `codex-cli 0.157.1`, `pattern` and `minimum` are honored, and a `pattern` with lookaround is rejected with `Invalid JSON schema: regex lookaround is not supported` and HTTP 400, which fails the aspect with no output file. After editing the schema, run it through one real invocation rather than trusting that a valid JSON Schema is an acceptable one.
 - **`--output-schema` and `--output-last-message` point outside the working tree.** A file written inside it would join the scope under review and move the snapshot. The helper refuses an `--out-dir` inside the repository.
 
-Each `codex exec` runs in a separate process group created by a child-side Perl POSIX wrapper on macOS and Linux. Stopping `codex-aspects run` repeatedly sends TERM to its registered leaders and groups, escalates to KILL, and polls the groups for active members. The wrapper forks an idle anchor that holds a lock in the helper's private directory, keeping the group ID allocated across leader exit. The anchor publishes its PID and acknowledges readiness before exec; setup failures or the five-second readiness timeout leave the anchor for helper cleanup without executing Codex. Only that lock authorizes group signals; parent ownership checks still cover cancellation before anchor setup. Only helper cleanup ends the anchor. It survives TERM through bounded escalation and is ended by group KILL when it is the only active member, including on normal completion. Cleanup permanently retires group-signalling authority before sending KILL; remaining members without continuity evidence make cancellation incomplete. This covers orphaned descendants and processes created during shutdown that remain in the group. Descendants that deliberately create another process group or session escape this boundary. An uncatchable stop of the helper also prevents cleanup. If inspection is unavailable or a process remains active, cleanup exits with status `4` and retains its temporary directory. Do not measure final state or simplify until launched workers are known to have stopped. Failed or cancelled runs are incomplete even with valid output.
+Each `codex exec` runs in a separate process group created by a child-side Perl POSIX wrapper on macOS and Linux. Stopping `uv run --script "${launcher}" run "${snapshot}" "${snapshot_hash}" scripts/codex-aspects run` repeatedly sends TERM to its registered leaders and groups, escalates to KILL, and polls the groups for active members. The wrapper forks an idle anchor that holds a lock in the helper's private directory, keeping the group ID allocated across leader exit. The anchor publishes its PID and acknowledges readiness before exec; setup failures or the five-second readiness timeout leave the anchor for helper cleanup without executing Codex. Only that lock authorizes group signals; parent ownership checks still cover cancellation before anchor setup. Only helper cleanup ends the anchor. It survives TERM through bounded escalation and is ended by group KILL when it is the only active member, including on normal completion. Cleanup permanently retires group-signalling authority before sending KILL; remaining members without continuity evidence make cancellation incomplete. This covers orphaned descendants and processes created during shutdown that remain in the group. Descendants that deliberately create another process group or session escape this boundary. An uncatchable stop of the helper also prevents cleanup. If inspection is unavailable or a process remains active, cleanup exits with status `4` and retains its temporary directory. Do not measure final state or simplify until launched workers are known to have stopped. Failed or cancelled runs are incomplete even with valid output.
 
 `codex-aspects` refuses to run from inside the repository under review, because the change could then rewrite the aspect instructions its own review runs with. Run the installed copy of the plugin. Untracked file names and symlink targets go into the prompt as JSON strings, so a crafted name cannot start a line of its own.
 
@@ -51,7 +51,7 @@ The prompt goes in as one argument, because stdin must stay `/dev/null`. The hel
 
 ### Signals
 
-`codex-aspects run` checks each aspect in this order, and the first failure is its reason:
+`uv run --script "${launcher}" run "${snapshot}" "${snapshot_hash}" scripts/codex-aspects run` checks each aspect in this order, and the first failure is its reason:
 
 1. `codex` exited zero.
 1. The output file exists. A failed run can still leave a complete, valid file, so the file never stands in for the exit status.
@@ -69,7 +69,7 @@ Use subagents only in a Codex session, such as Codex CLI with `spawn_agent`; oth
 There is no process here, so there is no exit status and no output file of the subagent's own. The signals that remain are the reply itself and the schema:
 
 1. Save the subagent's final reply verbatim. A subagent that ended without a reply has failed.
-1. `codex-aspects validate` then applies checks 3 to 6 above to the saved reply.
+1. `uv run --script "${launcher}" run "${snapshot}" "${snapshot_hash}" scripts/codex-aspects validate` then applies checks 3 to 6 above to the saved reply.
 
 Never transcribe a reply into the schema by hand. A subagent that did not return the JSON object it was asked for did not do what it was told, and its content is unknown.
 
@@ -77,7 +77,7 @@ On cancellation, stop and observe launched workers before measuring scope. If co
 
 ## Checking the tree
 
-`review-scope` records a full review-input `snapshot`, a normalized Git `tree` and a `raw_tree` that bypasses clean filters and EOL conversion. Initialized submodules carry recursive scope records with their own trees and indexes. Scope collection and rendered commands source one bundled `review-git.bash` policy that unconditionally overrides submodule ignore settings for each call. The rendered review prompt includes their staged and unstaged diff commands and uses expanded submodule diffs for gitlink changes. `codex-aspects changes` unions each repository's normalized and raw tree comparisons and prefixes internal paths back to the root scope. It lists raw edits, additions and deletions, including edits normalized away by Git, and marks paths outside the first read's membership. If either side lacks `raw_tree`, that repository comparison uses both normalized trees; older captures cannot recover uncaptured bytes. Untracked files excluded by ignore rules are outside the digest. A tracked file stays covered even when its path matches an ignore rule.
+`review-scope` records a full review-input `snapshot`, a normalized Git `tree` and a `raw_tree` that bypasses clean filters and EOL conversion. Initialized submodules carry recursive scope records with their own trees and indexes. Scope collection and rendered commands source one bundled `review-git.bash` policy that unconditionally overrides submodule ignore settings for each call. The rendered review prompt includes their staged and unstaged diff commands and uses expanded submodule diffs for gitlink changes. `uv run --script "${launcher}" run "${snapshot}" "${snapshot_hash}" scripts/codex-aspects changes` unions each repository's normalized and raw tree comparisons and prefixes internal paths back to the root scope. It lists raw edits, additions and deletions, including edits normalized away by Git, and marks paths outside the first read's membership. If either side lacks `raw_tree`, that repository comparison uses both normalized trees; older captures cannot recover uncaptured bytes. Untracked files excluded by ignore rules are outside the digest. A tracked file stays covered even when its path matches an ignore rule.
 
 The comparison detects lasting changes to that stored content between two scans, and nothing more. It cannot see:
 
@@ -94,7 +94,7 @@ The helper supplies one non-empty guide per relevant directory from the merge ba
 
 External startup isolates initial checkout instruction discovery, not global policy, user configuration, plugins or tools that discover guidance independently. Native subagents inherit the host environment and cannot claim standalone isolation. Report these limits and verify stronger claims against the installed CLI and its rendered prompt.
 
-The shared library computes canonical membership once. Prompts point at the captured membership records, which must remain available until review completes. Validation and gate statuses expose the membership paths they used; the gate rejects a status or later scope with different membership even if a caller reuses a snapshot string. Changes exposes its exact accepted paths and checks outside-scope edits against that list. Link descriptions use the same membership reader and rooted filesystem operands.
+The shared library computes canonical membership once. Prompts point at the captured membership records, which must remain available until review completes. Validation and run statuses expose the membership paths and `helper_bundle` they used. Review eligibility rejects a foreign scope or status producer independently of repository identity and membership; equal snapshot strings do not permit mixing bundles. Changes exposes its exact accepted paths and checks outside-scope edits against that list. Link descriptions use the same membership reader and rooted filesystem operands.
 
 ## Cleanup stage
 
@@ -102,7 +102,7 @@ The internal cleanup aspects use the ordinary read-only execution and validation
 path. They never count as correctness review coverage. The editor accepts
 `--cleanup-dir` only for `simplify`: the directory contains four exact reviewer
 replies and their `statuses.json` array. All must succeed for the same snapshot
-and membership. No cleanup findings or statuses replace the existing review
+and membership, with the current helper bundle as producer for both replies and statuses. No cleanup findings or statuses replace the existing review
 gate or its immediate scope recapture. Without that directory, the rendered
 editor task includes every angle's checklist and requires an inline read-only
 pass before edits plus fallback disclosure. Tests of these prompt requirements

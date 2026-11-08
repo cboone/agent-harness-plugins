@@ -110,12 +110,7 @@ them or reuse long-lived Python workers.
 
 ## Run and generate records
 
-Resolve `checked-plant` from this skill's installed plugin, using
-`${CLAUDE_PLUGIN_ROOT}/scripts/checked-plant` in Claude. In Codex, use the helper
-shipped beside the selected skill's plugin, or the generated skill's relative
-helper path. Resolve `../../scripts/checked-plant` from the real directory
-containing the selected `SKILL.md`. Do not choose another installation by a
-version-blind glob.
+First create and pin the complete bundle using `./helper-snapshots.md`. Invoke `scripts/checked-plant` only through that snapshot launcher, including rendering. The installed path is used only to create the snapshot.
 
 The runner requires Python 3.13 or newer for POSIX `waitid` and `WNOWAIT`
 on macOS. Its inline metadata lets `uv run --script` select a compatible
@@ -125,8 +120,8 @@ Unsupported runtimes still fail closed before spawning commands.
 Run through `uv run --script`, with a new output directory for every attempt:
 
 ```bash
-uv run --script /absolute/plugin/scripts/checked-plant run plants.json plant-run
-uv run --script /absolute/plugin/scripts/checked-plant render plant-run/results.json \
+uv run --script "${launcher}" run "${snapshot}" "${snapshot_hash}" scripts/checked-plant run plants.json plant-run
+uv run --script "${launcher}" run "${snapshot}" "${snapshot_hash}" scripts/checked-plant render plant-run/results.json \
   --ledger ledger.md --status plant-status.md
 ```
 

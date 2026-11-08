@@ -805,8 +805,8 @@ fi
 #      which interposes a version directory. The corrected fallback form,
 #      "**/PLUGIN/**/scripts/NAME", is allowed because it tolerates that segment.
 #
-# Only SKILL.md bodies are scanned. Files under references/ legitimately contain
-# both spellings as documentation.
+# Existence checks scan SKILL.md. Snapshot-enabled plugins also check command
+# examples in their READMEs and references, where an alias can bypass the launcher.
 
 for skill_md in plugins/*/skills/*/SKILL.md; do
   [[ -f "${skill_md}" ]] || continue
@@ -830,6 +830,116 @@ for skill_md in plugins/*/skills/*/SKILL.md; do
     error "${skill_md} uses a version-blind locator glob (**/<plugin>/scripts/...); use \${CLAUDE_PLUGIN_ROOT}/scripts/... instead, with **/<plugin>/**/scripts/... only as a fallback"
   fi
 done
+
+snapshot_roots=()
+snapshot_documents=()
+for snapshot_plugin in plant-defects review-pr-with-codex review-until-clean review-anti-patterns trim-comments trim-text; do
+  if [[ -d "plugins/${snapshot_plugin}" ]]; then snapshot_roots+=("plugins/${snapshot_plugin}"); fi
+done
+if ((${#snapshot_roots[@]} > 0)); then
+  snapshot_paths="$(find "${snapshot_roots[@]}" -type f -name '*.md' -print)"
+  while IFS= read -r snapshot_document; do
+    [[ -z "${snapshot_document}" ]] || snapshot_documents+=("${snapshot_document}")
+  done <<< "${snapshot_paths}"
+  snapshot_findings="$(awk '
+    BEGIN {
+      helper = "(review-scope|codex-aspects|checked-plant|checked-gate|check-edit-worktree|check-completion|save-ledger)"
+      alias = "(review_scope|codex_aspects|checked_plant|checked_gate|check_edit_worktree|check_completion|save_ledger)(_bin)?"
+    }
+    function inspect(command, inline, start, normalized, direct, wrapped, verified_shell, library_load, guard_call) {
+      normalized = command
+      sub(/^[[:space:]]*/, "", normalized)
+      sub(/^(if|elif|while|until)[[:space:]]+/, "", normalized)
+      sub(/^![[:space:]]*/, "", normalized)
+      direct = normalized ~ ("^" helper "[[:space:]]") \
+        || normalized ~ ("(^|[[:space:]\"/])scripts/" helper "([[:space:]\"]|$)") \
+        || normalized ~ ("\\$\\{?" alias "(}|[^[:alnum:]_]|$)")
+      # An inline relative entry names data for the launcher, not a command.
+      if (inline && normalized ~ ("^scripts/" helper "$")) direct = 0
+      wrapped = normalized ~ /^uv[[:space:]]+run[[:space:]]+--script[[:space:]]+"?\$\{[[:alnum:]_]*launcher\}"?[[:space:]]+run[[:space:]]/
+      verified_shell = normalized ~ /^uv[[:space:]]+run[[:space:]]+--script[[:space:]]+"?\$\{[[:alnum:]_]*launcher\}"?[[:space:]]+exec[[:space:]]/ && normalized ~ /bash[[:space:]]+-c/
+      library_load = normalized ~ /(source|[.])[[:space:]]+[^;]*review-git[.]bash/
+      if (library_load && !(verified_shell && normalized ~ /[|][|][[:space:]]+exit[[:space:]]+1/)) {
+        printf "%s:%d directly loads review-git.bash; use the guarded verified child shell\n", FILENAME, start
+      }
+      guard_call = normalized ~ /^uv[[:space:]]+run[[:space:]]+--script[[:space:]]+"?\$\{[[:alnum:]_]*launcher\}"?[[:space:]]+(verify|check|allow-fallback|reply-failure)[[:space:]]/
+      if (guard_call && normalized !~ /[|][|][[:space:]]+exit[[:space:]]+1/) {
+        printf "%s:%d has a snapshot guard without explicit exit 1\n", FILENAME, start
+      }
+      if (direct && !wrapped) {
+        printf "%s:%d invokes a snapshot helper directly; use its literal verified-launcher form\n", FILENAME, start
+      }
+      if (normalized ~ ("\\$\\{?" alias "(}|[^[:alnum:]_]|$)") && wrapped) {
+        printf "%s:%d uses an executable helper alias; use a literal scripts/ entry\n", FILENAME, start
+      }
+    }
+    FNR == 1 { fenced = 0; bash = 0; pending = "" }
+    /^[[:space:]]*```/ {
+      if (fenced) { fenced = 0; bash = 0 }
+      else { fenced = 1; bash = $0 ~ /^[[:space:]]*```(bash|sh|shell)[[:space:]]*$/ }
+      next
+    }
+    fenced && !bash { next }
+    bash {
+      if (pending == "") start = FNR
+      text = $0
+      if (sub(/\\[[:space:]]*$/, "", text)) { pending = pending text " "; next }
+      inspect(pending text, 0, start)
+      pending = ""
+      next
+    }
+    {
+      text = $0
+      while (match(text, /`[^`]+`/)) {
+        inspect(substr(text, RSTART + 1, RLENGTH - 2), 1, FNR)
+        text = substr(text, RSTART + RLENGTH)
+      }
+    }
+  ' "${snapshot_documents[@]}")"
+  while IFS= read -r snapshot_finding; do
+    [[ -z "${snapshot_finding}" ]] || error "${snapshot_finding}"
+  done <<< "${snapshot_findings}"
+fi
+
+# Entry guards and their sourced policy library must stop even in a condition.
+snapshot_guards=(
+  plugins/review-pr-with-codex/scripts/codex-aspects
+  plugins/review-pr-with-codex/scripts/review-scope
+  plugins/review-until-clean/scripts/review-scope
+  plugins/review-anti-patterns/scripts/check-edit-worktree
+  plugins/review-until-clean/scripts/review-git.bash
+  plugins/review-pr-with-codex/scripts/review-git.bash
+)
+if ! snapshot_guard_findings="$(awk '
+  function inspect(command) {
+    if (command ~ /helper-snapshot"[[:space:]]+check[[:space:]]/) {
+      guards++
+      if (FILENAME ~ /[.]bash$/) terminal = command ~ /[|][|][[:space:]]+return[[:space:]]*$/
+      else terminal = command ~ /[|][|][[:space:]]+exit[[:space:]]+1[[:space:]]*$/
+      if (!terminal) printf "%s:%d snapshot guard must stop explicitly\n", FILENAME, start
+    }
+    if (command ~ /(source|\\.)[[:space:]]+.*review-git[.]bash/ && command !~ /[|][|][[:space:]]+(exit[[:space:]]+1|return)[[:space:]]*$/) {
+      printf "%s:%d policy load must stop explicitly\n", FILENAME, start
+    }
+  }
+  function finish() {
+    if (previous != "" && guards != 1) printf "%s requires one explicit snapshot guard\n", previous
+  }
+  FNR == 1 { finish(); guards = 0; pending = ""; previous = FILENAME }
+  {
+    if (pending == "") start = FNR
+    text = $0
+    if (sub(/\\[[:space:]]*$/, "", text)) { pending = pending text " "; next }
+    inspect(pending text)
+    pending = ""
+  }
+  END { finish() }
+' "${snapshot_guards[@]}")"; then
+  error "Could not validate snapshot failure guards"
+fi
+while IFS= read -r snapshot_guard_finding; do
+  [[ -z "${snapshot_guard_finding}" ]] || error "${snapshot_guard_finding}"
+done <<< "${snapshot_guard_findings}"
 
 # ─── 19. Skill cross-references resolve ─────────────────────────────────────
 # Relay bin/check-cross-references annotations and count ::error:: findings.

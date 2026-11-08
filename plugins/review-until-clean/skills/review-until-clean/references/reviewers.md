@@ -37,7 +37,7 @@ Do not switch reviewers to rescue a run. The reviewer is chosen in step 2 and re
 A round's review is acceptable only if both hold:
 
 1. **A finished review is distinguishable from one that did not finish**, by every signal its kind offers. See [Completion signals](#completion-signals).
-1. **Its findings end up in the schema `review-scope --schema` prints**, because the reviewer emitted them that way or because you transcribed its reply into it.
+1. **Its findings end up in the schema `uv run --script "${launcher}" run "${snapshot}" "${snapshot_hash}" scripts/review-scope --schema` prints**, because the reviewer emitted them that way or because you transcribed its reply into it.
 
 They are separate on purpose. Transcription is allowed. Letting the transcription decide whether the review happened is not: a crashed reviewer and a clean reviewer both transcribe to `"findings": []`, so only the raw reply and the process status can tell them apart.
 
@@ -115,7 +115,7 @@ A reviewer either **reports** findings or **edits** the code itself, as `/simpli
 
 Classify the before and immediately-after captures under [Review scope validity](./scope-validity.md). Record an edit round's paths and any accompanying findings, but do not queue those findings for the fixer because their line anchors may describe earlier content.
 
-Before listing or diffing reviewed paths, source the bundled `review-git.bash` beside the resolved helper. Use `review_git` for path listings and `review_diff` for diffs; both use the shared call-local policy even when no submodule remains.
+Before listing or diffing reviewed paths, use the [guarded Git policy loader](./helper-snapshots.md#guarded-git-policy-loading) inside a verified child shell. Use `review_git` for path listings and `review_diff` for diffs inside that child; both use the shared call-local policy even when no submodule remains.
 
 The changed paths are the union of normalized-tree and raw-tree comparisons from the two scope reads. Run the normalized comparison first, then the raw comparison when both captures have it and its input pair differs: `review_git diff-tree "${REVIEW_DIFF_OPTIONS[@]}" -r -z --name-only <raw_tree before> <raw_tree after>` lists this repository's paths whose raw content changed, added or deleted. Repeat both comparisons inside each initialized submodule, recursively, and prefix internal paths back to the parent. Union the resulting paths so normalized filter-output changes remain visible even when raw bytes hold. When either side lacks `raw_tree`, compare both normalized trees and disclose that older captures cannot recover uncaptured raw bytes. A parent tree contains only gitlinks, so it cannot report internal edits. Also report submodule paths whose initialization state changed; if the required child objects are unavailable, report incomplete edit measurement rather than an empty path list. Do not derive paths from the bucket lists. Staging, unstaging or `git add -N` can move a path between lists without changing a byte, so a path that only left a list is not an edit. Record a `HEAD` or merge-base change separately, as above. List the paths in the ledger; do not summarize them as "the reviewer made changes".
 
@@ -155,11 +155,12 @@ Do not split a round to reach full coverage. Running the reviewer once over one 
 
 `git ls-files --others --exclude-standard` lists an untracked symlink exactly like an untracked regular file. A reviewer told to read that path reads the target instead of the link, and the target is chosen by whoever created the link. A link to `~/.ssh/id_ed25519` or to another checkout puts that content into the reviewer's context, from where it reaches the findings, the ledger, and any commit made from them.
 
-Find links from the canonical captured membership through the bundled helper, not by rediscovering parent untracked files. Set `scope_file` to that round's captured JSON and `review_scope_bin` to the resolved bundled executable. Run from the captured repository root. The helper uses rooted filesystem operands, checks ancestor replacements and returns link text without following targets:
+Find links from the canonical captured membership through the bundled helper, not by rediscovering parent untracked files. Set `scope_file` to that round's captured JSON. Run from the captured repository root. The helper uses rooted filesystem operands, checks ancestor replacements and returns link text without following targets:
 
 ```bash
 links_file="$(mktemp "${TMPDIR:-/tmp}/review-links.XXXXXX")" || exit
-if ! "${review_scope_bin}" --symlinks "${scope_file}" > "${links_file}"; then
+if ! uv run --script "${launcher}" run "${snapshot}" "${snapshot_hash}" \
+  scripts/review-scope --symlinks "${scope_file}" > "${links_file}"; then
   rm "${links_file}"
   exit 1
 fi
@@ -205,7 +206,7 @@ A very long reply or stderr may be stored in full beside the ledger, outside the
 
 ## Transcribing findings
 
-Turn each finding in the reply into one entry of the `review-scope --schema` shape: `file`, `line`, `severity`, `title`, `detail`, `evidence`. Transcribe what the reviewer said; do not add findings it did not raise, and do not drop ones you disagree with. Disagreement is a decline, recorded with a reason under step 7.
+Turn each finding in the reply into one entry of the `uv run --script "${launcher}" run "${snapshot}" "${snapshot_hash}" scripts/review-scope --schema` shape: `file`, `line`, `severity`, `title`, `detail`, `evidence`. Transcribe what the reviewer said; do not add findings it did not raise, and do not drop ones you disagree with. Disagreement is a decline, recorded with a reason under step 7.
 
 A finding with no location, such as a remark about the design as a whole, is recorded in the round with a `file` of the most relevant path in scope when the reply names one, and otherwise as a note in the round's section rather than an unchecked item.
 

@@ -1,5 +1,10 @@
 # Shared Git policy for collecting scope and rendering reviewer commands.
 # Sourced by the review helpers; this file does not execute a workflow.
+if [[ -n "${HELPER_SNAPSHOT_PATH+x}${HELPER_SNAPSHOT_HASH+x}${HELPER_BUNDLE_IDENTITY+x}" ]]; then
+  uv run --script "$(dirname "${BASH_SOURCE[0]}")/helper-snapshot" check \
+    "${HELPER_SNAPSHOT_PATH-}" "${HELPER_SNAPSHOT_HASH-}" "${BASH_SOURCE[0]}" > /dev/null || return
+fi
+
 REVIEW_GIT_OPTIONS=(-c diff.ignoreSubmodules=none)
 REVIEW_DIFF_OPTIONS=(--ignore-submodules=none --submodule=diff --no-ext-diff --no-textconv --no-color --no-relative --no-renames)
 readonly REVIEW_GIT_OPTIONS REVIEW_DIFF_OPTIONS

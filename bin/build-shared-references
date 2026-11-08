@@ -17,6 +17,16 @@ export LC_ALL=C
 
 # Each entry is SOURCE|COPY, both relative to the repository root.
 SHARED_REFERENCES=(
+  "plugins/plant-defects/skills/plant-defects/references/helper-snapshots.md|plugins/review-pr-with-codex/skills/review-pr-with-codex/references/helper-snapshots.md"
+  "plugins/plant-defects/skills/plant-defects/references/helper-snapshots.md|plugins/review-until-clean/skills/review-until-clean/references/helper-snapshots.md"
+  "plugins/plant-defects/skills/plant-defects/references/helper-snapshots.md|plugins/review-anti-patterns/skills/review-anti-patterns/references/helper-snapshots.md"
+  "plugins/plant-defects/skills/plant-defects/references/helper-snapshots.md|plugins/trim-comments/skills/trim-comments/references/helper-snapshots.md"
+  "plugins/plant-defects/skills/plant-defects/references/helper-snapshots.md|plugins/trim-text/skills/trim-text/references/helper-snapshots.md"
+  "plugins/plant-defects/scripts/helper-snapshot|plugins/review-pr-with-codex/scripts/helper-snapshot"
+  "plugins/plant-defects/scripts/helper-snapshot|plugins/review-until-clean/scripts/helper-snapshot"
+  "plugins/plant-defects/scripts/helper-snapshot|plugins/review-anti-patterns/scripts/helper-snapshot"
+  "plugins/plant-defects/scripts/helper-snapshot|plugins/trim-comments/scripts/helper-snapshot"
+  "plugins/plant-defects/scripts/helper-snapshot|plugins/trim-text/scripts/helper-snapshot"
   "plugins/review-pr-with-codex/skills/review-pr-with-codex/references/scope-validity.md|plugins/review-until-clean/skills/review-until-clean/references/scope-validity.md"
   "plugins/review-pr-with-codex/skills/review-pr-with-codex/references/scope-validity.md|plugins/review-anti-patterns/skills/review-anti-patterns/references/scope-validity.md"
   "plugins/workmux/scripts/owner-lock.bash|plugins/attention-log/scripts/owner-lock.bash"

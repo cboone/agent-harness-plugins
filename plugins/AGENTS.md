@@ -3,7 +3,7 @@
 Read [plugin development](../docs/plugin-development.md) before changing a plugin. Paths in that guide are relative to the repository root.
 
 - Each plugin has `.claude-plugin/plugin.json`, a README, and a skill, command or hook entry point. Canonical metadata lives in `../.claude-plugin/marketplace.json`; update registration and descriptions together. Each Claude manifest is its sole version source. When a plugin also has `.codex-plugin/plugin.json`, mirror the version there because validation requires both manifests to agree.
-- Bundled helpers belong to the plugin that invokes them. Use `${CLAUDE_PLUGIN_ROOT}/scripts/NAME`, not version-blind locator globs. Script references must resolve to shipped executable files.
+- Bundled helpers belong to the plugin that invokes them. Resolve the loaded plugin with `${CLAUDE_PLUGIN_ROOT}`, never version-blind locator globs. Snapshot-enabled skills use that path only for bootstrap, then invoke every helper through the task-owned verified launcher, with literal `scripts/NAME` entries rather than executable aliases. Script references must resolve to shipped executable files.
 - The `review-scope` copies in `review-until-clean/scripts/` and `review-pr-with-codex/scripts/` must stay byte-identical. Update both copies and their scrut coverage together.
 - Cross-harness hooks need compatible manifests and entry points. Follow `notify/` for separate Claude and Codex surfaces; unsupported Codex events invalidate its entire hook manifest.
 - Reference files and skill names are checked by `../bin/check-cross-references`. The guide describes repository-path declarations and file-scoped exemptions; an unused exemption also fails validation.

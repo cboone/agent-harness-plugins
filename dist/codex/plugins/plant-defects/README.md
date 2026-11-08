@@ -56,3 +56,7 @@ One companion skill is now available: [Write Real-Time Audio Code](../write-real
 - [Review Branch](../review-branch/README.md): where a reviewer should be looking for a plant table
 - [Write Real-Time Audio Code](../write-realtime-audio-code/README.md): positive controls for callback-reachable concurrency and timing claims
 - [All plugins](../../../../README.md)
+
+## Requirements
+
+Complete helper bundles are snapshotted into a task-owned directory and verified before each invocation. Snapshot creation and verification require [`uv`](https://docs.astral.sh/uv/) and `jq`. Keep the producing snapshot with its results; cache updates do not change that copy.

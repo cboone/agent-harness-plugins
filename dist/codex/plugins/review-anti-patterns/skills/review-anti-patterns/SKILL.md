@@ -10,6 +10,8 @@ argument-hint: "[--range <rev-range>] [--files <paths>] [--severity important|ni
 
 # Review Anti-Patterns
 
+Before any helper or delegated run, follow `./references/helper-snapshots.md`. Create a complete task-owned snapshot once, pin its manifest hash, and invoke helpers only through its verified launcher. Read all prompts, schemas and references from that snapshot. Keep its version and hash identity with every result; never substitute another bundle to render or verify existing evidence.
+
 Review a scoped diff against a fixed checklist of the defect patterns that most often get past a general local review and come back as Copilot findings in later rounds, and report each finding with the evidence that settles it. Read-only is the default; explicit `--edit` adds one fix pass and a read-only verification review.
 
 Each item asks a narrower question than a general review: what is the sibling of this case, and does it behave the same way? Most later-round findings are a sibling input form, a parallel path, or a document the change left behind.
@@ -39,10 +41,12 @@ An unknown option, a `--severity` other than the two values, a `--range` without
 Only with `--edit`, run the bundled helper before resolving scope, capturing state or starting a reviewer:
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/check-edit-worktree"
+uv run --script "${launcher}" run "${snapshot}" "${snapshot_hash}" scripts/check-edit-worktree
 ```
 
-If the plugin-root placeholder was not substituted, locate `check-edit-worktree` beside this installed plugin's `skills/` directory and confirm it is executable. Use that absolute path throughout the run. Edit mode does not support repositories with gitlinks, even uninitialized or embedded ones; the helper names the refused path. A nonzero result stops edit mode with `failure`, `complete: false` and the diagnostic. Do not commit or stash for the caller. Report-only invocations never run this helper. The bundled precondition and capture helpers are workflow tooling, not repository checks gated by `--run-checks`.
+If the plugin-root placeholder was not substituted, locate `check-edit-worktree` beside this installed plugin's `skills/` directory and confirm it is executable. Use that installed path only to create the snapshot, then invoke its copy through the verified launcher. Edit mode does not support repositories with gitlinks, even uninitialized or embedded ones; the helper names the refused path. A nonzero result stops edit mode with `failure`, `complete: false` and the diagnostic. Do not commit or stash for the caller. Report-only invocations never run this helper. The bundled precondition and capture helpers are workflow tooling, not repository checks gated by `--run-checks`.
+
+Snapshot launcher refusal is terminal. Never take a fallback after status 78 or any failed snapshot verification. An attempted external invocation also needs the nonce-bound start and backend evidence described in `./references/codex-exec.md`; reply fallback requires its caller-classified failure record. The availability fallback applies only before launch.
 
 ## Where the review runs
 

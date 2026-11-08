@@ -6,6 +6,8 @@
 """Run declared private plants; publish records only from verified JSON evidence."""
 
 import argparse
+import runpy
+import os
 from pathlib import Path
 import re
 import shutil
@@ -15,11 +17,15 @@ import tempfile
 
 
 # Keep module bytecode out of the shipped plugin.
+if any(name in os.environ for name in ("HELPER_SNAPSHOT_PATH", "HELPER_SNAPSHOT_HASH", "HELPER_BUNDLE_IDENTITY")):
+    runpy.run_path(str(Path(__file__).with_name("helper-snapshot")))["check_invocation"](__file__)
 sys.dont_write_bytecode = True
 from checked_core import (
     require, parse_json, digest, failure_cause, write_json, relative, read_regular,
     command, valid_step, reserve_outputs, StepPlan, root_supervision, validate_plan_observations,
 )
+
+from checked_core import helper_bundle_identity, require_helper_bundle
 
 SCHEMA = 1
 BEGIN = "<!-- checked-plants:start -->"
@@ -192,7 +198,7 @@ def run_variant(parent, manifest, contents, variant, row):
 
 def run(path, out):
     out.mkdir(parents=True, exist_ok=False)
-    report = dict(schema=SCHEMA, manifest=str(path), complete=False, success=False,
+    report = dict(helper_bundle=helper_bundle_identity(), schema=SCHEMA, manifest=str(path), complete=False, success=False,
                   inputs={}, inputs_unchanged=False, results=[], reason="run did not complete")
     write_json(out / "results.json", report)
     try:
@@ -233,6 +239,7 @@ def run(path, out):
 
 
 def verified(value):
+    require_helper_bundle(value)
     require(value["schema"] == SCHEMA and value["complete"] is True and value["success"] is True
             and value["inputs_unchanged"] is True, "incomplete or failed result")
     path = Path(value["manifest"])
@@ -269,6 +276,8 @@ def render(result, ledger, status):
     require(ledger.resolve() != status.resolve() and not ({ledger.resolve(), status.resolve()} & protected),
             "record destinations must differ and cannot overwrite evidence or inputs")
     sentences = []
+    if value.get("helper_bundle") is not None:
+        sentences.append("Helper bundle: " + str(value["helper_bundle"]) + ".")
     for row in value["results"]:
         phase = "red" if row["kind"] == "plant" else "control"
         sentences.append(f"{row['kind']} {row['name']}: {row['reason']}; {phase} exit {row[phase]['exit_code']}; "

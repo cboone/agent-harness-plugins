@@ -78,9 +78,7 @@ captured stage fails the pipeline. The first stage receives an empty stdin.
 
 ## Run
 
-Resolve the helper from the loaded plugin, just as for `checked-plant`. Claude
-can use `${CLAUDE_PLUGIN_ROOT}/scripts/checked-gate`; Codex uses the script
-beside the loaded skill's plugin `scripts/` directory.
+First create and pin the complete bundle using `./helper-snapshots.md`. Invoke `scripts/checked-gate` only through that snapshot launcher, including rendering and verification.
 
 Python 3.13 or newer is required for POSIX `waitid` and `WNOWAIT` on macOS.
 Inline metadata lets `uv run --script` select a compatible interpreter even
@@ -90,7 +88,7 @@ still fail closed before spawning commands.
 Invoke it through uv:
 
 ```bash
-uv run --script /absolute/plugin/scripts/checked-gate run \
+uv run --script "${launcher}" run "${snapshot}" "${snapshot_hash}" scripts/checked-gate run \
   /absolute/manifest.json /absolute/owned-run --root /absolute/checkout
 ```
 
@@ -131,11 +129,11 @@ owned checkout when a dependent action needs that guarantee.
 ## Verify and render
 
 ```bash
-uv run --script /absolute/plugin/scripts/checked-gate verify \
+uv run --script "${launcher}" run "${snapshot}" "${snapshot_hash}" scripts/checked-gate verify \
   /absolute/owned-run/receipt.json --tree FULL_TREE_ID
-uv run --script /absolute/plugin/scripts/checked-gate verify \
+uv run --script "${launcher}" run "${snapshot}" "${snapshot_hash}" scripts/checked-gate verify \
   /absolute/owned-run/receipt.json --head FULL_HEAD_ID
-uv run --script /absolute/plugin/scripts/checked-gate render \
+uv run --script "${launcher}" run "${snapshot}" "${snapshot_hash}" scripts/checked-gate render \
   /absolute/owned-run/receipt.json
 ```
 

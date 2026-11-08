@@ -59,6 +59,8 @@ Before editing, four independent read-only cleanup reviewers cover reuse, simpli
 
 ## Requirements
 
+Complete helper bundles are snapshotted into a task-owned directory and verified before each invocation. Snapshot creation and verification require [`uv`](https://docs.astral.sh/uv/) and `jq`. Keep the producing snapshot with its results; cache updates do not change that copy.
+
 - [`codex`](https://github.com/openai/codex), authenticated. Install via Homebrew: `brew install codex`. Codex CLI subagents require the `multi_agent` feature.
 - Perl with its core POSIX module for child-side process groups.
 - `git`, `ps` and [`jq`](https://jqlang.org/). Process inspection verifies cancelled descendants stopped; a sandbox denial means incomplete cancellation. Helpers emit and validate JSON with `jq`.
@@ -87,12 +89,20 @@ This skill runs git, its bundled helpers, and Codex. To allow them automatically
 ```json
 {
   "permissions": {
-    "allow": ["Bash(bash \"*/review-scope\")", "Bash(bash \"*/review-scope\" *)", "Bash(bash \"*/codex-aspects\" *)", "Bash(test -x *)", "Bash(mktemp -d*)", "Bash(mkdir *)", "Bash(git diff *)", "Bash(git rev-parse *)", "Bash(command -v codex)", "Bash(codex --version)"]
+    "allow": [
+      "Bash(test -x *)",
+      "Bash(mktemp -d*)",
+      "Bash(mkdir *)",
+      "Bash(git diff *)",
+      "Bash(git rev-parse *)",
+      "Bash(command -v codex)",
+      "Bash(codex --version)"
+    ]
   }
 }
 ```
 
-If you already have a `permissions.allow` array, merge these entries into it. Review and adjust the rules to match your security preferences. `codex-aspects run` starts the `codex exec` processes itself, so allowing the helper covers them. Removing the temporary directory with `rm -rf` is left out on purpose: a rule broad enough to match it would also allow deleting anything, so approve that one command when it runs.
+If you already have a `permissions.allow` array, merge these entries into it. Review and adjust the rules to match your security preferences. Snapshot creation and each verified launcher invocation stay manual approvals, including launches of Codex. Removing the temporary directory with `rm -rf` is left out on purpose: a rule broad enough to match it would also allow deleting anything, so approve that one command when it runs.
 
 ## Examples
 

@@ -12,7 +12,7 @@ Use the Codex path only when all of these hold:
 - With an output schema, `command -v jq` succeeds.
 - When `TMPDIR` is set, `realpath "${TMPDIR}"` must be outside the working tree: neither the path `git rev-parse --show-toplevel` prints nor under it.
 
-Otherwise, or when the run fails a completion check below, take the skill's fallback. Never try the Codex run a second time: a silent retry hides the failure and repeats the cost.
+If these preconditions are unavailable before invocation, take the skill's fallback. After attempting an invocation, allow fallback only with successful pinned verification and the nonce-bound start, backend and, for a rejected reply, reply-failure records below. Snapshot verification refusal is terminal, never a fallback trigger. The launcher reserves status 78 for refusal; conservatively treat that status as terminal even if a backend returns it. Before allowing any other nonzero result to enter fallback, verify the pinned bundle again and stop if verification cannot run or fails. uv or Python startup failures cannot report the launcher's reserved status. Never retry the Codex run.
 
 ## The invocation
 
@@ -22,11 +22,18 @@ Make a capture directory outside the working tree, and note the path it prints:
 mktemp -d "${TMPDIR:-/tmp}/codex-exec.XXXXXX"
 ```
 
-Write the prompt to `<codex_tmp>/prompt.md` with the harness's file-writing tool, then run these lines from the repository root, with the printed path in place of `<codex_tmp>` and the skill's settings in place of `<model>`, `<effort>` and `<window>`:
+First create and pin the complete bundle using `./helper-snapshots.md`. Keep the snapshot record beside the captured results and read this skill and every reference from its `bundle/` directory. Write the prompt to `<codex_tmp>/prompt.md` with the harness's file-writing tool, then run these lines from the repository root, with the printed path in place of `<codex_tmp>` and the skill's settings in place of `<model>`, `<effort>` and `<window>`:
 
 ```bash
 tmp='<codex_tmp>'
-if codex exec \
+uv run --script "${launcher}" verify "${snapshot}" "${snapshot_hash}" > /dev/null || exit 1
+invocation_dir="$(mktemp -d "${tmp}/invocation.XXXXXXXX")" || exit 1
+invocation_dir="$(cd "${invocation_dir}" && pwd -P)" || exit 1
+invocation_nonce="$(uv run --no-project python -B -c 'import secrets; print(secrets.token_hex(32))')" || exit 1
+(set -C; umask 077; printf '%s\n' "${invocation_nonce}" > "${invocation_dir}.nonce") || exit 1
+if uv run --script "${launcher}" exec-recorded "${snapshot}" "${snapshot_hash}" \
+  "${invocation_dir}" "${invocation_nonce}" \
+  codex exec \
   --cd "$(git rev-parse --show-toplevel)" \
   --sandbox read-only \
   --config 'approval_policy="never"' \
@@ -41,9 +48,29 @@ if codex exec \
   codex_status=0
 else
   codex_status=$?
+  if [[ "${codex_status}" -eq 78 ]]; then
+    printf 'snapshot launcher refused; see %s/log\n' "${tmp}" >&2
+    exit "${codex_status}"
+  fi
+  uv run --script "${launcher}" verify "${snapshot}" "${snapshot_hash}" > /dev/null || exit 1
+  uv run --script "${launcher}" allow-fallback "${snapshot}" "${snapshot_hash}" \
+    "${invocation_dir}" "${invocation_nonce}" "${codex_status}" > /dev/null || exit 1
 fi
 printf 'codex_status=%s\n' "${codex_status}"
 ```
+
+The caller reserves a fresh private directory and random nonce for every invocation. The launcher writes `started.json` before verifying the bundle, then writes `backend.json` only after the verified backend exits normally. A nonzero invocation can fall back only after pinned verification and `allow-fallback` validate the current nonce and the exact backend status. Missing, stale, foreign or malformed evidence is terminal, including startup failures before the launcher can write anything.
+
+If execution succeeds but the completion checks below reject an empty or invalid reply, record that decision and check fallback eligibility before taking the skill's fallback:
+
+```bash
+uv run --script "${launcher}" reply-failure "${snapshot}" "${snapshot_hash}" \
+  "${invocation_dir}" "${invocation_nonce}" empty || exit 1
+uv run --script "${launcher}" allow-fallback "${snapshot}" "${snapshot_hash}" \
+  "${invocation_dir}" "${invocation_nonce}" 0 || exit 1
+```
+
+Use `invalid` instead of `empty` only after the skill's shape or schema check rejects the reply. The caller owns that classification; the record does not replace the completion check. Keep the invocation directory and its caller-written `.nonce` sibling with the captured result for the handoff. Use that caller record as the expected nonce; never derive the expected value from `started.json`.
 
 A skill that ships an output schema adds `--output-schema <absolute path to the schema>` before `--output-last-message`.
 
@@ -88,7 +115,7 @@ A run is finished only when every check passes, in this order. The first failure
 1. With an output schema: the reply parses as exactly one JSON value (`jq -s 'length == 1' <reply>` prints `true`), and it matches the schema, by the check the skill names.
 1. The reply has the shape the skill names for a finished run. A reply that is only an error, ends partway, asks a question, or says the skill could not run fails here.
 
-Do not repair a reply that fails, and do not read it as prose instead: its content is unknown. Record the status and the last lines of `<codex_tmp>/log` in the report, then take the skill's fallback. An unauthenticated `codex` fails at check 1; report it as an authentication problem and do not try to authenticate.
+Do not repair a reply that fails, and do not read it as prose instead: its content is unknown. For a backend or reply failure after successful verification, record the status and the last lines of `<codex_tmp>/log`, then take the skill's fallback. A launcher refusal is final, even if Codex never started: stop and never render or load references from the refused bundle. An unauthenticated `codex` fails at check 1; report it as an authentication problem and do not try to authenticate.
 
 Remove the capture directory once the reply and the log are reported, using only the exact path `mktemp` printed for this run. Never remove capture directories by a pattern, such as `codex-exec.*`, because other sessions share the same temporary directory. If the recorded path is lost, leave the directory in place.
 

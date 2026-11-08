@@ -5,7 +5,12 @@ merge-base SHA with HEAD at each capture. Compare captured review inputs only.
 The identity includes the merge-base SHA, HEAD SHA, normalized and raw disk
 trees, semantic index entries, file inventory, canonical bucket-labelled
 membership and recursive submodule records. The helper's `snapshot` digest
-addresses that record; `codex-aspects changes` also compares membership.
+addresses that record; `codex-aspects` also compares membership through its `changes` command.
+
+The helper bundle is pinned independently of this repository-input identity.
+Equal `snapshot` values do not authorize consuming another bundle's scope,
+reply or status records. `codex-aspects` checks their producer independently;
+keep the original verified bundle through rendering and handoff.
 
 The reported `base_ref` and `base_tip` are informational. Ref names and tip
 movement never decide validity. Equal captured inputs preserve the round;

@@ -1,6 +1,6 @@
 # Aspects
 
-Each aspect is one focused review, adapted from an agent in `pr-review-toolkit` (Apache-2.0; see the plugin's `NOTICE`). Its instructions live in `./aspects/<name>.md`, and `codex-aspects prompt` combines them with the scope and the output contract.
+Each aspect is one focused review, adapted from an agent in `pr-review-toolkit` (Apache-2.0; see the plugin's `NOTICE`). Its instructions live in `./aspects/<name>.md`, and `uv run --script "${launcher}" run "${snapshot}" "${snapshot_hash}" scripts/codex-aspects prompt` combines them with the scope and the output contract.
 
 | Aspect     | Source agent            | Instructions            | Applies when                                        |
 | ---------- | ----------------------- | ----------------------- | --------------------------------------------------- |

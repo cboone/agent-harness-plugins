@@ -123,11 +123,11 @@ Each skill links to its own README. The `Trigger` column shows the slash command
 
 **External tools:**
 
-- _Review Anti-Patterns:_ [`gh`](https://cli.github.com/) (optional; finds the default branch when `origin/HEAD` is unset, and reads the open pull request's body); [`codex`](https://github.com/openai/codex) (optional report backend); [`jq`](https://jqlang.org/) (required for `--edit`, optional for Codex reports). Edit mode also requires [Review Until Clean](./plugins/review-until-clean/README.md) for scope capture.
+- _Review Anti-Patterns:_ [`uv`](https://docs.astral.sh/uv/) and `jq` (verified helper snapshots); [`gh`](https://cli.github.com/) (optional; finds the default branch when `origin/HEAD` is unset, and reads the open pull request's body); [`codex`](https://github.com/openai/codex) (optional report backend); [`jq`](https://jqlang.org/) (required for `--edit`, optional for Codex reports). Edit mode also requires [Review Until Clean](./plugins/review-until-clean/README.md) for scope capture.
 - _Review Colleague PR:_ [`gh`](https://cli.github.com/) (required; the skill reads the PR, its linked issues, its reviews, and its CI status over the GitHub API, and writes nothing)
 - _Review Plan:_ [`gh`](https://cli.github.com/) (optional; only for explicitly linked GitHub context)
-- _Review PR with Codex:_ [`codex`](https://github.com/openai/codex) (required; every aspect runs through Codex, read-only except `simplify`); `jq` (required; the bundled helpers emit and validate JSON)
-- _Review Until Clean:_ a reviewer of your choice (required; any skill, slash command or CLI, installed and authenticated; edits it makes are recorded and, when the round budget allows, reviewed again); `jq` (required; the bundled scope helper emits JSON)
+- _Review PR with Codex:_ [`uv`](https://docs.astral.sh/uv/) and `jq` (verified helper snapshots); [`codex`](https://github.com/openai/codex) (required; every aspect runs through Codex, read-only except `simplify`); `jq` (required; the bundled helpers emit and validate JSON)
+- _Review Until Clean:_ [`uv`](https://docs.astral.sh/uv/) and `jq` (verified helper snapshots); a reviewer of your choice (required; any skill, slash command or CLI, installed and authenticated; edits it makes are recorded and, when the round budget allows, reviewed again); `jq` (required; the bundled scope helper emits JSON)
 - _Resolve Copilot PR Feedback:_ [`gh`](https://cli.github.com/) (required; the skill reads review threads over the GitHub API and posts its summary comment)
 - _Set-Up Review Config:_ `git` (required; the skill detects file types with `git ls-files` and pins links with `git ls-remote`); `curl` (optional; checks that the bundled checklists match the marketplace)
 
@@ -151,9 +151,10 @@ Each skill links to its own README. The `Trigger` column shows the slash command
 
 **External tools:**
 
+- _Plant Defects:_ [`uv`](https://docs.astral.sh/uv/) and `jq` (verified helper snapshots and checked runners)
 - _Add Scrut CLI Tests, Write Scrut Tests:_ [`scrut`](https://github.com/facebookincubator/scrut) (Makefile checks for availability and provides install instructions)
 - _Check Zsh Scripts:_ [`shellcheck`](https://www.shellcheck.net/), [`shfmt`](https://github.com/mvdan/sh), [`shellharden`](https://github.com/anordal/shellharden), [`checkbashisms`](https://packages.debian.org/devscripts)
-- _Trim Comments:_ `realpath` (GNU coreutils, or macOS 13 and later)
+- _Trim Comments:_ [`uv`](https://docs.astral.sh/uv/) and `jq` (verified helper snapshots); `realpath` (GNU coreutils, or macOS 13 and later)
 
 ### Writing
 
@@ -170,7 +171,7 @@ Each skill links to its own README. The `Trigger` column shows the slash command
 **External tools:**
 
 - _Publish Report Board:_ [`jq`](https://jqlang.org/) (required; the bundled `report-board` script validates and renders board data with it), [`gh`](https://cli.github.com/) (required for the backlog board, which reads issues, milestones, and pull requests)
-- _Trim Text:_ an authenticated [`gh`](https://cli.github.com/) session, only for PR and issue bodies; `realpath` (GNU coreutils, or macOS 13 and later) for symlinked instruction files
+- _Trim Text:_ [`uv`](https://docs.astral.sh/uv/) and `jq` (verified helper snapshots); an authenticated [`gh`](https://cli.github.com/) session, only for PR and issue bodies; `realpath` (GNU coreutils, or macOS 13 and later) for symlinked instruction files
 - _Write Manual Verification Plan:_ an authenticated [`gh`](https://cli.github.com/) session, only when the checklist is kept on an issue rather than in a plan
 
 ### Scaffolding

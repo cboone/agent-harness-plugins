@@ -2,17 +2,22 @@
 # review-scope -- Report the local review scope and a content snapshot of it.
 set -euo pipefail
 
+if [[ -n "${HELPER_SNAPSHOT_PATH+x}${HELPER_SNAPSHOT_HASH+x}${HELPER_BUNDLE_IDENTITY+x}" ]]; then
+  uv run --script "$(dirname "${BASH_SOURCE[0]}")/helper-snapshot" check \
+    "${HELPER_SNAPSHOT_PATH:?snapshot path is required}" "${HELPER_SNAPSHOT_HASH:?snapshot manifest hash is required}" "${BASH_SOURCE[0]}" > /dev/null || exit 1
+fi
+
 # Make `set -e` apply inside command substitutions too. Bash leaves this off by
 # default, which is why a multi-command function called as `$(...)` can fail
 # halfway and still return the last command's success.
 shopt -s inherit_errexit 2> /dev/null || true # error-output-allow: Bash 3.2 lacks inherit_errexit; later commands check status explicitly
 
-SCRIPT_NAME="$(basename "$0")"
+SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
 readonly SCRIPT_NAME
-SCRIPT_PATH="$(cd "$(dirname "$0")" && pwd -P)/${SCRIPT_NAME}"
+SCRIPT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/${SCRIPT_NAME}"
 readonly SCRIPT_PATH
 # shellcheck source=plugins/review-until-clean/scripts/review-git.bash
-source "$(dirname "${SCRIPT_PATH}")/review-git.bash"
+source "$(dirname "${SCRIPT_PATH}")/review-git.bash" || exit 1
 
 # Set once the temporary index directory exists. The EXIT trap runs after main
 # returns, so this cannot be one of main's locals.
@@ -648,14 +653,18 @@ function main() {
     --arg tree "${tree}" --arg raw_tree "${raw_tree}" --arg index "${index_before}" \
     --slurpfile submodules "${TMP_DIR}/submodules.json" --slurpfile files "${TMP_DIR}/files.json" \
     --slurpfile membership "${TMP_DIR}/membership.json" \
-    '{head: $head, base: $base, tree: $tree, raw_tree: $raw_tree, index: $index,
-      submodules: $submodules[0], files: $files[0], membership: $membership[0]}' \
+    'def repository_identity:
+       del(.helper_bundle)
+       | .submodules |= map(if .initialized then .scope |= repository_identity else . end);
+     {head: $head, base: $base, tree: $tree, raw_tree: $raw_tree, index: $index,
+      submodules: $submodules[0], files: $files[0], membership: $membership[0]} | repository_identity' \
     | git hash-object -w --stdin)"
 
   jq -n \
     --slurpfile membership "${TMP_DIR}/membership.json" \
     --slurpfile files "${TMP_DIR}/files.json" \
     --slurpfile submodules "${TMP_DIR}/submodules.json" \
+    --argjson helper_bundle "${HELPER_BUNDLE_IDENTITY:-null}" \
     --arg head "${head}" \
     --arg base_ref "${base_ref}" \
     --arg base "${merge_base}" \
@@ -667,6 +676,7 @@ function main() {
     --arg base_tip "${base_tip}" \
     --arg snapshot "${digest}" \
     "${REVIEW_MEMBERSHIP_DEFS}"'{
+      helper_bundle: $helper_bundle,
       head: $head,
       base_ref: (if $base_ref == "" then null else $base_ref end),
       base: (if $base == "" then null else $base end),

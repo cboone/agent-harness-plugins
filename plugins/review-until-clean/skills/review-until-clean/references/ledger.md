@@ -19,7 +19,8 @@ When that file already exists, from an earlier run on the same branch and day, a
 Use the bundled `save-ledger` helper from step 11:
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/save-ledger" "${ledger_tmp}" docs/reviews "${stem}"
+uv run --script "${launcher}" run "${snapshot}" "${snapshot_hash}" scripts/save-ledger \
+  "${ledger_tmp}" docs/reviews "${stem}"
 ```
 
 `stem` is `<date>-<branch>-until-clean`. The helper reserves the first free name with Bash `noclobber`, copies the ledger to its own reservation and prints the destination. Existing files, including empty reservations and dangling symlinks, are taken names. A directory or reservation error stops saving rather than looping indefinitely. The temporary ledger remains available on success or failure; remove only that run's recorded temporary files after the saved copy and any reply files have been verified.
@@ -114,7 +115,7 @@ So neutralize every reviewer-controlled value on the way in:
 
 Check every location before it enters the ledger, and treat a failure as a malformed finding rather than as something to repair:
 
-- **`file` is a repository-relative path with no `.` or `..` segment**, and does not begin with `/`, `~` or a backslash. `review-scope --schema` describes the rule, but nothing in the loop validates a reviewer's output against it, so this check is the only gate every finding passes through, whether the reviewer emitted structured output or its reply was transcribed.
+- **`file` is a repository-relative path with no `.` or `..` segment**, and does not begin with `/`, `~` or a backslash. `uv run --script "${launcher}" run "${snapshot}" "${snapshot_hash}" scripts/review-scope --schema` describes the rule, but nothing in the loop validates a reviewer's output against it, so this check is the only gate every finding passes through, whether the reviewer emitted structured output or its reply was transcribed.
 - **`file` names a path in the round's scope.** The four buckets are the whole scope, so a finding outside them is about code the round did not review. Record it, and do not queue it.
 - **`line` is absent or a positive integer.** Zero and negatives are schema-valid nowhere and anchor nothing.
 

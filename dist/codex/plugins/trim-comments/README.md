@@ -19,6 +19,8 @@ For one mixed prose/comment pass, use `trim-text branch`. `trim-text branch --pr
 
 ## Requirements
 
+Complete helper bundles are snapshotted into a task-owned directory and verified before each invocation. Snapshot creation and verification require [`uv`](https://docs.astral.sh/uv/) and `jq`. Keep the producing snapshot with its results; cache updates do not change that copy.
+
 - A Git repository. The [GitHub CLI](https://cli.github.com/) finds the base branch when it is available; otherwise the skill falls back to the remote's `HEAD` ref, and asks when neither is set.
 - `realpath`, which the path safety filter uses. It ships with GNU coreutils and with macOS 13 and later.
 - Optional: [`codex`](https://github.com/openai/codex), authenticated, for the Codex dry run.

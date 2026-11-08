@@ -6,6 +6,7 @@
 """Run ordered checks and one action against unchanged Git inputs."""
 
 import argparse
+import runpy
 import math
 import os
 from pathlib import Path
@@ -16,9 +17,13 @@ import tempfile
 import time
 
 # Keep module bytecode out of the shipped plugin.
+if any(name in os.environ for name in ("HELPER_SNAPSHOT_PATH", "HELPER_SNAPSHOT_HASH", "HELPER_BUNDLE_IDENTITY")):
+    runpy.run_path(str(Path(__file__).with_name("helper-snapshot")))["check_invocation"](__file__)
 sys.dont_write_bytecode = True
 from checked_core import (command, pipeline_command, root_supervision, CLEANUP_MARGIN, StepPlan, ACTIVE_RUNTIME, digest, failure_cause, read_regular, relative,
                           require, passed, parse_json, encode_json, FactJournal, journal_context, fold_receipt, validate_fold, valid_step, row_complete, row_for, record_result, record_error, validate_row, write_receipt, boundaries_match, validate_plan_observations)
+
+from checked_core import helper_bundle_identity, require_helper_bundle
 
 SCHEMA = 1
 FINGERPRINT_LIMIT = 5
@@ -158,7 +163,7 @@ def run(path, out, root):
 def run_supervised(path, out, root, raw, manifest, plan, failure):
     root, out = root.resolve(), out.resolve()
     journal = FactJournal(out / "facts.jsonl", create=True)
-    journal.append("begin", manifest=str(path))
+    journal.append("begin", manifest=str(path), helper_bundle=helper_bundle_identity())
     write_receipt(out / "receipt.json", journal.receipt())
     success = False
     with journal_context(journal):
@@ -213,6 +218,7 @@ def load(path):
     require(isinstance(value, dict) and type(value.get("schema")) is int and value["schema"] == SCHEMA
             and value.get("kind") == "checked-gate", "unknown receipt schema")
     require(isinstance(value["checks"], list), "invalid check records")
+    require_helper_bundle(value)
     value = validate_fold(value)
     require(type(value["action_refused"]) is bool and type(value["complete"]) is bool
             and type(value["success"]) is bool and (value["cause"] is None or isinstance(value["cause"], str)),
@@ -269,6 +275,8 @@ def verify(value, head=None, tree=None):
 
 
 def render(value):
+    if value.get("helper_bundle") is not None:
+        print("Helper bundle: " + encode_json(value["helper_bundle"]))
     for index, row in enumerate(value["checks"], 1):
         print(f"Check {index}: exit {row['exit_code']}; {row['state']}; argv {encode_json(row['pipeline'] if row['pipeline'] is not None else row['argv'])}; cause {encode_json(row['cause'])}.")
         if row["pipeline"] is not None and row["result"] is not None:

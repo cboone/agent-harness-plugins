@@ -9,6 +9,8 @@ argument-hint: "[paths...] [--dry-run] [--no-commit] [--no-codex]"
 
 # Trim Comments
 
+Before any helper or delegated run, follow `./references/helper-snapshots.md`. Create a complete task-owned snapshot once, pin its manifest hash, and invoke helpers only through its verified launcher. Read all prompts, schemas and references from that snapshot. Keep its version and hash identity with every result; never substitute another bundle to render or verify existing evidence.
+
 Compatibility alias for comment trimming through `trim-text`'s `code-comments` profile. Keep this name, its triggers and its existing options working while the common standard and workflow live in `trim-text`.
 
 ## Handoff

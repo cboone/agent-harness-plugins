@@ -9,6 +9,8 @@ argument-hint: "[paths...|branch|pr|issue <n>] [--base <ref>] [--profile <name>]
 
 # Trim Text
 
+Before any helper or delegated run, follow `./references/helper-snapshots.md`. Create a complete task-owned snapshot once, pin its manifest hash, and invoke helpers only through its verified launcher. Read all prompts, schemas and references from that snapshot. Keep its version and hash identity with every result; never substitute another bundle to render or verify existing evidence.
+
 Rewrite the text in scope to be as short as possible while still doing its job.
 
 ## Options
@@ -142,6 +144,8 @@ A claim that is no longer true is the one exception to the checks above. When th
 - Secret-bearing files: never read, search, edit, or print them
 
 Style rules from the user's and the repository's instructions already in context, such as banned punctuation or required terminology, apply to every rewrite.
+
+Snapshot launcher refusal is terminal. Never take a fallback after status 78 or any failed snapshot verification. An attempted external invocation also needs the nonce-bound start and backend evidence described in `./references/codex-exec.md`; reply fallback requires its caller-classified failure record. The availability fallback applies only before launch.
 
 ## Proposals through Codex
 
