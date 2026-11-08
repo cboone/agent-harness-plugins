@@ -79,7 +79,7 @@ codex-aspects: unknown command: review
 
 ```scrut
 $ "${CODEX_ASPECTS_BIN}" schema | jq -c '[.required, .properties.findings.items.required, .properties.findings.items.properties.severity.enum]'
-[["aspect","findings","reviewed","strengths","summary"],["confidence","detail","file","fix","line","severity","title"],["critical","important","suggestion"]]
+[["aspect","findings","helper_bundle","reviewed","strengths","summary"],["confidence","detail","file","fix","line","severity","title"],["critical","important","suggestion"]]
 ```
 
 ## Schema has no lookaround, which Codex rejects

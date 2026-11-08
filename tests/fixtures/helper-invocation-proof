@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export REPO_ROOT
+REPO_ROOT="$(pwd -P)"
+source "${REPO_ROOT}/bin/lib/git-environment.bash"
+uv run --no-project python tests/helper_invocation_test.py

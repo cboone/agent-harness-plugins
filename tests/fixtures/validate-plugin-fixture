@@ -41,6 +41,7 @@ readonly SHARED_REFERENCE_COPY="plugins/suggest-next-issue/skills/suggest-next-i
 # The rule 23 scenarios drop settings from these two scripted codex exec runs.
 readonly CODEX_ASPECTS="plugins/review-pr-with-codex/scripts/codex-aspects"
 readonly CODEX_INVOCATION="plugins/review-pr-with-codex/skills/review-pr-with-codex/references/invocation.md"
+readonly SNAPSHOT_REVIEWERS="plugins/review-until-clean/skills/review-until-clean/references/reviewers.md"
 
 # Replaces a SKILL.md frontmatter description, including any folded
 # continuation lines, with a single plain-scalar line.
@@ -214,6 +215,77 @@ function main() {
 
   case "${scenario}" in
     valid) ;;
+    snapshot-direct-cache)
+      # shellcheck disable=SC2016
+      printf '%s\n' '' '```bash' 'bash "${CLAUDE_PLUGIN_ROOT}/scripts/review-scope" --base main' '```' \
+        >> "${FIXTURE_ROOT}/${SNAPSHOT_REVIEWERS}"
+      ;;
+    snapshot-direct-alias)
+      # shellcheck disable=SC2016
+      printf '%s\n' '' '```bash' '"${review_scope_bin}" --symlinks "${scope_file}"' '```' \
+        >> "${FIXTURE_ROOT}/${SNAPSHOT_REVIEWERS}"
+      ;;
+    snapshot-unguarded-script | snapshot-unguarded-scope-pr | snapshot-unguarded-scope-until | snapshot-unguarded-edit)
+      local guard_path=plugins/review-pr-with-codex/scripts/codex-aspects
+      case "${scenario}" in
+        snapshot-unguarded-scope-pr) guard_path=plugins/review-pr-with-codex/scripts/review-scope ;;
+        snapshot-unguarded-scope-until) guard_path=plugins/review-until-clean/scripts/review-scope ;;
+        snapshot-unguarded-edit) guard_path=plugins/review-anti-patterns/scripts/check-edit-worktree ;;
+        *) ;;
+      esac
+      perl -pi -e 's/ > \/dev\/null \|\| exit 1/ > \/dev\/null/' "${FIXTURE_ROOT}/${guard_path}"
+      ;;
+    snapshot-missing-guard)
+      local guard_file
+      for guard_file in plugins/review-pr-with-codex/scripts/codex-aspects \
+        plugins/review-pr-with-codex/scripts/review-scope plugins/review-until-clean/scripts/review-scope \
+        plugins/review-anti-patterns/scripts/check-edit-worktree plugins/review-until-clean/scripts/review-git.bash; do
+        cp -p "${FIXTURE_ROOT}/${guard_file}" "${FIXTURE_ROOT}/guardless"
+        awk '/^if / && index($0, "HELPER_SNAPSHOT_PATH+x") { skip = 1 }
+          skip && /^fi$/ { skip = 0; next }
+          !skip { print }' "${FIXTURE_ROOT}/${guard_file}" > "${FIXTURE_ROOT}/guardless"
+        mv "${FIXTURE_ROOT}/guardless" "${FIXTURE_ROOT}/${guard_file}"
+      done
+      (cd "${FIXTURE_ROOT}" && bin/build-shared-references > /dev/null)
+      ;;
+    snapshot-unguarded-allow-fallback | snapshot-unguarded-reply-failure)
+      # shellcheck disable=SC2016
+      awk -v command="${scenario#snapshot-unguarded-}" '
+        index($0, "\"${launcher}\" " command " ") { pending = 1 }
+        pending && /[|][|] exit 1/ { sub(/[|][|] exit 1/, ""); pending = 0 }
+        { print }
+      ' "${FIXTURE_ROOT}/plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md" > "${FIXTURE_ROOT}/unguarded-evidence.md"
+      mv "${FIXTURE_ROOT}/unguarded-evidence.md" "${FIXTURE_ROOT}/plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md"
+      (cd "${FIXTURE_ROOT}" && bin/build-shared-references > /dev/null)
+      ;;
+    snapshot-unguarded-load)
+      perl -pi -e 's/^(source .*review-git[.]bash") \|\| exit 1/$1/' \
+        "${FIXTURE_ROOT}/plugins/review-pr-with-codex/scripts/codex-aspects" \
+        "${FIXTURE_ROOT}/plugins/review-pr-with-codex/scripts/review-scope" \
+        "${FIXTURE_ROOT}/plugins/review-until-clean/scripts/review-scope"
+      ;;
+    snapshot-unguarded-library)
+      perl -pi -e 's/ > \/dev\/null \|\| return/ > \/dev\/null/' "${FIXTURE_ROOT}/plugins/review-until-clean/scripts/review-git.bash"
+      (cd "${FIXTURE_ROOT}" && bin/build-shared-references > /dev/null)
+      ;;
+    snapshot-direct-library)
+      # shellcheck disable=SC2016
+      printf '%s\n' '' '```bash' 'source "${snapshot}/bundle/scripts/review-git.bash"' '```' >> "${FIXTURE_ROOT}/${SNAPSHOT_REVIEWERS}"
+      ;;
+    snapshot-wrapped-no-approval | snapshot-wrapped-no-offline)
+      local setting=approval_policy
+      [[ "${scenario}" != snapshot-wrapped-no-offline ]] || setting=web_search
+      sed "/--config '${setting}=/d" "${FIXTURE_ROOT}/plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md" > "${FIXTURE_ROOT}/wrapped.md"
+      mv "${FIXTURE_ROOT}/wrapped.md" "${FIXTURE_ROOT}/plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md"
+      (cd "${FIXTURE_ROOT}" && bin/build-shared-references > /dev/null)
+      ;;
+    snapshot-verified)
+      # shellcheck disable=SC2016
+      printf '%s\n' '' '```bash' \
+        'uv run --script "${launcher}" run "${snapshot}" "${snapshot_hash}" '"\\" \
+        '  scripts/review-scope --symlinks "${scope_file}"' '```' \
+        >> "${FIXTURE_ROOT}/${SNAPSHOT_REVIEWERS}"
+      ;;
     installed-current | installed-stale-pin | installed-stale | installed-orphan)
       mkdir -p "${FIXTURE_ROOT}/.github/skills"
       cp -R "${REPO_ROOT}/.github/skills/code-review" "${FIXTURE_ROOT}/.github/skills/code-review"

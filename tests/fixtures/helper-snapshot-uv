@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+[[ -n "${SNAPSHOT_FIXTURE_REAL_UV:-}" && -x "${SNAPSHOT_FIXTURE_REAL_UV}" ]] || exit 2
+if [[ "${1:-}" == run && "${2:-}" == --script && "${4:-}" == exec-recorded && "${SNAPSHOT_FIXTURE_UV_FAILURE:-}" == once ]]; then
+  [[ -n "${SNAPSHOT_FIXTURE_UV_MARKER:-}" ]] || exit 2
+  if [[ ! -e "${SNAPSHOT_FIXTURE_UV_MARKER}" ]]; then
+    printf 'startup failed\n' > "${SNAPSHOT_FIXTURE_UV_MARKER}"
+    printf 'fixture uv startup failure\n' >&2
+    exit 1
+  fi
+fi
+exec "${SNAPSHOT_FIXTURE_REAL_UV}" "$@"

@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+[[ "${1:-}" == exec ]] || exit 2
+shift
+reply=""
+prompt=""
+while (($#)); do
+  case "${1}" in
+    --cd)
+      [[ -d "${2}" ]] || exit 2
+      shift 2
+      ;;
+    --sandbox)
+      [[ "${2}" == read-only ]] || exit 2
+      shift 2
+      ;;
+    --config | --model)
+      [[ -n "${2}" && "${2}" != *'<'* ]] || exit 2
+      shift 2
+      ;;
+    --output-schema)
+      [[ -s "${2}" ]] || exit 2
+      shift 2
+      ;;
+    --ephemeral | --skip-git-repo-check) shift ;;
+    --output-last-message)
+      reply="${2}"
+      shift 2
+      ;;
+    --*) exit 2 ;;
+    *)
+      [[ -z "${prompt}" && -n "${1}" ]] || exit 2
+      prompt="${1}"
+      shift
+      ;;
+  esac
+done
+[[ -n "${reply}" && -n "${prompt}" ]] || exit 2
+case "${SNAPSHOT_FIXTURE_BACKEND_STATUS:-0}" in
+  0)
+    if [[ "${SNAPSHOT_FIXTURE_REVIEW_MODE:-0}" == 1 ]]; then
+      aspect="$(sed -n 's/^- Set "aspect" to exactly: //p' <<< "${prompt}")"
+      reviewed="$(sed -n 's/^- Set "reviewed" to exactly: //p' <<< "${prompt}")"
+      [[ -n "${aspect}" && -n "${reviewed}" ]] || exit 2
+      jq -n --arg aspect "${aspect}" --arg reviewed "${reviewed}" \
+        --argjson bundle "${HELPER_BUNDLE_IDENTITY:-null}" \
+        '{aspect:$aspect, reviewed:$reviewed, helper_bundle:$bundle, findings:[], strengths:[], summary:"Fixture review."}' > "${reply}"
+    else
+      printf '%s\n' 'fixture response' > "${reply}"
+      printf '%s\n' 'fixture response'
+    fi
+    ;;
+  1)
+    printf '%s\n' 'fixture backend failure' >&2
+    exit 1
+    ;;
+  *) exit 2 ;;
+esac
