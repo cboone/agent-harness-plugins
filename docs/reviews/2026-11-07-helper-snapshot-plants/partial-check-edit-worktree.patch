@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/check-edit-worktree
++++ b/plugins/review-anti-patterns/scripts/check-edit-worktree
+@@ -3,7 +3,7 @@
+ # Exit 0 for clean, 1 for dirty or unverifiable, 2 for unexpected arguments.
+ set -euo pipefail
+ 
+-if [[ -n "${HELPER_SNAPSHOT_PATH+x}${HELPER_SNAPSHOT_HASH+x}${HELPER_BUNDLE_IDENTITY+x}" ]]; then
++if [[ -n "${HELPER_SNAPSHOT_PATH:-}" ]]; then
+   uv run --script "$(dirname "${BASH_SOURCE[0]}")/helper-snapshot" check \
+     "${HELPER_SNAPSHOT_PATH:?snapshot path is required}" "${HELPER_SNAPSHOT_HASH:?snapshot manifest hash is required}" "${BASH_SOURCE[0]}" > /dev/null || exit 1
+ fi

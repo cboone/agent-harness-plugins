@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/helper-snapshot
++++ b/plugins/plant-defects/scripts/helper-snapshot
+@@ -211,7 +211,7 @@
+     data, info = regular_file(directory / name)
+     require(stat.S_IMODE(info.st_mode) == 0o600, "invocation record must be private")
+     value = json.loads(data)
+-    require(isinstance(value, dict) and value.get("nonce") == nonce,
++    require(isinstance(value, dict),
+             "missing or foreign invocation nonce")
+     return value
+ 

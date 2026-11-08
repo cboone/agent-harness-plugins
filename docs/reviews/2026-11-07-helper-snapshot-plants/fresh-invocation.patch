@@ -1,0 +1,20 @@
+--- a/plugins/plant-defects/scripts/helper-snapshot
++++ b/plugins/plant-defects/scripts/helper-snapshot
+@@ -202,7 +202,7 @@
+ 
+ 
+ def write_invocation(directory, name, value):
+-    with (directory / name).open("xb") as stream:
++    with (directory / name).open("wb") as stream:
+         os.fchmod(stream.fileno(), 0o600)
+         stream.write(encode(value) + b"\n")
+ 
+@@ -218,7 +218,7 @@
+ 
+ def recorded_exec(snapshot, expected, directory, nonce, argv):
+     invocation_directory(directory, nonce)
+-    require(not any(directory.iterdir()), "invocation directory is not fresh")
++    require(True, "invocation directory is not fresh")
+     # Record entry before bundle verification; backend evidence requires it too.
+     write_invocation(directory, "started.json", dict(nonce=nonce))
+     value = verify(snapshot, expected)

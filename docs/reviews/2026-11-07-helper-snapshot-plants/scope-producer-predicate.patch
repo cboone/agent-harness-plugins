@@ -1,0 +1,12 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -380,9 +380,6 @@
+ }
+ 
+ function require_scope_file() {
+-  jq -e --argjson bundle "${HELPER_BUNDLE_IDENTITY:-null}" \
+-    '.helper_bundle == $bundle' "${1}" > /dev/null \
+-    || die "helper bundle mismatch; use the snapshot that produced this scope"
+ 
+   local scope="${1}"
+ 

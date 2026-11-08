@@ -1,0 +1,11 @@
+--- a/bin/validate-plugins
++++ b/bin/validate-plugins
+@@ -866,7 +866,7 @@
+       if (guard_call && normalized !~ /[|][|][[:space:]]+exit[[:space:]]+1/) {
+         printf "%s:%d has a snapshot guard without explicit exit 1\n", FILENAME, start
+       }
+-      if (direct && !wrapped) {
++      if (0) {
+         printf "%s:%d invokes a snapshot helper directly; use its literal verified-launcher form\n", FILENAME, start
+       }
+       if (normalized ~ ("\\$\\{?" alias "(}|[^[:alnum:]_]|$)") && wrapped) {

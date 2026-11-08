@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/helper-snapshot
++++ b/plugins/plant-defects/scripts/helper-snapshot
+@@ -235,7 +235,7 @@
+     value = verify(snapshot, expected)
+     started = read_invocation(directory, "started.json", nonce)
+     require(set(started) == {"nonce"}, "invalid launcher start record")
+-    backend = read_invocation(directory, "backend.json", nonce)
++    backend = dict(nonce=nonce, helper_bundle=bundle_identity(value), exit_code=status)
+     require(set(backend) == {"nonce", "helper_bundle", "exit_code"}
+             and backend["helper_bundle"] == bundle_identity(value), "invalid backend identity")
+     require(type(backend["exit_code"]) is int and 0 <= backend["exit_code"] <= 255

@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/helper-snapshot
++++ b/plugins/plant-defects/scripts/helper-snapshot
+@@ -195,7 +195,7 @@
+ 
+ def invocation_directory(directory, nonce):
+     info = checked_path(directory)
+-    require(stat.S_ISDIR(info.st_mode) and stat.S_IMODE(info.st_mode) == 0o700,
++    require(stat.S_ISDIR(info.st_mode),
+             "invocation directory must be caller-owned and private")
+     require(len(nonce) == 64 and all(char in "0123456789abcdef" for char in nonce),
+             "invalid invocation nonce")

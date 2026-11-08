@@ -1,0 +1,10 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -1082,7 +1082,6 @@
+ 
+   require_aspect "${aspect}"
+   [[ -z "${cleanup_dir}" || "${aspect}" == simplify ]] || die "--cleanup-dir applies to simplify only"
+-  require_scope_file "${scope}"
+ 
+   local top_level snapshot
+   top_level="$(git rev-parse --show-toplevel 2> /dev/null)" \

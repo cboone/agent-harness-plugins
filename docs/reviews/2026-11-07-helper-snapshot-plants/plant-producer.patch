@@ -1,0 +1,10 @@
+--- a/plugins/plant-defects/scripts/checked-plant
++++ b/plugins/plant-defects/scripts/checked-plant
+@@ -239,7 +239,6 @@
+ 
+ 
+ def verified(value):
+-    require_helper_bundle(value)
+     require(value["schema"] == SCHEMA and value["complete"] is True and value["success"] is True
+             and value["inputs_unchanged"] is True, "incomplete or failed result")
+     path = Path(value["manifest"])

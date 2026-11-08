@@ -1,0 +1,12 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -567,8 +567,7 @@
+       | if ($values | length) == 0 then "the output is not JSON"
+         elif ($values | length) > 1 then "the output holds \($values | length) JSON values, not one"
+         elif ($values[0] | valid_output | not) then "the output does not match the schema"
+-        elif $bundle != null and ($values[0] | has("helper_bundle") | not) then "the output has no helper_bundle provenance"
+-        elif $values[0].helper_bundle != $bundle then "the output names a different helper bundle"
++        elif ($values[0] | has("helper_bundle")) and $values[0].helper_bundle != $bundle then "the output names a different helper bundle"
+         elif $values[0].aspect != $aspect then "the output names a different aspect"
+         elif $values[0].reviewed != $snapshot then "the output reviewed a different snapshot"
+         else "" end

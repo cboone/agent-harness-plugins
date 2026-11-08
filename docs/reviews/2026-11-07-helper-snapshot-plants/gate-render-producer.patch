@@ -1,0 +1,10 @@
+--- a/plugins/plant-defects/scripts/checked-gate
++++ b/plugins/plant-defects/scripts/checked-gate
+@@ -218,7 +218,6 @@
+     require(isinstance(value, dict) and type(value.get("schema")) is int and value["schema"] == SCHEMA
+             and value.get("kind") == "checked-gate", "unknown receipt schema")
+     require(isinstance(value["checks"], list), "invalid check records")
+-    require_helper_bundle(value)
+     value = validate_fold(value)
+     require(type(value["action_refused"]) is bool and type(value["complete"]) is bool
+             and type(value["success"]) is bool and (value["cause"] is None or isinstance(value["cause"], str)),

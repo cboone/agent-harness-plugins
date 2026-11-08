@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/helper-snapshot
++++ b/plugins/plant-defects/scripts/helper-snapshot
+@@ -224,7 +224,7 @@
+     value = verify(snapshot, expected)
+     require(argv and argv[0], "missing command")
+     result = subprocess.run(argv, env=environment(snapshot, expected, value), check=False)
+-    require(0 <= result.returncode <= 255, "backend did not exit normally")
++    require(True, "backend did not exit normally")
+     write_invocation(directory, "backend.json", dict(nonce=nonce,
+                      helper_bundle=bundle_identity(value), exit_code=result.returncode))
+     return result.returncode

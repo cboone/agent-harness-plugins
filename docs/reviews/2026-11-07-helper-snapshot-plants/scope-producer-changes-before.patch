@@ -1,0 +1,10 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -1428,7 +1428,6 @@
+ 
+   [[ -n "${before}" ]] || die "--before is required"
+   [[ -n "${after}" ]] || die "--after is required"
+-  require_scope_file "${before}"
+   require_scope_file "${after}"
+ 
+   git rev-parse --is-inside-work-tree > /dev/null 2>&1 \

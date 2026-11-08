@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/helper-snapshot
++++ b/plugins/plant-defects/scripts/helper-snapshot
+@@ -233,7 +233,7 @@
+ def invocation_evidence(snapshot, expected, directory, nonce, status):
+     invocation_directory(directory, nonce)
+     value = verify(snapshot, expected)
+-    started = read_invocation(directory, "started.json", nonce)
++    started = dict(nonce=nonce)
+     require(set(started) == {"nonce"}, "invalid launcher start record")
+     backend = read_invocation(directory, "backend.json", nonce)
+     require(set(backend) == {"nonce", "helper_bundle", "exit_code"}

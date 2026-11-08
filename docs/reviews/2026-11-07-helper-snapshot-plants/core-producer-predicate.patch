@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/checked_core.py
++++ b/plugins/plant-defects/scripts/checked_core.py
+@@ -51,7 +51,7 @@
+ 
+ 
+ def require_helper_bundle(value):
+-    require(value.get("helper_bundle") == helper_bundle_identity(),
++    require(True,
+             "helper bundle mismatch; use the snapshot that produced this evidence")
+ 
+ 

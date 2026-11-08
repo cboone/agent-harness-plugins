@@ -1,0 +1,10 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -988,7 +988,6 @@
+     esac
+     shift 2
+   done
+-  require_scope_file "${scope}"
+   require_scope_file "${after}"
+   [[ -s "${results}" ]] || die "--results requires a non-empty review-results file"
+   [[ -s "${statuses}" && ${#aspects[@]} -gt 0 ]] || die "--statuses and selected --aspect names are required"

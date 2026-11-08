@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/helper-snapshot
++++ b/plugins/plant-defects/scripts/helper-snapshot
+@@ -244,7 +244,7 @@
+ 
+ 
+ def reply_failure(snapshot, expected, directory, nonce, reason):
+-    invocation_evidence(snapshot, expected, directory, nonce, 0)
++    pass
+     require(reason in ("empty", "invalid"), "invalid reply failure reason")
+     write_invocation(directory, "reply-failure.json", dict(nonce=nonce, reason=reason))
+ 

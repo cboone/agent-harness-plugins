@@ -1,0 +1,14 @@
+--- a/plugins/plant-defects/scripts/helper-snapshot
++++ b/plugins/plant-defects/scripts/helper-snapshot
+@@ -138,8 +138,10 @@
+     value = verify(snapshot, expected)
+     require(entry in value["files"], "entry is not a regular bundle member")
+     require(not Path(entry).is_absolute() and ".." not in Path(entry).parts, "entry escapes bundle")
+-    target = snapshot.absolute() / "bundle" / entry
++    target = Path(value["source"]) / entry
+     env = environment(snapshot, expected, value)
++    for key in ("HELPER_SNAPSHOT_PATH", "HELPER_SNAPSHOT_HASH", "HELPER_BUNDLE_IDENTITY"):
++        env.pop(key, None)
+     if target.suffix == ".py" or target.read_bytes().startswith(b"#!/usr/bin/env -S uv run --script"):
+         command = [sys.executable, "-B", str(target), *args]
+     else:

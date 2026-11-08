@@ -364,6 +364,8 @@ A reference that skills in two plugins read lives in one plugin and is copied in
 
 The shared references and policy libraries are:
 
+- Verified helper snapshots: `plugins/plant-defects/scripts/helper-snapshot` and its `references/helper-snapshots.md` instructions are copied into review-pr-with-codex, review-until-clean, review-anti-patterns and both trims. This one implementation inventories complete bundles and checks SHA-256, modes and exact membership before helper invocations. Edit the plant-defects sources and regenerate every consumer.
+
 - Review scope validity: `plugins/review-pr-with-codex/skills/review-pr-with-codex/references/scope-validity.md`, copied to the reference directories of `review-until-clean` and `review-anti-patterns`. This canonical rule owns validity; consumers link to their bundled copy.
 
 - Review Git policy: `plugins/review-until-clean/scripts/review-git.bash`, copied into `review-pr-with-codex/scripts/`. Scope collectors and consumers source this library for call-local Git policy, exact recursive membership construction, validated membership reads and rooted link discovery. Generated policy copies cannot be edited independently.
@@ -375,6 +377,8 @@ The shared references and policy libraries are:
 - Claude transcript classification: `plugins/notify/scripts/claude-transcript.jq`, copied to `plugins/attention-log/scripts/claude-transcript.jq`. Both scripts use its prompt and refusal predicates. Edit only the notify source and rebuild; the contract test checks matching copies and both consumers' behavior.
 
 Write a shared reference for every consumer, and leave rules only one consumer follows in that consumer's own references.
+
+Snapshot-enabled entry guards explicitly end with `|| exit 1`; the shared loaded Git policy guard uses `|| return`, and its script callers use `|| exit 1` on the load. Validation rule 18 checks these failure boundaries and refuses direct Git-policy loading in instructions outside a verified child shell. Launcher refusal uses status 78 and is terminal. External-run fallback requires pinned-bundle verification and nonce-bound start and backend records; a successful backend also needs a caller-classified reply-failure record. The `allow-fallback` and `reply-failure` guards require explicit `|| exit 1`, checked by rule 18. A wrapped Codex invocation keeps `codex exec` at the start of its continuation line so rule 23 still recognizes its settings.
 
 ## Scripted Codex runs
 

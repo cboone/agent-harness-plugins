@@ -1,0 +1,22 @@
+--- a/plugins/review-pr-with-codex/scripts/review-git.bash
++++ b/plugins/review-pr-with-codex/scripts/review-git.bash
+@@ -2,7 +2,7 @@
+ # Sourced by the review helpers; this file does not execute a workflow.
+ if [[ -n "${HELPER_SNAPSHOT_PATH+x}${HELPER_SNAPSHOT_HASH+x}${HELPER_BUNDLE_IDENTITY+x}" ]]; then
+   uv run --script "$(dirname "${BASH_SOURCE[0]}")/helper-snapshot" check \
+-    "${HELPER_SNAPSHOT_PATH-}" "${HELPER_SNAPSHOT_HASH-}" "${BASH_SOURCE[0]}" > /dev/null || return
++    "${HELPER_SNAPSHOT_PATH-}" "${HELPER_SNAPSHOT_HASH-}" "${BASH_SOURCE[0]}" > /dev/null
+ fi
+ 
+ REVIEW_GIT_OPTIONS=(-c diff.ignoreSubmodules=none)
+--- a/plugins/review-until-clean/scripts/review-git.bash
++++ b/plugins/review-until-clean/scripts/review-git.bash
+@@ -2,7 +2,7 @@
+ # Sourced by the review helpers; this file does not execute a workflow.
+ if [[ -n "${HELPER_SNAPSHOT_PATH+x}${HELPER_SNAPSHOT_HASH+x}${HELPER_BUNDLE_IDENTITY+x}" ]]; then
+   uv run --script "$(dirname "${BASH_SOURCE[0]}")/helper-snapshot" check \
+-    "${HELPER_SNAPSHOT_PATH-}" "${HELPER_SNAPSHOT_HASH-}" "${BASH_SOURCE[0]}" > /dev/null || return
++    "${HELPER_SNAPSHOT_PATH-}" "${HELPER_SNAPSHOT_HASH-}" "${BASH_SOURCE[0]}" > /dev/null
+ fi
+ 
+ REVIEW_GIT_OPTIONS=(-c diff.ignoreSubmodules=none)

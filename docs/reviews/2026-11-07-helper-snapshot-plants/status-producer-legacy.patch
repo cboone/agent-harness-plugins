@@ -1,0 +1,11 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -1014,7 +1014,7 @@
+        then "a selected review aspect failed or is missing"
+      elif any($statuses[0][]; .membership_paths != ($before_members[0] | map(.path)))
+        then "a selected aspect status used different review membership"
+-     elif any($statuses[0][]; .helper_bundle != $bundle) then "a selected aspect status names a different helper bundle"
++     elif any($statuses[0][]; (has("helper_bundle") | not) or .helper_bundle != $bundle) then "a selected aspect status names a different helper bundle"
+      elif ($results[0] | map(.aspect) | sort) != $expected then "review results do not match selected aspects"
+      elif $before[0].snapshot != $after[0].snapshot then "the review scope changed; see scope-validity.md"
+      elif $before_members[0] != $after_members[0] then "the review membership changed"

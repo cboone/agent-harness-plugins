@@ -1,0 +1,61 @@
+Files classified:
+- `Makefile`: `code-comments`
+- `README.md`: `none`
+- `bin/build-shared-references`: `code-comments`
+- `bin/lib/git-environment.bash`: `code-comments`
+- `bin/validate-plugins`: `code-comments`
+- `docs/plans/todo/2026-11-07-helper-snapshots.md`: `none`
+- `docs/plugin-development.md`: `none`
+- `plugins/AGENTS.md`: `agent-instructions`
+- `plugins/plant-defects/README.md`: `none`
+- `plugins/plant-defects/scripts/checked-gate`: `code-comments`
+- `plugins/plant-defects/scripts/checked-plant`: `code-comments`
+- `plugins/plant-defects/scripts/checked_core.py`: `code-comments`
+- `plugins/plant-defects/scripts/helper-snapshot`: `code-comments`
+- `plugins/plant-defects/skills/plant-defects/SKILL.md`: `agent-instructions`
+- `plugins/plant-defects/skills/plant-defects/references/checked-gate.md`: `agent-instructions`
+- `plugins/plant-defects/skills/plant-defects/references/checked-runner.md`: `agent-instructions`
+- `plugins/plant-defects/skills/plant-defects/references/helper-snapshots.md`: `agent-instructions`
+- `plugins/review-anti-patterns/README.md`: `none`
+- `plugins/review-anti-patterns/scripts/check-edit-worktree`: `code-comments`
+- `plugins/review-anti-patterns/skills/review-anti-patterns/SKILL.md`: `agent-instructions`
+- `plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md`: `agent-instructions`
+- `plugins/review-anti-patterns/skills/review-anti-patterns/references/edit-mode.md`: `agent-instructions`
+- `plugins/review-pr-with-codex/README.md`: `none`
+- `plugins/review-pr-with-codex/scripts/codex-aspects`: `code-comments`
+- `plugins/review-pr-with-codex/scripts/review-scope`: `code-comments`
+- `plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md`: `agent-instructions`
+- `plugins/review-pr-with-codex/skills/review-pr-with-codex/references/aspects.md`: `agent-instructions`
+- `plugins/review-pr-with-codex/skills/review-pr-with-codex/references/invocation.md`: `agent-instructions`
+- `plugins/review-pr-with-codex/skills/review-pr-with-codex/references/scope-validity.md`: `agent-instructions`
+- `plugins/review-until-clean/README.md`: `none`
+- `plugins/review-until-clean/scripts/review-git.bash`: `code-comments`
+- `plugins/review-until-clean/scripts/review-scope`: `code-comments`
+- `plugins/review-until-clean/skills/review-until-clean/SKILL.md`: `agent-instructions`
+- `plugins/review-until-clean/skills/review-until-clean/references/ledger.md`: `agent-instructions`
+- `plugins/review-until-clean/skills/review-until-clean/references/reviewers.md`: `agent-instructions`
+- `plugins/trim-comments/README.md`: `none`
+- `plugins/trim-comments/skills/trim-comments/SKILL.md`: `agent-instructions`
+- `plugins/trim-text/README.md`: `none`
+- `plugins/trim-text/skills/trim-text/SKILL.md`: `agent-instructions`
+- `tests/fixtures/helper-invocation-proof`: `code-comments`
+- `tests/fixtures/helper-invocation-setup`: `code-comments`
+- `tests/fixtures/helper-snapshot-codex`: `code-comments`
+- `tests/fixtures/helper-snapshot-proof`: `code-comments`
+- `tests/fixtures/helper-snapshot-uv`: `code-comments`
+- `tests/fixtures/validate-plugin-fixture`: `code-comments`
+- `tests/helper_invocation_test.py`: `code-comments`
+- `tests/helper_snapshot_judge.py`: `code-comments`
+- `tests/helper_snapshot_judge_test.py`: `code-comments`
+- `tests/helper_snapshot_preflight.py`: `code-comments`
+- `tests/helper_snapshot_test.py`: `code-comments`
+- `tests/prepare_helper_snapshot_plants.py`: `code-comments`
+- `tests/scrut/codex-aspects.md`: `none`
+- `tests/scrut/helper-invocations.md`: `none`
+- `tests/scrut/helper-snapshots.md`: `none`
+
+| Location | Action | Before | After |
+| --- | --- | --- | --- |
+| `plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md:38` | Rewrite | Two scripts ship with this plugin. Invoke each through the verified snapshot launcher: | Invoke these scripts through the verified snapshot launcher: |
+| `plugins/review-until-clean/README.md:133` | Delete sentence | The remaining commands the skill and its references run are each either in the list or left out on purpose, as the next sentences say. | Deleted. |
+| `tests/helper_snapshot_test.py:1093` | Rewrite | `# An actual direct capture exercises the additive compatibility path.` | `# A direct capture exercises compatibility.` |

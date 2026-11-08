@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+source bin/lib/git-environment.bash
+uv run --no-project python tests/helper_snapshot_test.py --case test_foreign_cleanup_status_producer_is_refused

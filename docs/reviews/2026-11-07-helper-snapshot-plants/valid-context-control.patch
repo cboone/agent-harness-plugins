@@ -1,0 +1,8 @@
+--- a/plugins/plant-defects/README.md
++++ b/plugins/plant-defects/README.md
+@@ -60,3 +60,5 @@
+ ## Requirements
+ 
+ Complete helper bundles are snapshotted into a task-owned directory and verified before each invocation. Snapshot creation and verification require [`uv`](https://docs.astral.sh/uv/) and `jq`. Keep the producing snapshot with its results; cache updates do not change that copy.
++
++Snapshot control fixture.

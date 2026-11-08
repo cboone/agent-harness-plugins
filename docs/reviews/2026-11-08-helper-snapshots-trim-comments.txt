@@ -1,0 +1,38 @@
+Files classified:
+./Makefile: code-comments
+./bin/build-shared-references: code-comments
+./bin/lib/git-environment.bash: code-comments
+./bin/validate-plugins: code-comments
+./plugins/plant-defects/scripts/checked-gate: code-comments
+./plugins/plant-defects/scripts/checked-plant: code-comments
+./plugins/plant-defects/scripts/checked_core.py: code-comments
+./plugins/plant-defects/scripts/helper-snapshot: code-comments
+./plugins/review-anti-patterns/scripts/check-edit-worktree: code-comments
+./plugins/review-pr-with-codex/scripts/codex-aspects: code-comments
+./plugins/review-pr-with-codex/scripts/review-scope: code-comments
+./plugins/review-until-clean/scripts/review-git.bash: code-comments
+./plugins/review-until-clean/scripts/review-scope: code-comments
+./tests/fixtures/helper-invocation-proof: code-comments
+./tests/fixtures/helper-invocation-setup: code-comments
+./tests/fixtures/helper-snapshot-codex: code-comments
+./tests/fixtures/helper-snapshot-proof: code-comments
+./tests/fixtures/helper-snapshot-uv: code-comments
+./tests/fixtures/validate-plugin-fixture: code-comments
+./tests/helper_invocation_test.py: code-comments
+./tests/helper_snapshot_judge.py: code-comments
+./tests/helper_snapshot_judge_test.py: code-comments
+./tests/helper_snapshot_preflight.py: code-comments
+./tests/helper_snapshot_test.py: code-comments
+./tests/prepare_helper_snapshot_plants.py: code-comments
+
+| Location | Action | Before | After |
+| --- | --- | --- | --- |
+| tests/helper_snapshot_test.py:1093 | Rewrite | `# An actual direct capture exercises the additive compatibility path.` | `# Check compatibility with replies from direct captures.` |
+| tests/helper_snapshot_test.py:1195 | Delete | `# The same receipt cannot be rendered by a different complete bundle.` | Deleted. The following bundle mutation, render call and assertions state this behavior. |
+| tests/prepare_helper_snapshot_plants.py:241 | Delete | `# The restart plants select their own boundary cases, not every older case.` | Deleted. The following variant filter states the selection. |
+
+Declined proposals: none. Flagged units: none. Cut material worth moving: none.
+
+Markdown prose and generated shared copies were excluded. Scope remained changed units against the supplied merge base, including comments directly above changed code.
+
+No files changed. Formatting, linting, tests and unchanged-code verification were not run: this was a read-only proposal review, and the parent owns checks. No commit.

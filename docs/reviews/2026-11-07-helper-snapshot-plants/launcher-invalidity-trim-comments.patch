@@ -1,0 +1,12 @@
+--- a/plugins/trim-comments/skills/trim-comments/references/codex-exec.md
++++ b/plugins/trim-comments/skills/trim-comments/references/codex-exec.md
+@@ -52,9 +52,6 @@
+     printf 'snapshot launcher refused; see %s/log\n' "${tmp}" >&2
+     exit "${codex_status}"
+   fi
+-  uv run --script "${launcher}" verify "${snapshot}" "${snapshot_hash}" > /dev/null || exit 1
+-  uv run --script "${launcher}" allow-fallback "${snapshot}" "${snapshot_hash}" \
+-    "${invocation_dir}" "${invocation_nonce}" "${codex_status}" > /dev/null || exit 1
+ fi
+ printf 'codex_status=%s\n' "${codex_status}"
+ ```

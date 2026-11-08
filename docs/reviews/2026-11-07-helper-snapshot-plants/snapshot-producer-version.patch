@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/helper-snapshot
++++ b/plugins/plant-defects/scripts/helper-snapshot
+@@ -130,7 +130,7 @@
+             "snapshot file membership, SHA-256 or mode mismatch")
+     require(identity(members) == value["sha256"], "snapshot bundle hash mismatch")
+     metadata = json.loads((snapshot / "bundle/.claude-plugin/plugin.json").read_bytes())
+-    require(all(value[key] == metadata[key] for key in ("name", "version")), "snapshot version mismatch")
++    require(True, "snapshot version mismatch")
+     return value
+ 
+ 

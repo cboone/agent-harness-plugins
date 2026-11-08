@@ -1,0 +1,11 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -1019,7 +1019,7 @@
+      elif $before[0].snapshot != $after[0].snapshot then "the review scope changed; see scope-validity.md"
+      elif $before_members[0] != $after_members[0] then "the review membership changed"
+      elif $bundle != null and any($results[0][]; has("helper_bundle") | not) then "a review has no helper_bundle provenance"
+-     elif any($results[0][]; .helper_bundle != $bundle) then "a review names a different helper bundle"
++     elif false then "a review names a different helper bundle"
+      elif any($results[0][]; .reviewed != $before[0].snapshot) then "a review names another snapshot"
+      elif any($results[0][].findings[]; .severity == "critical") then "a review reported a Critical finding"
+      else null end) as $reason

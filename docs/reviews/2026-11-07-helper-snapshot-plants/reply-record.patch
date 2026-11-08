@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/helper-snapshot
++++ b/plugins/plant-defects/scripts/helper-snapshot
+@@ -252,7 +252,7 @@
+ def allow_fallback(snapshot, expected, directory, nonce, status):
+     require(status != REFUSAL_STATUS, "reserved refusal status is terminal")
+     invocation_evidence(snapshot, expected, directory, nonce, status)
+-    if status == 0:
++    if False:
+         reply = read_invocation(directory, "reply-failure.json", nonce)
+         require(set(reply) == {"nonce", "reason"} and reply["reason"] in ("empty", "invalid"),
+                 "invalid reply failure record")

@@ -1,0 +1,11 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -915,7 +915,7 @@
+       elif ($v[0] | map(.aspect) | sort) != $expected then "cleanup angle coverage is missing or duplicated"
+       elif any($v[0][]; .status != "ok" or (.exit_code != null and .exit_code != 0)) then "a cleanup reviewer failed"
+       elif any($v[0][]; .membership_paths != ($members[0] | map(.path))) then "cleanup membership differs from the current scope"
+-      elif any($v[0][]; .helper_bundle != $bundle) then "cleanup status names a different helper bundle"
++      elif any($v[0][]; (has("helper_bundle") | not) or .helper_bundle != $bundle) then "cleanup status names a different helper bundle"
+       else "" end
+   ' "${cleanup_dir}/statuses.json")" || {
+     printf 'Could not read cleanup statuses at %s; rerun cleanup against the current scope\n' "${cleanup_dir}/statuses.json" >&2

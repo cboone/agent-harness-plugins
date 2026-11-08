@@ -1,0 +1,10 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -1119,7 +1119,6 @@
+   done
+ 
+   require_aspect "${aspect}"
+-  require_scope_file "${scope}"
+   [[ -n "${output}" ]] || die "an output file is required"
+ 
+   local snapshot status members

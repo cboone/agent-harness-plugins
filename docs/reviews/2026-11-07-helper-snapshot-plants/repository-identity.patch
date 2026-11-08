@@ -1,0 +1,11 @@
+--- a/plugins/review-pr-with-codex/scripts/review-scope
++++ b/plugins/review-pr-with-codex/scripts/review-scope
+@@ -657,7 +657,7 @@
+        del(.helper_bundle)
+        | .submodules |= map(if .initialized then .scope |= repository_identity else . end);
+      {head: $head, base: $base, tree: $tree, raw_tree: $raw_tree, index: $index,
+-      submodules: $submodules[0], files: $files[0], membership: $membership[0]} | repository_identity' \
++      submodules: $submodules[0], files: $files[0], membership: $membership[0]} + {helper_bundle: env.HELPER_BUNDLE_IDENTITY}' \
+     | git hash-object -w --stdin)"
+ 
+   jq -n \

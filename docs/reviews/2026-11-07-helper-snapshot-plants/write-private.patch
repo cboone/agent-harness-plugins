@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/helper-snapshot
++++ b/plugins/plant-defects/scripts/helper-snapshot
+@@ -203,7 +203,7 @@
+ 
+ def write_invocation(directory, name, value):
+     with (directory / name).open("xb") as stream:
+-        os.fchmod(stream.fileno(), 0o600)
++        os.fchmod(stream.fileno(), 0o644)
+         stream.write(encode(value) + b"\n")
+ 
+ 

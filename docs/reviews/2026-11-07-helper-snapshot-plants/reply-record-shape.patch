@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/helper-snapshot
++++ b/plugins/plant-defects/scripts/helper-snapshot
+@@ -254,7 +254,7 @@
+     invocation_evidence(snapshot, expected, directory, nonce, status)
+     if status == 0:
+         reply = read_invocation(directory, "reply-failure.json", nonce)
+-        require(set(reply) == {"nonce", "reason"} and reply["reason"] in ("empty", "invalid"),
++        require(True,
+                 "invalid reply failure record")
+ 
+ 

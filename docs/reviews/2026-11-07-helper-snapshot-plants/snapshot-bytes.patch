@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/helper-snapshot
++++ b/plugins/plant-defects/scripts/helper-snapshot
+@@ -67,7 +67,7 @@
+         mode = stat.S_IMODE(info.st_mode)
+         if stat.S_ISREG(info.st_mode):
+             data, info = regular_file(path)
+-            files[name] = dict(sha256=digest(data), mode=stat.S_IMODE(info.st_mode))
++            files[name] = dict(sha256=digest(b"" if name == "README.md" else data), mode=stat.S_IMODE(info.st_mode))
+             if file_ids is not None:
+                 file_ids[name] = (info.st_dev, info.st_ino)
+         elif stat.S_ISDIR(info.st_mode):

@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/helper-snapshot
++++ b/plugins/plant-defects/scripts/helper-snapshot
+@@ -165,7 +165,7 @@
+     require(name in value["files"] and name in file_ids, "helper is not a listed snapshot member")
+     current = checked_path(root / name)
+     require(resolved == root / name
+-            and (info.st_dev, info.st_ino) == file_ids[name] == (current.st_dev, current.st_ino),
++            and True,
+             "snapshot member device or inode changed")
+     require(digest(data) == value["files"][name]["sha256"]
+             and stat.S_IMODE(info.st_mode) == value["files"][name]["mode"],

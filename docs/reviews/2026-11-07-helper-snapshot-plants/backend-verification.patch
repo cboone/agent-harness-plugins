@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/helper-snapshot
++++ b/plugins/plant-defects/scripts/helper-snapshot
+@@ -221,7 +221,7 @@
+     require(not any(directory.iterdir()), "invocation directory is not fresh")
+     # Record entry before bundle verification; backend evidence requires it too.
+     write_invocation(directory, "started.json", dict(nonce=nonce))
+-    value = verify(snapshot, expected)
++    value = json.loads((snapshot / "manifest.json").read_bytes())
+     require(argv and argv[0], "missing command")
+     result = subprocess.run(argv, env=environment(snapshot, expected, value), check=False)
+     require(0 <= result.returncode <= 255, "backend did not exit normally")

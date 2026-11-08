@@ -1,0 +1,8 @@
+--- a/tests/helper_snapshot_judge.py
++++ b/tests/helper_snapshot_judge.py
+@@ -3,4 +3,4 @@
+ 
+ def prerequisite(condition, message):
+     if not condition:
+-        raise RuntimeError(message)
++        raise AssertionError(message)

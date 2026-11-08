@@ -1,0 +1,21 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -2,7 +2,7 @@
+ # codex-aspects -- Render, run and validate the review-pr-with-codex aspects.
+ set -euo pipefail
+ 
+-if [[ -n "${HELPER_SNAPSHOT_PATH+x}${HELPER_SNAPSHOT_HASH+x}${HELPER_BUNDLE_IDENTITY+x}" ]]; then
++if [[ -n "${HELPER_SNAPSHOT_PATH:-}" ]]; then
+   uv run --script "$(dirname "${BASH_SOURCE[0]}")/helper-snapshot" check \
+     "${HELPER_SNAPSHOT_PATH:?snapshot path is required}" "${HELPER_SNAPSHOT_HASH:?snapshot manifest hash is required}" "${BASH_SOURCE[0]}" > /dev/null || exit 1
+ fi
+--- a/plugins/review-pr-with-codex/scripts/review-git.bash
++++ b/plugins/review-pr-with-codex/scripts/review-git.bash
+@@ -1,6 +1,6 @@
+ # Shared Git policy for collecting scope and rendering reviewer commands.
+ # Sourced by the review helpers; this file does not execute a workflow.
+-if [[ -n "${HELPER_SNAPSHOT_PATH+x}${HELPER_SNAPSHOT_HASH+x}${HELPER_BUNDLE_IDENTITY+x}" ]]; then
++if [[ -n "${HELPER_SNAPSHOT_PATH:-}" ]]; then
+   uv run --script "$(dirname "${BASH_SOURCE[0]}")/helper-snapshot" check \
+     "${HELPER_SNAPSHOT_PATH-}" "${HELPER_SNAPSHOT_HASH-}" "${BASH_SOURCE[0]}" > /dev/null || return
+ fi

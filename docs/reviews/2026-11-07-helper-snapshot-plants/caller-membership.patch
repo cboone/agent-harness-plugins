@@ -1,0 +1,10 @@
+--- a/plugins/plant-defects/scripts/helper-snapshot
++++ b/plugins/plant-defects/scripts/helper-snapshot
+@@ -184,7 +184,6 @@
+     file_ids = {}
+     value = verify(snapshot, expected, file_ids)
+     root = (snapshot / "bundle").resolve(strict=True)
+-    require_member(caller, root, value, file_ids)
+     require_member(__file__, root, value, file_ids)
+     current = bundle_identity(value)
+     require(current == json.loads(os.environ["HELPER_BUNDLE_IDENTITY"]),

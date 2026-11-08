@@ -1,0 +1,11 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -24,7 +24,7 @@
+ if [[ -n "${HELPER_SNAPSHOT_PATH:-}" ]]; then
+   bundled_aspects="$(cd "${SCRIPT_DIR}/../skills/review-pr-with-codex/references/aspects" && pwd -P)"
+   selected_aspects="$(cd "${ASPECTS_DIR}" && pwd -P)"
+-  if [[ "${selected_aspects}" != "${bundled_aspects}" ]]; then
++  if [[ false == true ]]; then
+     echo "${SCRIPT_NAME}: aspect references are outside the verified snapshot bundle" >&2
+     exit 1
+   fi

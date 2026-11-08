@@ -1,0 +1,12 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -590,8 +590,7 @@
+       exit_code: (if $exit_code == "" then null else ($exit_code | tonumber) end),
+       output: $output,
+       log: (if $log == "" then null else $log end),
+-      membership_paths: ($members[0] | map(.path)),
+-      helper_bundle: $bundle
++      membership_paths: ($members[0] | map(.path))
+     }' \
+     || die "could not build the status for the ${aspect} aspect"
+ }

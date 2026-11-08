@@ -1,0 +1,11 @@
+--- a/plugins/review-pr-with-codex/scripts/review-scope
++++ b/plugins/review-pr-with-codex/scripts/review-scope
+@@ -655,7 +655,7 @@
+     --slurpfile membership "${TMP_DIR}/membership.json" \
+     'def repository_identity:
+        del(.helper_bundle)
+-       | .submodules |= map(if .initialized then .scope |= repository_identity else . end);
++       ;
+      {head: $head, base: $base, tree: $tree, raw_tree: $raw_tree, index: $index,
+       submodules: $submodules[0], files: $files[0], membership: $membership[0]} | repository_identity' \
+     | git hash-object -w --stdin)"

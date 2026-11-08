@@ -1,0 +1,11 @@
+--- a/bin/validate-plugins
++++ b/bin/validate-plugins
+@@ -862,7 +862,7 @@
+       if (library_load && !(verified_shell && normalized ~ /[|][|][[:space:]]+exit[[:space:]]+1/)) {
+         printf "%s:%d directly loads review-git.bash; use the guarded verified child shell\n", FILENAME, start
+       }
+-      guard_call = normalized ~ /^uv[[:space:]]+run[[:space:]]+--script[[:space:]]+"?\$\{[[:alnum:]_]*launcher\}"?[[:space:]]+(verify|check|allow-fallback|reply-failure)[[:space:]]/
++      guard_call = normalized ~ /^uv[[:space:]]+run[[:space:]]+--script[[:space:]]+"?\$\{[[:alnum:]_]*launcher\}"?[[:space:]]+(verify|check)[[:space:]]/
+       if (guard_call && normalized !~ /[|][|][[:space:]]+exit[[:space:]]+1/) {
+         printf "%s:%d has a snapshot guard without explicit exit 1\n", FILENAME, start
+       }

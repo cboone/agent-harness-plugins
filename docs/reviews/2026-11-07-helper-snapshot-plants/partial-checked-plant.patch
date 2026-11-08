@@ -1,0 +1,11 @@
+--- a/plugins/plant-defects/scripts/checked-plant
++++ b/plugins/plant-defects/scripts/checked-plant
+@@ -17,7 +17,7 @@
+ 
+ 
+ # Keep module bytecode out of the shipped plugin.
+-if any(name in os.environ for name in ("HELPER_SNAPSHOT_PATH", "HELPER_SNAPSHOT_HASH", "HELPER_BUNDLE_IDENTITY")):
++if os.environ.get("HELPER_SNAPSHOT_PATH"):
+     runpy.run_path(str(Path(__file__).with_name("helper-snapshot")))["check_invocation"](__file__)
+ sys.dont_write_bytecode = True
+ from checked_core import (
