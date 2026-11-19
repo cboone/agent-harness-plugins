@@ -1,5 +1,5 @@
 {
-  "inputs": ["plugins/review-until-clean/scripts/review-accounting", "tests/fixtures/review-cycles-case", "bin/lib/git-environment.bash", "tests/fixtures/review-accounting-plant-check", "tests/data/review-accounting/resume-counter-reset.patch", "tests/data/review-accounting/confirmation-bypass.patch", "tests/data/review-accounting/missing-usage-to-zero.patch", "tests/data/review-accounting/completion-without-acceptance.patch", "tests/data/review-accounting/stale-acceptance.patch", "tests/data/review-accounting/publish-unaccepted-findings.patch", "tests/data/review-accounting/rewrite-terminal-run.patch", "tests/data/review-accounting/fallback-from-invalidated.patch", "tests/data/review-accounting/unreserved-fix-pass.patch", "tests/data/review-accounting/ignore-held-slot.patch", "tests/data/review-accounting/release-without-evidence.patch", "tests/data/review-accounting/rewrite-ended-fix.patch", "tests/data/review-accounting/accept-unchanged-as-fix.patch", "tests/data/review-accounting/skip-extension-reviewer.patch"],
+  "inputs": ["plugins/review-until-clean/scripts/review-accounting", "tests/fixtures/review-cycles-case", "bin/lib/git-environment.bash", "bin/lib/capture-child.bash", "tests/fixtures/review-accounting-plant-check", "tests/data/review-accounting/resume-counter-reset.patch", "tests/data/review-accounting/confirmation-bypass.patch", "tests/data/review-accounting/missing-usage-to-zero.patch", "tests/data/review-accounting/completion-without-acceptance.patch", "tests/data/review-accounting/stale-acceptance.patch", "tests/data/review-accounting/publish-unaccepted-findings.patch", "tests/data/review-accounting/rewrite-terminal-run.patch", "tests/data/review-accounting/fallback-from-invalidated.patch", "tests/data/review-accounting/unreserved-fix-pass.patch", "tests/data/review-accounting/ignore-held-slot.patch", "tests/data/review-accounting/release-without-evidence.patch", "tests/data/review-accounting/rewrite-ended-fix.patch", "tests/data/review-accounting/accept-unchanged-as-fix.patch", "tests/data/review-accounting/skip-extension-reviewer.patch", "tests/data/review-accounting/unbound-initial-extension.patch"],
   "check": "tests/fixtures/review-accounting-plant-check",
   "timeout": 90,
   "green": {
@@ -128,6 +128,15 @@
     {
       "name": "skip-extension-reviewer",
       "patch": "tests/data/review-accounting/skip-extension-reviewer.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: extension\n"],
+        "excludes": ["Traceback", "command not found", "SyntaxError"]
+      }
+    },
+    {
+      "name": "unbound-initial-extension",
+      "patch": "tests/data/review-accounting/unbound-initial-extension.patch",
       "red": {
         "exit_code": 1,
         "contains": ["FAIL: extension\n"],

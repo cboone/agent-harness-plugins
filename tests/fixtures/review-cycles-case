@@ -202,8 +202,15 @@ function extension() {
   budget "${no_findings}" clean
   accounting extend '{"id":"one","approval":"fixture approval","risk":"unreviewed change",
     "reviewers":["fixture"],"cycles":1}' > /dev/null
-  start_pass seventh correctness confirmation > /dev/null
+  start_pass new-stage separate initial > /dev/null
   local status=0
+  start_run outside-initial new-stage "" other > /dev/null || status=$?
+  [[ "${status}" == 1 ]]
+  complete_pass new-stage '[]'
+  accounting export | jq -er 'select(.cycles == 3 and .remaining == 1)
+    | .runs["new-stage-run"].status'
+  start_pass seventh correctness confirmation > /dev/null
+  status=0
   start_run outside-approval seventh "" other > /dev/null || status=$?
   [[ "${status}" == 1 ]]
   complete_pass seventh '[]'

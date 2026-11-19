@@ -1,7 +1,7 @@
 --- a/plugins/review-until-clean/scripts/review-accounting
 +++ b/plugins/review-until-clean/scripts/review-accounting
-@@ -187,8 +187,6 @@
-         cycle = slot - CAP
+@@ -182,8 +182,6 @@
+         cycle = approved_cycle - CAP
          for extension in state["extensions"]:
              if cycle <= extension["cycles"]:
 -                if data["reviewer"] not in extension["reviewers"]:

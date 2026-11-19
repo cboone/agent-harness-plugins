@@ -31,7 +31,7 @@ Agree on stable loop IDs before reviewing. Resume a started loop by its ID. Rese
 
 Capture raw attempt evidence before evaluating acceptance. Finish unsuccessful or edited attempts with their raw findings, if any, outside the active finding set. After final scope acceptance, finish a completed attempt and publish its stable findings in the same transaction. If a terminal write was interrupted, inspect the existing run before retrying. Preserve an already recorded outcome. Record a fresh pass only when the advancement rules permit.
 
-An automatic review that the provider started independently still gets an accounting entry even if it exceeded the cap. That entry records an event that already occurred. When a push would trigger a known automatic review, check capacity and reserve before pushing, subject to the applicable push gate.
+An automatic review that the provider started independently still gets an accounting entry even if it exceeded the cap. That entry records an event that already occurred. When a push would trigger a known automatic review, check capacity and reserve before pushing, subject to the applicable push gate. The extension's reviewer restriction also applies to an initial pass admitted with extension capacity. That pass still consumes zero cycles.
 
 Use exact actual settings, including model and effort where exposed, and name unknowns with their reasons. Put the measured manifest or its retained location in `scope`. Write raw output outside the working tree. Reserve a durable evidence location before launch. If the final Markdown report incorporates the raw output, keep the run's evidence location readable after saving the report or moving related artifacts. Preserve the existing redaction rules.
 

@@ -1,0 +1,11 @@
+--- a/plugins/review-until-clean/scripts/review-accounting
++++ b/plugins/review-until-clean/scripts/review-accounting
+@@ -110,7 +110,7 @@
+         raise Refusal("reserve and finish the fix batch before its review")
+     if fix is not None:
+         approved_cycle = fix["approval_cycle"]
+-    elif observed:
++    elif observed or kind == "initial":
+         approved_cycle = None
+     else:
+         approved_cycle = approval_cycle(state)

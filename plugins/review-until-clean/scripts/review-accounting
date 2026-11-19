@@ -44,9 +44,12 @@ def positive(value):
     return type(value) is int and value > 0
 
 
+def held_fixes(state):
+    return sum(item["status"] == "held" for item in state["fixes"].values())
+
+
 def remaining(state):
-    held = sum(item["status"] == "held" for item in state["fixes"].values())
-    return CAP + sum(item["cycles"] for item in state["extensions"]) - state["cycles"] - held
+    return CAP + sum(item["cycles"] for item in state["extensions"]) - state["cycles"] - held_fixes(state)
 
 
 def require_budget(state):
@@ -54,14 +57,9 @@ def require_budget(state):
         raise BudgetExhausted("stopped: combined cap")
 
 
-def allocate_slot(state):
+def approval_cycle(state):
     require_budget(state)
-    used = {item["budget_slot"] for item in state["passes"].values()}
-    used.update(item["budget_slot"] for item in state["fixes"].values() if item["status"] == "held")
-    slot = 1
-    while slot in used:
-        slot += 1
-    return slot
+    return state["cycles"] + held_fixes(state) + 1
 
 
 def initialize(branch, data):
@@ -111,21 +109,18 @@ def reserve_pass(state, data, *, observed=False, fix=None):
     if kind == "fix" and fix is None:
         raise Refusal("reserve and finish the fix batch before its review")
     if fix is not None:
-        slot = fix["budget_slot"]
-    elif kind == "initial":
-        require_budget(state)
-        slot = None
-    elif observed and remaining(state) <= 0:
-        slot = None
+        approved_cycle = fix["approval_cycle"]
+    elif observed:
+        approved_cycle = None
     else:
-        slot = allocate_slot(state)
+        approved_cycle = approval_cycle(state)
     if kind != "initial":
         state["cycles"] += 1
     record = {
         "plan": plan,
         "loop_round": 1 + sum(item["plan"]["loop"] == plan["loop"] for item in passes),
         "branch_cycle": state["cycles"],
-        "budget_slot": slot,
+        "approval_cycle": approved_cycle,
         "closed": False,
         "observed": observed,
     }
@@ -143,7 +138,7 @@ def reserve_fix(state, data):
         raise Refusal("fix ID already reserved; inspect the existing reservation")
     fix = {
         **{key: data[key] for key in ("id", "loop", "snapshot")},
-        "budget_slot": allocate_slot(state),
+        "approval_cycle": approval_cycle(state),
         "status": "held",
     }
     state["fixes"][fix["id"]] = fix
@@ -182,9 +177,9 @@ def begin_run(state, data):
         raise Refusal("run requires an open pass for this snapshot")
     if data["id"] in state["runs"]:
         raise Refusal("run ID already reserved")
-    slot = review_pass["budget_slot"]
-    if not review_pass["observed"] and slot is not None and slot > CAP:
-        cycle = slot - CAP
+    approved_cycle = review_pass["approval_cycle"]
+    if approved_cycle is not None and approved_cycle > CAP:
+        cycle = approved_cycle - CAP
         for extension in state["extensions"]:
             if cycle <= extension["cycles"]:
                 if data["reviewer"] not in extension["reviewers"]:

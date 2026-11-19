@@ -78,6 +78,8 @@ $ "${REVIEW_CYCLES_CASE_BIN}" extension 2>&1
 third cycle complete
 review-accounting: stopped: combined cap
 review-accounting: reviewer is outside the approved extension
+completed
+review-accounting: reviewer is outside the approved extension
 review-accounting: stopped: combined cap
 completed
 ```

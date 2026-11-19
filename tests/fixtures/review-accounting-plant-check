@@ -4,12 +4,13 @@ set -euo pipefail
 export REPO_ROOT="${PWD}"
 export REVIEW_ACCOUNTING_BIN="${REPO_ROOT}/plugins/review-until-clean/scripts/review-accounting"
 readonly FIXTURE="${REPO_ROOT}/tests/fixtures/review-cycles-case"
+# shellcheck source=bin/lib/capture-child.bash
+source "${REPO_ROOT}/bin/lib/capture-child.bash"
 
 function scenario() {
-  local name="$1" case_name="$2" expected="$3" expected_status="$4" status=0
-  bash "${FIXTURE}" "${case_name}" > "case-output" 2>&1 || status=$? # error-output-allow: replay complete scenario evidence below
-  cat case-output
-  if [[ "${status}" != "${expected_status}" ]] || ! grep -Fxq "${expected}" case-output; then
+  local name="$1" case_name="$2" expected="$3" expected_status="$4" status=0 output
+  capture_child output --replay-stdout -- bash "${FIXTURE}" "${case_name}" || status=$?
+  if [[ "${status}" != "${expected_status}" ]] || ! grep -Fxq "${expected}" <<< "${output}"; then
     printf 'FAIL: %s\n' "${name}"
     return 1
   fi
