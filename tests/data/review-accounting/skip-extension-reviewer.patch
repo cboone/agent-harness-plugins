@@ -1,11 +1,15 @@
 --- a/plugins/review-until-clean/scripts/review-accounting
 +++ b/plugins/review-until-clean/scripts/review-accounting
-@@ -182,8 +182,6 @@
-         cycle = approved_cycle - CAP
-         for extension in state["extensions"]:
-             if cycle <= extension["cycles"]:
--                if data["reviewer"] not in extension["reviewers"]:
--                    raise Refusal("reviewer is outside the approved extension")
-                 break
-             cycle -= extension["cycles"]
-     fallback_for = data.get("fallback_for")
+@@ -65,11 +65,11 @@
+     state["charges"][owner] = {"extension": extension, "observed": observed}
+     return extension
+
+
+ def require_reviewer(state, extension, reviewer):
+-    if extension is not None and reviewer not in state["extensions"][extension]["reviewers"]:
++    if extension is not None and not reviewer:
+         raise Refusal("reviewer is outside the approved extension")
+
+
+ def initialize(branch, data):
+     fields(data, "base")
