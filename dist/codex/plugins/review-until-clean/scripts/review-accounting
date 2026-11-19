@@ -40,26 +40,35 @@ def fields(data, *names):
             raise Refusal(f"{name} must be a nonempty string")
 
 
-def positive(value):
-    return type(value) is int and value > 0
-
-
-def held_fixes(state):
-    return sum(item["status"] == "held" for item in state["fixes"].values())
+def active_charges(state):
+    return [charge for charge in state["charges"].values() if "release" not in charge]
 
 
 def remaining(state):
-    return CAP + sum(item["cycles"] for item in state["extensions"]) - state["cycles"] - held_fixes(state)
+    return CAP + len(state["extensions"]) - len(active_charges(state))
 
 
-def require_budget(state):
+def available_extension(state):
     if remaining(state) <= 0:
         raise BudgetExhausted("stopped: combined cap")
+    active = active_charges(state)
+    if sum(charge["extension"] is None for charge in active) < CAP:
+        return None
+    claimed = {charge["extension"] for charge in active}
+    return next(extension for extension in state["extensions"] if extension not in claimed)
 
 
-def approval_cycle(state):
-    require_budget(state)
-    return state["cycles"] + held_fixes(state) + 1
+def charge_cycle(state, owner, *, observed=False):
+    if owner in state["charges"]:
+        raise Refusal("cycle owner already recorded")
+    extension = None if observed else available_extension(state)
+    state["charges"][owner] = {"extension": extension, "observed": observed}
+    return extension
+
+
+def require_reviewer(state, extension, reviewer):
+    if extension is not None and reviewer not in state["extensions"][extension]["reviewers"]:
+        raise Refusal("reviewer is outside the approved extension")
 
 
 def initialize(branch, data):
@@ -71,8 +80,8 @@ def initialize(branch, data):
         "schema": 1,
         "branch": branch,
         "base": base,
-        "cycles": 0,
-        "extensions": [],
+        "charges": {},
+        "extensions": {},
         "fixes": {},
         "passes": {},
         "runs": {},
@@ -107,20 +116,22 @@ def reserve_pass(state, data, *, observed=False, fix=None):
         raise Refusal(f"{kind} {justification} already has a pass")
 
     if kind == "fix" and fix is None:
-        raise Refusal("reserve and finish the fix batch before its review")
+        raise Refusal("start and finish the fix batch before its review")
     if fix is not None:
-        approved_cycle = fix["approval_cycle"]
-    elif observed:
-        approved_cycle = None
+        charge = fix["charge"]
+        extension = state["charges"][charge]["extension"]
+    elif kind == "initial":
+        charge = None
+        extension = available_extension(state)
     else:
-        approved_cycle = approval_cycle(state)
-    if kind != "initial":
-        state["cycles"] += 1
+        charge = f'pass:{plan["id"]}'
+        extension = charge_cycle(state, charge, observed=observed)
     record = {
         "plan": plan,
         "loop_round": 1 + sum(item["plan"]["loop"] == plan["loop"] for item in passes),
-        "branch_cycle": state["cycles"],
-        "approval_cycle": approved_cycle,
+        "branch_cycle": len(active_charges(state)),
+        "charge": charge,
+        "extension": extension,
         "closed": False,
         "observed": observed,
     }
@@ -132,24 +143,27 @@ def begin_pass(state, data):
     return reserve_pass(state, data)
 
 
-def reserve_fix(state, data):
+def begin_fix(state, data, *, review_run=None):
     fields(data, "id", "loop", "snapshot")
-    if data["id"] in state["fixes"]:
-        raise Refusal("fix ID already reserved; inspect the existing reservation")
+    charge = f'fix:{data["id"]}' if review_run is None else f'edit:{review_run}'
+    charge_cycle(state, charge)
     fix = {
         **{key: data[key] for key in ("id", "loop", "snapshot")},
-        "approval_cycle": approval_cycle(state),
-        "status": "held",
+        "charge": charge,
     }
-    state["fixes"][fix["id"]] = fix
+    if review_run is None:
+        state["fixes"][fix["id"]] = fix
     return fix
 
 
-def finish_fix(state, data):
-    fields(data, "id", "status", "evidence", "snapshot")
-    fix = state["fixes"][data["id"]]
-    if fix["status"] != "held" or data["status"] not in ("changed", "no-change"):
-        raise Refusal("fix requires a held reservation and a measured outcome")
+def settle_fix(state, fix, data):
+    fields(data, "status", "evidence")
+    if "outcome" in fix or data["status"] not in ("changed", "no-change", "unknown"):
+        raise Refusal("fix requires an unsettled charge and a terminal outcome")
+    outcome = {key: data[key] for key in ("status", "evidence")}
+    if data["status"] != "unknown":
+        fields(data, "snapshot")
+        outcome["snapshot"] = data["snapshot"]
     if data["status"] == "changed":
         fields(data, "pass")
         if fix["snapshot"] == data["snapshot"]:
@@ -159,11 +173,18 @@ def finish_fix(state, data):
             "loop": fix["loop"],
             "kind": "fix",
             "snapshot": data["snapshot"],
-            "batch": fix["id"],
+            "batch": fix["charge"],
         }, fix=fix)
-        fix["pass"] = review_pass["plan"]["id"]
-    fix.update(status=data["status"], evidence=data["evidence"], after_snapshot=data["snapshot"])
+        outcome["pass"] = review_pass["plan"]["id"]
+    elif data["status"] == "no-change":
+        state["charges"][fix["charge"]]["release"] = outcome
+    fix["outcome"] = outcome
     return fix
+
+
+def finish_fix(state, data):
+    fields(data, "id")
+    return settle_fix(state, state["fixes"][data["id"]], data)
 
 
 def begin_run(state, data):
@@ -177,15 +198,10 @@ def begin_run(state, data):
         raise Refusal("run requires an open pass for this snapshot")
     if data["id"] in state["runs"]:
         raise Refusal("run ID already reserved")
-    approved_cycle = review_pass["approval_cycle"]
-    if approved_cycle is not None and approved_cycle > CAP:
-        cycle = approved_cycle - CAP
-        for extension in state["extensions"]:
-            if cycle <= extension["cycles"]:
-                if data["reviewer"] not in extension["reviewers"]:
-                    raise Refusal("reviewer is outside the approved extension")
-                break
-            cycle -= extension["cycles"]
+    require_reviewer(state, review_pass["extension"], data["reviewer"])
+    can_edit = data.get("can_edit", False)
+    if type(can_edit) is not bool:
+        raise Refusal("can_edit must be a boolean")
     fallback_for = data.get("fallback_for")
     if fallback_for is not None:
         original = state["runs"][fallback_for]
@@ -204,6 +220,16 @@ def begin_run(state, data):
             for field in TOKEN_FIELDS
         },
     }
+    if can_edit:
+        if review_pass["observed"]:
+            raise Refusal("observed automatic records cannot start a fix")
+        fix = begin_fix(state, {
+            "id": data["id"],
+            "loop": review_pass["plan"]["loop"],
+            "snapshot": data["snapshot"],
+        }, review_run=data["id"])
+        require_reviewer(state, state["charges"][fix["charge"]]["extension"], data["reviewer"])
+        run["fix"] = fix
     state["runs"][data["id"]] = run
     return run
 
@@ -275,6 +301,16 @@ def finish_run(state, data):
     usage = validate_usage(data["usage"])
     if not isinstance(data["findings"], list):
         raise Refusal("findings must be an array")
+    if "fix" in run:
+        outcome = data.get("edit_outcome")
+        fields(outcome, "status")
+        if data["status"] == "completed" and (
+            outcome["status"] != "no-change" or outcome.get("snapshot") != run["snapshot"]
+        ):
+            raise Refusal("accepted editing report requires no change at the reserved snapshot")
+        settle_fix(state, run["fix"], outcome)
+    elif "edit_outcome" in data:
+        raise Refusal("edit outcome requires a charged editing attempt")
     unique, duplicates = [], []
     if data["status"] == "completed":
         unique, duplicates = register_findings(state, run, data["findings"])
@@ -338,18 +374,18 @@ def decide(state, data):
 
 def extend(state, data):
     fields(data, "id", "approval", "risk")
-    if not positive(data.get("cycles")):
-        raise Refusal("extension requires a positive cycle limit")
+    if data.get("cycles") != 1 or type(data["cycles"]) is not int:
+        raise Refusal("each extension approval authorizes one cycle")
     reviewers = data.get("reviewers")
     if not isinstance(reviewers, list) or not reviewers or any(
         not isinstance(item, str) or not item.strip() for item in reviewers
     ):
         raise Refusal("extension requires named reviewers")
     if any(item["id"] == data["id"] or item["approval"] == data["approval"]
-           for item in state["extensions"]):
+           for item in state["extensions"].values()):
         raise Refusal("extension approval already used")
     extension = {key: data[key] for key in ("id", "approval", "risk", "reviewers", "cycles")}
-    state["extensions"].append(extension)
+    state["extensions"][extension["id"]] = extension
     return extension
 
 
@@ -380,13 +416,14 @@ def export(state):
             if item["severity"] == "critical" and item["status"] in ("open", "unresolved")
         ],
         "remaining": remaining(state),
+        "cycles": len(active_charges(state)),
         "tokens": totals,
     }
 
 
 OPERATIONS = {
     "begin-pass": begin_pass,
-    "reserve-fix": reserve_fix,
+    "begin-fix": begin_fix,
     "finish-fix": finish_fix,
     "begin-run": begin_run,
     "finish-run": finish_run,
@@ -423,7 +460,7 @@ def execute(args, data):
         if args.operation in ("init", "export"):
             result = export(state)
         elif args.operation == "check-budget":
-            require_budget(state)
+            available_extension(state)
             result = {"remaining": remaining(state)}
         else:
             result = OPERATIONS[args.operation](state, data)

@@ -1,0 +1,11 @@
+--- a/plugins/review-until-clean/scripts/review-accounting
++++ b/plugins/review-until-clean/scripts/review-accounting
+@@ -220,7 +220,7 @@
+             for field in TOKEN_FIELDS
+         },
+     }
+-    if can_edit:
++    if can_edit and review_pass["observed"]:
+         if review_pass["observed"]:
+             raise Refusal("observed automatic records cannot start a fix")
+         fix = begin_fix(state, {

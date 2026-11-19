@@ -1,0 +1,11 @@
+--- a/plugins/review-until-clean/scripts/review-accounting
++++ b/plugins/review-until-clean/scripts/review-accounting
+@@ -304,7 +304,7 @@
+     if "fix" in run:
+         outcome = data.get("edit_outcome")
+         fields(outcome, "status")
+-        if data["status"] == "completed" and (
++        if data["status"] == "failed" and (
+             outcome["status"] != "no-change" or outcome.get("snapshot") != run["snapshot"]
+         ):
+             raise Refusal("accepted editing report requires no change at the reserved snapshot")

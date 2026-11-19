@@ -1,6 +1,6 @@
 --- a/plugins/review-until-clean/scripts/review-accounting
 +++ b/plugins/review-until-clean/scripts/review-accounting
-@@ -273,7 +273,7 @@
+@@ -294,7 +294,7 @@
      accepted_scope = data.get("accepted_scope")
      if data["status"] == "completed":
          fields(accepted_scope, "snapshot", "evidence")

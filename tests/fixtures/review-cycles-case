@@ -16,7 +16,7 @@ function accounting() {
 function start_pass() {
   local id="$1" loop="$2" kind="$3"
   if [[ "${kind}" == fix ]]; then
-    accounting reserve-fix "$(jq -cn --arg id "${id}" --arg loop "${loop}" \
+    accounting begin-fix "$(jq -cn --arg id "${id}" --arg loop "${loop}" \
       '{id:$id, loop:$loop, snapshot:"before-fix"}')" > /dev/null || return "$?"
     accounting finish-fix "$(jq -cn --arg id "${id}" \
       '{id:$id, status:"changed", evidence:"stub behavioral change", snapshot:"snapshot", pass:$id}')"
@@ -174,9 +174,9 @@ function reservations() {
   accounting begin-pass '{"id":"unreserved","loop":"correctness","kind":"fix",
     "snapshot":"snapshot","batch":"unreserved"}' > /dev/null || status=$?
   [[ "${status}" == 1 ]]
-  accounting reserve-fix '{"id":"first","loop":"structural","snapshot":"snapshot"}' > /dev/null
+  accounting begin-fix '{"id":"first","loop":"structural","snapshot":"snapshot"}' > /dev/null
   status=0
-  accounting reserve-fix '{"id":"rival","loop":"correctness","snapshot":"snapshot"}' > /dev/null || status=$?
+  accounting begin-fix '{"id":"rival","loop":"correctness","snapshot":"snapshot"}' > /dev/null || status=$?
   [[ "${status}" == 3 ]]
   status=0
   accounting finish-fix '{"id":"first","status":"no-change","snapshot":"snapshot"}' > /dev/null || status=$?
@@ -185,16 +185,19 @@ function reservations() {
   accounting finish-fix '{"id":"first","status":"changed","snapshot":"snapshot",
     "pass":"unchanged","evidence":"claimed change"}' > /dev/null || status=$?
   [[ "${status}" == 1 ]]
-  accounting export | jq -er 'select(.cycles == 2 and .remaining == 0) | .fixes.first.status'
+  accounting export | jq -er 'select(.cycles == 3 and .remaining == 0 and .charges["fix:first"].release == null) | "charged"'
   accounting finish-fix '{"id":"first","status":"no-change","snapshot":"snapshot","evidence":"same tree"}' > /dev/null
-  accounting export | jq -er 'select(.cycles == 2 and .remaining == 1) | .fixes.first.status'
+  accounting export | jq -er 'select(.cycles == 2 and .remaining == 1) | .fixes.first.outcome.status'
+  status=0
+  accounting begin-fix '{"id":"first","loop":"structural","snapshot":"snapshot"}' > /dev/null || status=$?
+  [[ "${status}" == 1 ]]
   status=0
   accounting finish-fix '{"id":"first","status":"changed","snapshot":"later",
     "pass":"too-late","evidence":"changed"}' > /dev/null || status=$?
   [[ "${status}" == 1 ]]
   result_pass final correctness fix
   accounting export | jq -er 'select(.cycles == 3 and .remaining == 0 and .passes.final.closed)
-    | .fixes.final.status'
+    | .fixes.final.outcome.status'
 }
 
 function extension() {
@@ -219,6 +222,74 @@ function extension() {
     | .runs["seventh-run"].status'
 }
 
+function extension_interleave() {
+  budget '[]' clean
+  accounting extend '{"id":"one","approval":"first approval","risk":"first concern",
+    "reviewers":["fixture"],"cycles":1}' > /dev/null
+  accounting extend '{"id":"two","approval":"second approval","risk":"second concern",
+    "reviewers":["other"],"cycles":1}' > /dev/null
+  accounting begin-fix '{"id":"first","loop":"one","snapshot":"before"}' > /dev/null
+  accounting begin-fix '{"id":"second","loop":"two","snapshot":"before"}' > /dev/null
+  accounting finish-fix '{"id":"first","status":"no-change","snapshot":"before",
+    "evidence":"same tree"}' > /dev/null
+  accounting begin-fix '{"id":"replacement","loop":"one","snapshot":"before"}' > /dev/null
+  accounting finish-fix '{"id":"second","status":"changed","snapshot":"snapshot",
+    "pass":"second-extension","evidence":"behavior changed"}' > /dev/null
+  accounting finish-fix '{"id":"replacement","status":"changed","snapshot":"snapshot",
+    "pass":"replacement","evidence":"behavior changed"}' > /dev/null
+  local status=0
+  start_run bad replacement "" other > /dev/null || status=$?
+  [[ "${status}" == 1 ]]
+  start_run approved-second second-extension "" other > /dev/null
+  start_run approved-third replacement "" fixture > /dev/null
+  accounting export | jq -er 'select(.cycles == 5 and .remaining == 0
+    and .charges["fix:first"].release.status == "no-change")
+    | .passes["second-extension"].extension, .passes.replacement.extension'
+}
+
+function editing() {
+  local run_id pass charge_status
+  result_pass automatic correctness automatic
+  start_pass first structural initial > /dev/null
+  for run_id in editor confirmer; do
+    if [[ "${run_id}" == editor ]]; then
+      pass=first
+    else
+      pass=confirmation
+      start_pass "${pass}" structural confirmation > /dev/null
+    fi
+    accounting begin-run "$(jq -cn --arg id "${run_id}" --arg pass "${pass}" \
+      --arg raw "${fixture}/${run_id}.txt" \
+      '{id:$id, pass:$pass, reviewer:"fixture", remit:"correctness", raw_output:$raw,
+        scope:{files:["app"]}, snapshot:"snapshot", settings:{model:"stub"}, can_edit:true}')" > /dev/null
+    accounting export | jq -e --arg id "edit:${run_id}" '.charges[$id].release == null and (.charges | has($id))' > /dev/null
+    charge_status=0
+    accounting finish-run "$(jq -cn --arg id "${run_id}" \
+      '{id:$id,status:"completed",findings:[],
+        accepted_scope:{snapshot:"snapshot",evidence:"unchanged comparison"},
+        edit_outcome:{status:"changed",snapshot:"changed",pass:"wrong-pass",evidence:"changed"},
+        usage:{input:{value:1,source:"stub"},output:{value:0,source:"stub"},
+          cached_input:{value:0,source:"stub"}}}')" > /dev/null || charge_status=$?
+    [[ "${charge_status}" == 1 ]]
+    accounting finish-run "$(jq -cn --arg id "${run_id}" \
+      '{id:$id,status:"completed",findings:[],
+        accepted_scope:{snapshot:"snapshot",evidence:"unchanged comparison"},
+        edit_outcome:{status:"no-change",snapshot:"snapshot",evidence:"unchanged comparison"},
+        usage:{input:{value:1,source:"stub"},output:{value:0,source:"stub"},
+          cached_input:{value:0,source:"stub"}}}')" > /dev/null
+    accounting finish-pass "{\"id\":\"${pass}\"}" > /dev/null
+  done
+  accounting export | jq -er 'select(.cycles == 2 and .remaining == 1
+    and .charges["edit:editor"].release.status == "no-change"
+    and .charges["edit:confirmer"].release.status == "no-change")
+    | .runs.confirmer.status'
+  accounting begin-fix '{"id":"unknown","loop":"structural","snapshot":"snapshot"}' > /dev/null
+  accounting finish-fix '{"id":"unknown","status":"unknown","evidence":"scope collection failed"}' > /dev/null
+  accounting export | jq -er 'select(.cycles == 3 and .remaining == 0
+    and .charges["fix:unknown"].release == null) | .fixes.unknown.outcome.status'
+
+}
+
 setup
 case "$1" in
   clean) budget '[]' clean ;;
@@ -229,5 +300,7 @@ case "$1" in
   terminal) terminal ;;
   reservations) reservations ;;
   extension) extension ;;
+  extension-interleave) extension_interleave ;;
+  editing) editing ;;
   *) exit 2 ;;
 esac

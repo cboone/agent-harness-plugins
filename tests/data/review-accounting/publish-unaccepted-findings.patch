@@ -1,8 +1,8 @@
 --- a/plugins/review-until-clean/scripts/review-accounting
 +++ b/plugins/review-until-clean/scripts/review-accounting
-@@ -281,7 +281,7 @@
-     if not isinstance(data["findings"], list):
-         raise Refusal("findings must be an array")
+@@ -312,7 +312,7 @@
+     elif "edit_outcome" in data:
+         raise Refusal("edit outcome requires a charged editing attempt")
      unique, duplicates = [], []
 -    if data["status"] == "completed":
 +    if data["findings"]:

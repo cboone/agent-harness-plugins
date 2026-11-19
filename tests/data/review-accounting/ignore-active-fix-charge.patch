@@ -1,0 +1,12 @@
+--- a/plugins/review-until-clean/scripts/review-accounting
++++ b/plugins/review-until-clean/scripts/review-accounting
+@@ -146,7 +146,8 @@
+ def begin_fix(state, data, *, review_run=None):
+     fields(data, "id", "loop", "snapshot")
+     charge = f'fix:{data["id"]}' if review_run is None else f'edit:{review_run}'
+-    charge_cycle(state, charge)
++    competitor = any("outcome" not in fix for fix in state["fixes"].values())
++    charge_cycle(state, charge, observed=competitor)
+     fix = {
+         **{key: data[key] for key in ("id", "loop", "snapshot")},
+         "charge": charge,

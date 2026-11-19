@@ -1,11 +1,11 @@
 --- a/plugins/review-until-clean/scripts/review-accounting
 +++ b/plugins/review-until-clean/scripts/review-accounting
-@@ -110,7 +110,7 @@
-         raise Refusal("reserve and finish the fix batch before its review")
-     if fix is not None:
-         approved_cycle = fix["approval_cycle"]
--    elif observed:
-+    elif observed or (kind == "confirmation" and remaining(state) <= 0):
-         approved_cycle = None
+@@ -125,7 +125,7 @@
+         extension = available_extension(state)
      else:
-         approved_cycle = approval_cycle(state)
+         charge = f'pass:{plan["id"]}'
+-        extension = charge_cycle(state, charge, observed=observed)
++        extension = charge_cycle(state, charge, observed=observed or kind == "confirmation")
+     record = {
+         "plan": plan,
+         "loop_round": 1 + sum(item["plan"]["loop"] == plan["loop"] for item in passes),

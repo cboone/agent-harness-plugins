@@ -75,7 +75,7 @@ A single clean round is the default finish. It is also the weakest point in the 
 
 The branch limit is three cycles across all loops. An initial whole-branch pass uses zero cycles. Each behavioral fix batch and its review pass use one cycle together. An independent automatic or confirmation pass uses one. Individual attempts, parallel aspects and fallbacks use the pass's existing reservation.
 
-Cycle three can finish and produce a clean result when all clean conditions hold. If work or a required review remains, report `stopped: combined cap`, the unresolved risk and the required extension reviewers. Reserve capacity before a fixer starts. Consume the reservation when behavior changes and release it only after recording a measured no-change outcome. An explicit `--max-rounds` can stop its loop earlier. A bounded branch extension requires recorded approval.
+Cycle three can finish and produce a clean result when all clean conditions hold. If work or a required review remains, report `stopped: combined cap`, the unresolved risk and the required extension reviewers. Charge before a fixer starts. Keep the charge when behavior changed or measurement failed. Release it only in a terminal record with measured no change. An explicit `--max-rounds` can stop its loop earlier. A bounded branch extension requires recorded approval.
 
 ## Convergence
 

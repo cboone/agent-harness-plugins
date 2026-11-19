@@ -1,7 +1,7 @@
 --- a/plugins/review-until-clean/scripts/review-accounting
 +++ b/plugins/review-until-clean/scripts/review-accounting
-@@ -157,8 +157,6 @@
-         raise Refusal("fix requires a held reservation and a measured outcome")
+@@ -166,8 +166,6 @@
+         outcome["snapshot"] = data["snapshot"]
      if data["status"] == "changed":
          fields(data, "pass")
 -        if fix["snapshot"] == data["snapshot"]:

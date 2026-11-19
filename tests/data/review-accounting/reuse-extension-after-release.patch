@@ -1,0 +1,15 @@
+--- a/plugins/review-until-clean/scripts/review-accounting
++++ b/plugins/review-until-clean/scripts/review-accounting
+@@ -53,10 +53,12 @@
+         raise BudgetExhausted("stopped: combined cap")
+     active = active_charges(state)
+     if sum(charge["extension"] is None for charge in active) < CAP:
+         return None
+     claimed = {charge["extension"] for charge in active}
++    if any("release" in charge for charge in state["charges"].values()):
++        return next(reversed(state["extensions"]))
+     return next(extension for extension in state["extensions"] if extension not in claimed)
+
+
+ def charge_cycle(state, owner, *, observed=False):
+     if owner in state["charges"]:

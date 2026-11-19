@@ -23,4 +23,6 @@ scenario confirmation clean 'review-accounting: stopped: combined cap' 0
 scenario terminal terminal F1 0
 scenario reservations reservations changed 0
 scenario extension extension completed 0
+scenario extension-interleave extension-interleave one 0
+scenario editing editing unknown 0
 scenario missing-usage attempts 'review-accounting: Critical findings must remain visible as unresolved or fixed' 1

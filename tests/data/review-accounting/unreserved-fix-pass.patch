@@ -1,11 +1,11 @@
 --- a/plugins/review-until-clean/scripts/review-accounting
 +++ b/plugins/review-until-clean/scripts/review-accounting
-@@ -106,8 +106,6 @@
+@@ -115,8 +115,6 @@
      ):
          raise Refusal(f"{kind} {justification} already has a pass")
 
 -    if kind == "fix" and fix is None:
--        raise Refusal("reserve and finish the fix batch before its review")
+-        raise Refusal("start and finish the fix batch before its review")
      if fix is not None:
-         approved_cycle = fix["approval_cycle"]
-     elif observed:
+         charge = fix["charge"]
+         extension = state["charges"][charge]["extension"]

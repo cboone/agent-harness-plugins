@@ -97,7 +97,7 @@ Excluding the untracked files is a valid choice and is not a failure, but it doe
 
 Reserve the pass and an individual run before launch, using the branch ledger. A refusal before run reservation means no invocation occurred. Once a run is reserved, every exit through steps 4 to 7 must record exactly one terminal outcome, including a launch refusal or cancellation. If a reservation reports `stopped: combined cap`, go to step 11 with that result.
 
-Before authorizing a reviewer to edit, reserve a fix batch for its potential changes. Under `--report-only`, use the same reservation for an editing reviewer, then report any resulting review still owed. Run over the repository as step 2 recorded it, with nothing added. Run shell commands from the repository root with stdin closed and their output captured outside the working tree. `./references/reviewers.md` has the exact rules for each kind.
+Declare `can_edit: true` in the run reservation when the reviewer may edit. Starting that run charges the potential fix batch in the same branch transaction. A read-only reviewer in an initial stage takes no cycle. Run as step 2 recorded, with nothing added. Run shell commands from the repository root with stdin closed and capture their output outside the working tree. `./references/reviewers.md` has the rules for each kind.
 
 Never pass the reviewer an option that pushes, posts to a pull request, or rewrites history. Editing the working tree is allowed; step 5 detects it. Follow `./references/reviewers.md` for prohibited reviewer actions and the ancestry check.
 
@@ -116,7 +116,7 @@ A passing helper checks only mechanical completion, not cleanliness. Then decide
 
 The test is on **what the reviewer returned**, never on what you transcribed. Transcribing a missing or empty reply into `"findings": []` is the single move that turns a crashed reviewer into a clean result.
 
-On launch refusal, cancellation, or any completion, ancestry or scope failure after reservation, finish the affected run in branch accounting with its terminal status, reason, available usage and raw evidence. Preserve absent output as absent. Wait for all parallel attempts and record their outcomes before closing the pass. An authorized fallback has its own run ID in the same pass and starts after recording the failed attempt. Report what the reviewer returned. For an editing reviewer, reconcile its fix reservation in step 10 even on failure or cancellation. `./references/stop-rules.md` covers failure outcomes.
+On launch refusal, cancellation, or any completion, ancestry or scope failure after reservation, finish the affected run in branch accounting with its terminal status, reason, available usage and raw evidence. Preserve absent output as absent. Include the editing outcome from step 10 when applicable. Wait for all parallel attempts and record their outcomes before closing the pass. An authorized fallback has its own run ID in the same pass and starts after recording the failed attempt, if the pass still matches the current scope. Report what the reviewer returned. `./references/stop-rules.md` covers failure outcomes.
 
 ### 6. Record the round
 
@@ -132,9 +132,11 @@ Set the coverage from what the reviewer's report shows it read, compared against
 
 Recheck the scope under [Review scope validity](./references/scope-validity.md) after transcription and before publishing findings. Record exactly one terminal outcome per reserved run.
 
-- When a completed report's captured scope still matches, use `finish-run` with `completed` and the accepted snapshot and comparison evidence. This writes the run and publishes its findings together. Use the returned stable IDs when adding actionable items to the Markdown ledger.
-- When the scope comparison invalidates the result or cannot be completed, finish the run as `invalidated` with the cause and any raw findings. Apply the [invalidation stop rules](./references/stop-rules.md#snapshot-invalidation).
-- For an editing review that completed, finish the run as `edited`. Keep its measured paths and findings as evidence only. Reconcile the fix reservation in step 10. Under `--report-only`, report `decisions-needed` with the changed paths and the resulting review still owed.
+- When a completed report's captured scope still matches, use `finish-run` with `completed` and the accepted snapshot and comparison evidence. This writes the run and publishes its findings together. Use the returned stable IDs in the Markdown fix queue.
+- When the comparison invalidates the result or cannot be completed, finish the run as `invalidated` with the cause and any raw findings. Apply the [invalidation stop rules](./references/stop-rules.md#snapshot-invalidation).
+- For an editing review that changed captured inputs and completed, finish the run as `edited`. Keep its measured paths and findings as evidence only. Report `decisions-needed` with the changed paths under `--report-only`.
+
+For every terminal outcome of a run launched with `can_edit`, include `edit_outcome` in the same `finish-run` record. Use the evidence rules in step 10. An accepted unchanged editing report records `no-change` and releases its charge as part of that write, before deciding on confirmation. When behavior changed, the terminal record creates the owed review pass. When measurement failed, keep the charge and report the blocker.
 
 Read the exported branch findings, including unresolved findings from other loops. Match by mechanism and stable location. Keep the same IDs for repeats. Match applicable earlier declines against this round's findings. A match is marked declined with its original reason and is not raised again. Without this step a declined finding is raised every round and the loop runs to the round limit for a reason that was settled in round 1.
 
@@ -163,31 +165,31 @@ Apply any explicit loop limit and verify the fixer is available. If it is not, s
 
 After step 7 prints the findings, invoke the `address-review` skill on the ledger. Use `--skip` for every open item below the threshold across all rounds. Under `--severity critical`, skip Important and Nit items and queue only Critical items. Use the fixer's item numbers across the whole ledger, not stable `F` identifiers. Leave skipped findings unchecked and open, without declining or deferring them. Do not invoke the fixer when no eligible item remains. Check that the current scope still matches the accepted report before acting. If it moved, stop with the earlier accepted outcome tied to its reviewed snapshot.
 
-Reserve a fix batch against the accepted snapshot before invoking the fixer. At the shared cap, report the unresolved risk and reviewers needed for an extension. Include this continuation block:
+Use `begin-fix` against the accepted snapshot to charge the batch before invoking the fixer. At the shared cap, report the unresolved risk and reviewers needed for an extension. Include this continuation block:
 
 ```text
 Parent continuation:
 - Caller: review-until-clean
 - Resume target: step 10
 - On success: continue with step 10
-- On failure or skipped required work: reconcile the fix reservation in step 10, then stop and report the unresolved items
+- On failure or skipped required work: record the fix outcome in step 10, then stop and report unresolved items
 ```
 
 Never push. Record each disposition with its reason, snapshot, and evidence of any fix. Keep unresolved Critical findings visible and blocking.
 
 ### 10. Loop
 
-Recompute the snapshot and measure what the fixer or editing reviewer changed, including when it failed, was cancelled or made only some requested changes. Finish the reserved batch in the branch ledger with the outcome and evidence:
+Recompute the snapshot and measure what changed, even on failure, cancellation or partial work. Record one outcome and its evidence with `finish-fix` for a standalone fixer or in `finish-run` for an editing reviewer:
 
-- If behavior changed, consume the held slot and record the follow-up pass against the new snapshot. A required failure or stop still leaves that pass owed. Advance a regular loop only after taking a finding at its active threshold and changing behavior.
-- If behavior did not change, release the slot with the measured evidence. End with `ended: fixes changed no behavior` when a fix pass made no behavioral change. Keep any unresolved findings visible.
-- If the outcome cannot be measured safely, keep the reservation held and report the blocker. Resume by reconciling it before starting another fix.
+- With behavioral change, keep the charge and record the owed pass against the new snapshot. Advance a regular loop only after taking a finding at its active threshold and changing behavior. A failure or stop leaves the pass owed.
+- With measured no behavioral change, release the charge. End a standalone fix pass with `ended: fixes changed no behavior` and report any unresolved findings.
+- If the outcome cannot be measured safely, record `unknown`. Keep the charge and report the blocker.
 
-Prepare the follow-up pass's coverage before capturing the snapshot used in `finish-fix`, so step 4 starts runs against the pass's reserved snapshot. If coverage preparation cannot be completed, leave the owed review recorded with the measured snapshot and stop for reconciliation.
+Prepare the follow-up pass's coverage before measuring the snapshot used in its terminal outcome. If preparation cannot be completed, keep the owed review at the measured snapshot and report what is unresolved.
 
 ### 11. Report
 
-Close the pass once all attempts are accounted for. Report branch and loop counts, coverage and unresolved risk. At a cap stop, name the reviewers needed for a bounded extension. After accounting for the review and fix reservations, restore only this run's intent-to-add entries. Before resetting a path, verify its entry is unchanged and no other session staged its content. Leave changed entries alone and report incomplete cleanup. Label the ledger with the reviewed snapshot and report restoration as a subsequent index change. Apply the same guarded cleanup on failure or cancellation.
+Close the pass once all attempts are accounted for. Report branch and loop counts, coverage and unresolved risk. At a cap stop, name the reviewers needed for a bounded extension. After accounting for the review and fix outcomes, restore only this run's intent-to-add entries. Before resetting a path, verify its entry is unchanged and no other session staged its content. Leave changed entries alone and report incomplete cleanup. Label the ledger with the reviewed snapshot and report restoration as a subsequent index change. Apply the same guarded cleanup on failure or cancellation.
 
 Save the ledger from its temporary path to `docs/reviews/<date>-<branch>-until-clean.md`, or to the first free `-2`, `-3` and so on suffix when an earlier run already used that name, using the bundled `save-ledger <temporary-ledger> docs/reviews <date>-<branch>-until-clean`, per `./references/ledger.md`, unless `--no-save` was given, in which case leave it where it is and report that path. Move any reply or stderr file stored beside it along with it, named after the ledger, as in `<ledger name>-round-2-reply.txt`, and update the names in the ledger. Use `.txt`: a reply kept verbatim is not formatted, and Markdown linting and formatting would fail on it or change it. Moving it here rather than during the loop is what keeps it out of the snapshot; do not move it earlier.
 

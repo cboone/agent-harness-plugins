@@ -57,17 +57,18 @@ failed
 F1
 ```
 
-## A fix holds the last slot across callers and releases it on a measured no-change outcome
+## A fix charges the last cycle at start and releases it on a measured no-change outcome
 
 ```scrut
 $ "${REVIEW_CYCLES_CASE_BIN}" reservations 2>&1
-review-accounting: reserve and finish the fix batch before its review
+review-accounting: start and finish the fix batch before its review
 review-accounting: stopped: combined cap
 review-accounting: evidence must be a nonempty string
 review-accounting: changed fix requires a new snapshot
-held
+charged
 no-change
-review-accounting: fix requires a held reservation and a measured outcome
+review-accounting: cycle owner already recorded
+review-accounting: fix requires an unsettled charge and a terminal outcome
 changed
 ```
 
@@ -82,4 +83,25 @@ completed
 review-accounting: reviewer is outside the approved extension
 review-accounting: stopped: combined cap
 completed
+```
+
+## Releasing one extension charge preserves the other owner's authorization
+
+```scrut
+$ "${REVIEW_CYCLES_CASE_BIN}" extension-interleave 2>&1
+third cycle complete
+review-accounting: stopped: combined cap
+review-accounting: reviewer is outside the approved extension
+two
+one
+```
+
+## An unchanged editing report releases its edit charge before confirmation
+
+```scrut
+$ "${REVIEW_CYCLES_CASE_BIN}" editing 2>&1
+review-accounting: accepted editing report requires no change at the reserved snapshot
+review-accounting: accepted editing report requires no change at the reserved snapshot
+completed
+unknown
 ```

@@ -1,0 +1,11 @@
+--- a/plugins/review-until-clean/scripts/review-accounting
++++ b/plugins/review-until-clean/scripts/review-accounting
+@@ -176,7 +176,7 @@
+             "batch": fix["charge"],
+         }, fix=fix)
+         outcome["pass"] = review_pass["plan"]["id"]
+-    elif data["status"] == "no-change":
++    elif data["status"] in ("no-change", "unknown"):
+         state["charges"][fix["charge"]]["release"] = outcome
+     fix["outcome"] = outcome
+     return fix

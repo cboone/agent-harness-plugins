@@ -1,0 +1,11 @@
+--- a/plugins/review-until-clean/scripts/review-accounting
++++ b/plugins/review-until-clean/scripts/review-accounting
+@@ -59,8 +59,6 @@
+
+
+ def charge_cycle(state, owner, *, observed=False):
+-    if owner in state["charges"]:
+-        raise Refusal("cycle owner already recorded")
+     extension = None if observed else available_extension(state)
+     state["charges"][owner] = {"extension": extension, "observed": observed}
+     return extension

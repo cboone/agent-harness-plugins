@@ -1,10 +1,10 @@
 --- a/plugins/review-until-clean/scripts/review-accounting
 +++ b/plugins/review-until-clean/scripts/review-accounting
-@@ -151,6 +151,7 @@
+@@ -157,6 +157,7 @@
 
 
- def finish_fix(state, data):
+ def settle_fix(state, fix, data):
 +    data.setdefault("evidence", "assumed")
-     fields(data, "id", "status", "evidence", "snapshot")
-     fix = state["fixes"][data["id"]]
-     if fix["status"] != "held" or data["status"] not in ("changed", "no-change"):
+     fields(data, "status", "evidence")
+     if "outcome" in fix or data["status"] not in ("changed", "no-change", "unknown"):
+         raise Refusal("fix requires an unsettled charge and a terminal outcome")

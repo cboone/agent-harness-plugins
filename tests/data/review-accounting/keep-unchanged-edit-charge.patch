@@ -1,0 +1,12 @@
+--- a/plugins/review-until-clean/scripts/review-accounting
++++ b/plugins/review-until-clean/scripts/review-accounting
+@@ -308,7 +308,8 @@
+             outcome["status"] != "no-change" or outcome.get("snapshot") != run["snapshot"]
+         ):
+             raise Refusal("accepted editing report requires no change at the reserved snapshot")
+-        settle_fix(state, run["fix"], outcome)
++        if data["status"] != "completed":
++            settle_fix(state, run["fix"], outcome)
+     elif "edit_outcome" in data:
+         raise Refusal("edit outcome requires a charged editing attempt")
+     unique, duplicates = [], []
