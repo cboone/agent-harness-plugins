@@ -260,10 +260,7 @@ function editing() {
       pass=confirmation
       start_pass "${pass}" structural confirmation > /dev/null
     fi
-    accounting begin-run "$(jq -cn --arg id "${run_id}" --arg pass "${pass}" \
-      --arg raw "${fixture}/${run_id}.txt" \
-      '{id:$id, pass:$pass, reviewer:"fixture", remit:"correctness", raw_output:$raw,
-        scope:{files:["app"]}, snapshot:"snapshot", settings:{model:"stub"}, can_edit:true}')" > /dev/null
+    start_run "${run_id}" "${pass}" "" fixture snapshot true > /dev/null
     accounting export | jq -e --arg id "edit:${run_id}" '.charges[$id].release == null and (.charges | has($id))' > /dev/null
     charge_status=0
     accounting finish-run "$(jq -cn --arg id "${run_id}" \

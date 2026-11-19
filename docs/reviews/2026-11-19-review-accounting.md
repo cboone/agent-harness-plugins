@@ -81,3 +81,10 @@ regression, so the fix is taken and the structural threshold stays Critical.
 
 The changed-edit fixture exercises the handoff through the accounting CLI. The
 structural review checks the skill's dispatch instructions.
+
+Structural Critical 2 reviewed `3c0c0b49`. All five reviewers returned,
+the scope comparison was unchanged, and no Critical or recurring finding
+remained. The structural loop ended **clean at Critical** after one Nit, two
+Important and two Critical rounds. The incomplete Important attempt is
+retained in the record. The final test-only suggestion reused the existing
+run fixture helper. The SQLite read-lock optimization stayed deferred.
