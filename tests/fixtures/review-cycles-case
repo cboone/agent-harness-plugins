@@ -15,8 +15,15 @@ function accounting() {
 
 function start_pass() {
   local id="$1" loop="$2" kind="$3"
+  if [[ "${kind}" == fix ]]; then
+    accounting reserve-fix "$(jq -cn --arg id "${id}" --arg loop "${loop}" \
+      '{id:$id, loop:$loop, snapshot:"before-fix"}')" > /dev/null || return "$?"
+    accounting finish-fix "$(jq -cn --arg id "${id}" \
+      '{id:$id, status:"changed", evidence:"stub behavioral change", snapshot:"snapshot", pass:$id}')"
+    return
+  fi
   accounting begin-pass "$(jq -cn --arg id "${id}" --arg loop "${loop}" --arg kind "${kind}" \
-    '{id:$id, loop:$loop, kind:$kind, snapshot:"snapshot", batch:$id, event:$id}')"
+    '{id:$id, loop:$loop, kind:$kind, snapshot:"snapshot", event:$id}')"
 }
 
 function start_run() {
@@ -29,12 +36,15 @@ function start_run() {
 }
 
 function finish_run() {
-  local id="$1" status="$2" findings="${3:-[]}"
+  local id="$1" status="$2" findings="${3:-[]}" accepted="${4-snapshot}"
   accounting finish-run "$(jq -cn --arg id "${id}" --arg status "${status}" \
-    --argjson findings "${findings}" \
+    --argjson findings "${findings}" --arg accepted "${accepted}" \
     '{id:$id, status:$status, reason:"stub result", findings:$findings, usage:{
       input:{value:8,source:"stub receipt"}, cached_input:{value:2,source:"stub receipt"},
-      output:{value:"unknown",reason:"stub omitted output usage"}}}')"
+      output:{value:"unknown",reason:"stub omitted output usage"}}}
+      + if $accepted == "" then {} else
+          {accepted_scope:{snapshot:$accepted,evidence:"stub comparison"}}
+        end')"
 }
 
 function reject_at_cap() {
@@ -103,10 +113,11 @@ function attempts() {
     "snapshot":"fixed-tree","fix_evidence":"commit and regression test"}' > /dev/null
   result_pass second correctness initial \
     '[{"mechanism":"lost-write","location":"app:write","severity":"critical","summary":"Drops a write"}]'
-  result_pass third correctness fix
+  result_pass third correctness fix "${finding}"
   accounting export > "${fixture}/export.json"
   jq -er '.runs.missing.status, .runs.partial.status, .runs.replacement.fallback_for,
-    .runs.replacement.duplicates[], .findings[0].decisions[0].snapshot,
+    .runs.replacement.unique_findings[], .runs["third-run"].duplicates[],
+    .findings[0].decisions[0].snapshot,
     .findings[0].decisions[0].fix_evidence, .unresolved_critical[],
     .tokens.output.unknown_runs' "${fixture}/export.json"
   jq -e '.tokens.input == {known:40,unknown_runs:0}
@@ -115,6 +126,66 @@ function attempts() {
     and .runs.missing.usage.output.reason == "stub omitted output usage"' \
     "${fixture}/export.json" > /dev/null
   accounting decide '{"id":"F2","status":"declined","reason":"ignore","snapshot":"snapshot"}'
+}
+
+function terminal() {
+  local finding='[{"mechanism":"stale-result","location":"app:read","severity":"critical","summary":"Stale scope"}]'
+  local status=0
+  start_pass first structural initial > /dev/null
+  start_run launch-refused first > /dev/null
+  finish_run launch-refused failed > /dev/null
+  start_run comparison first launch-refused > /dev/null
+  finish_run comparison completed "${finding}" "" > /dev/null || status=$?
+  [[ "${status}" == 1 ]]
+  status=0
+  finish_run comparison completed "${finding}" stale > /dev/null || status=$?
+  [[ "${status}" == 1 ]]
+  finish_run comparison invalidated "${finding}" > /dev/null
+  status=0
+  start_run stale-fallback first comparison > /dev/null || status=$?
+  [[ "${status}" == 1 ]]
+  status=0
+  finish_run comparison completed "${finding}" > /dev/null || status=$?
+  [[ "${status}" == 1 ]]
+  start_run editor first > /dev/null
+  finish_run editor edited "${finding}" > /dev/null
+  start_run cancelled first > /dev/null
+  finish_run cancelled cancelled "${finding}" > /dev/null
+  accounting finish-pass '{"id":"first"}' > /dev/null
+  accounting export > "${fixture}/terminal.json"
+  jq -er 'select(.findings == [] and .unresolved_critical == []
+    and .runs.comparison.reported_findings[0].severity == "critical"
+    and .runs.editor.unique_findings == [] and .runs.cancelled.duplicates == [])
+    | .runs.comparison.status, .runs.editor.status, .runs.cancelled.status,
+      .runs["launch-refused"].status' "${fixture}/terminal.json"
+  result_pass second correctness initial "${finding}"
+  accounting export | jq -er '.unresolved_critical[]'
+}
+
+function reservations() {
+  result_pass automatic correctness automatic
+  result_pass confirmed correctness confirmation
+  local status=0
+  accounting begin-pass '{"id":"unreserved","loop":"correctness","kind":"fix",
+    "snapshot":"snapshot","batch":"unreserved"}' > /dev/null || status=$?
+  [[ "${status}" == 1 ]]
+  accounting reserve-fix '{"id":"first","loop":"structural","snapshot":"snapshot"}' > /dev/null
+  status=0
+  accounting reserve-fix '{"id":"rival","loop":"correctness","snapshot":"snapshot"}' > /dev/null || status=$?
+  [[ "${status}" == 3 ]]
+  status=0
+  accounting finish-fix '{"id":"first","status":"no-change","snapshot":"snapshot"}' > /dev/null || status=$?
+  [[ "${status}" == 1 ]]
+  accounting export | jq -er 'select(.cycles == 2 and .remaining == 0) | .fixes.first.status'
+  accounting finish-fix '{"id":"first","status":"no-change","snapshot":"snapshot","evidence":"same tree"}' > /dev/null
+  accounting export | jq -er 'select(.cycles == 2 and .remaining == 1) | .fixes.first.status'
+  status=0
+  accounting finish-fix '{"id":"first","status":"changed","snapshot":"later",
+    "pass":"too-late","evidence":"changed"}' > /dev/null || status=$?
+  [[ "${status}" == 1 ]]
+  result_pass final correctness fix
+  accounting export | jq -er 'select(.cycles == 3 and .remaining == 0 and .passes.final.closed)
+    | .fixes.final.status'
 }
 
 function extension() {
@@ -135,6 +206,8 @@ case "$1" in
     '[{"mechanism":"lost-write","location":"app:write","severity":"critical","summary":"Drops a write"}]' \
     outstanding ;;
   attempts) attempts ;;
+  terminal) terminal ;;
+  reservations) reservations ;;
   extension) extension ;;
   *) exit 2 ;;
 esac

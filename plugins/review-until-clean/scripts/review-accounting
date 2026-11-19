@@ -16,7 +16,7 @@ import sys
 CAP = 3
 KINDS = ("initial", "fix", "automatic", "confirmation")
 SEVERITIES = ("nit", "important", "critical")
-RUN_RESULTS = ("completed", "failed", "partial", "cancelled", "invalidated")
+RUN_RESULTS = ("completed", "failed", "partial", "cancelled", "invalidated", "edited")
 TOKEN_FIELDS = ("input", "output", "cached_input")
 
 
@@ -33,6 +33,8 @@ def git(*args):
 
 
 def fields(data, *names):
+    if not isinstance(data, dict):
+        raise Refusal("record fields must belong to an object")
     for name in names:
         if not isinstance(data.get(name), str) or not data[name].strip():
             raise Refusal(f"{name} must be a nonempty string")
@@ -43,12 +45,23 @@ def positive(value):
 
 
 def remaining(state):
-    return CAP + sum(item["cycles"] for item in state["extensions"]) - state["cycles"]
+    held = sum(item["status"] == "held" for item in state["fixes"].values())
+    return CAP + sum(item["cycles"] for item in state["extensions"]) - state["cycles"] - held
 
 
 def require_budget(state):
     if remaining(state) <= 0:
         raise BudgetExhausted("stopped: combined cap")
+
+
+def allocate_slot(state):
+    require_budget(state)
+    used = {item["budget_slot"] for item in state["passes"].values()}
+    used.update(item["budget_slot"] for item in state["fixes"].values() if item["status"] == "held")
+    slot = 1
+    while slot in used:
+        slot += 1
+    return slot
 
 
 def initialize(branch, data):
@@ -62,13 +75,14 @@ def initialize(branch, data):
         "base": base,
         "cycles": 0,
         "extensions": [],
+        "fixes": {},
         "passes": {},
         "runs": {},
         "findings": {},
     }
 
 
-def reserve_pass(state, data, *, observed=False):
+def reserve_pass(state, data, *, observed=False, fix=None):
     fields(data, "id", "loop", "kind", "snapshot")
     kind = data["kind"]
     if kind not in KINDS:
@@ -94,14 +108,24 @@ def reserve_pass(state, data, *, observed=False):
     ):
         raise Refusal(f"{kind} {justification} already has a pass")
 
-    if not observed:
+    if kind == "fix" and fix is None:
+        raise Refusal("reserve and finish the fix batch before its review")
+    if fix is not None:
+        slot = fix["budget_slot"]
+    elif kind == "initial":
         require_budget(state)
+        slot = None
+    elif observed and remaining(state) <= 0:
+        slot = None
+    else:
+        slot = allocate_slot(state)
     if kind != "initial":
         state["cycles"] += 1
     record = {
         "plan": plan,
         "loop_round": 1 + sum(item["plan"]["loop"] == plan["loop"] for item in passes),
         "branch_cycle": state["cycles"],
+        "budget_slot": slot,
         "closed": False,
         "observed": observed,
     }
@@ -111,6 +135,40 @@ def reserve_pass(state, data, *, observed=False):
 
 def begin_pass(state, data):
     return reserve_pass(state, data)
+
+
+def reserve_fix(state, data):
+    fields(data, "id", "loop", "snapshot")
+    if data["id"] in state["fixes"]:
+        raise Refusal("fix ID already reserved; inspect the existing reservation")
+    fix = {
+        **{key: data[key] for key in ("id", "loop", "snapshot")},
+        "budget_slot": allocate_slot(state),
+        "status": "held",
+    }
+    state["fixes"][fix["id"]] = fix
+    return fix
+
+
+def finish_fix(state, data):
+    fields(data, "id", "status", "evidence", "snapshot")
+    fix = state["fixes"][data["id"]]
+    if fix["status"] != "held" or data["status"] not in ("changed", "no-change"):
+        raise Refusal("fix requires a held reservation and a measured outcome")
+    if data["status"] == "changed":
+        fields(data, "pass")
+        if fix["snapshot"] == data["snapshot"]:
+            raise Refusal("changed fix requires a new snapshot")
+        review_pass = reserve_pass(state, {
+            "id": data["pass"],
+            "loop": fix["loop"],
+            "kind": "fix",
+            "snapshot": data["snapshot"],
+            "batch": fix["id"],
+        }, fix=fix)
+        fix["pass"] = review_pass["plan"]["id"]
+    fix.update(status=data["status"], evidence=data["evidence"], after_snapshot=data["snapshot"])
+    return fix
 
 
 def begin_run(state, data):
@@ -124,8 +182,9 @@ def begin_run(state, data):
         raise Refusal("run requires an open pass for this snapshot")
     if data["id"] in state["runs"]:
         raise Refusal("run ID already reserved")
-    if not review_pass["observed"] and review_pass["branch_cycle"] > CAP:
-        cycle = review_pass["branch_cycle"] - CAP
+    slot = review_pass["budget_slot"]
+    if not review_pass["observed"] and slot is not None and slot > CAP:
+        cycle = slot - CAP
         for extension in state["extensions"]:
             if cycle <= extension["cycles"]:
                 if data["reviewer"] not in extension["reviewers"]:
@@ -135,7 +194,7 @@ def begin_run(state, data):
     fallback_for = data.get("fallback_for")
     if fallback_for is not None:
         original = state["runs"][fallback_for]
-        if original["pass"] != data["pass"] or original["status"] not in RUN_RESULTS[1:]:
+        if original["pass"] != data["pass"] or original["status"] not in ("failed", "partial", "cancelled"):
             raise Refusal("fallback requires an unsuccessful attempt in this pass")
     run = {
         **{key: data[key] for key in (
@@ -211,16 +270,25 @@ def finish_run(state, data):
     run = state["runs"][data["id"]]
     if run["status"] != "started" or data["status"] not in RUN_RESULTS:
         raise Refusal("run requires an unfinished reservation and a terminal status")
-    if data["status"] != "completed":
+    accepted_scope = data.get("accepted_scope")
+    if data["status"] == "completed":
+        fields(accepted_scope, "snapshot", "evidence")
+        if accepted_scope["snapshot"] != run["snapshot"]:
+            raise Refusal("accepted scope does not match the reserved snapshot")
+    else:
         fields(data, "reason")
     usage = validate_usage(data["usage"])
     if not isinstance(data["findings"], list):
         raise Refusal("findings must be an array")
-    unique, duplicates = register_findings(state, run, data["findings"])
+    unique, duplicates = [], []
+    if data["status"] == "completed":
+        unique, duplicates = register_findings(state, run, data["findings"])
     run.update(
         status=data["status"],
         reason=data.get("reason"),
         usage=usage,
+        accepted_scope=accepted_scope if data["status"] == "completed" else None,
+        reported_findings=data["findings"],
         unique_findings=unique,
         duplicates=duplicates,
     )
@@ -323,6 +391,8 @@ def export(state):
 
 OPERATIONS = {
     "begin-pass": begin_pass,
+    "reserve-fix": reserve_fix,
+    "finish-fix": finish_fix,
     "begin-run": begin_run,
     "finish-run": finish_run,
     "finish-pass": finish_pass,

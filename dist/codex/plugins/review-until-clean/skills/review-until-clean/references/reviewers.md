@@ -54,7 +54,7 @@ Every signal, not any one. A process that exits 0 having printed nothing passes 
 
 A reviewer that emits structured output, such as JSON, adds a signal: the output must parse. Output that was supposed to be structured and does not parse is a failed round. Do not repair it by hand, and do not fall back to reading it as prose; the reviewer did not do what it does, and its content is unknown.
 
-A reviewer that echoes what it reviewed adds another: the echoed value must match the round. Most reviewers do not, and that is not a hole. The snapshot binding is enforced by step 8 recomputing it, not by the reviewer repeating it.
+A reviewer that echoes what it reviewed adds another: the echoed value must match the round. Most reviewers do not, and that is not a hole. The snapshot binding is enforced by step 7 recomputing it, not by the reviewer repeating it.
 
 ## Running a reviewer
 
@@ -181,7 +181,7 @@ The rule does not depend on where the target points. A target inside the reposit
 
 ## Accounting for reviewer attempts
 
-Reserve one run for each reviewer invocation under its planned pass before launch. Capture actual settings, remit, snapshot, and raw-output location. Record every terminal outcome and any available usage before deciding whether the pass completed. Use [branch accounting](./ledger.md#branch-accounting) to preserve an unsuccessful attempt and any fallback under the same pass. A successful fallback can supply the missing coverage only if it satisfies the same completion and scope checks.
+Reserve one run for each reviewer invocation under its planned pass before launch. Capture actual settings, remit, snapshot, and raw-output location. Record every terminal outcome and any available usage before closing the pass. Only an accepted report publishes findings. Preserve unsuccessful and edited reports as evidence. Use [branch accounting](./ledger.md#branch-accounting) to preserve an unsuccessful attempt and any fallback under the same pass. A successful fallback can supply the missing coverage only if it satisfies the same completion and scope checks.
 
 ## Recording the raw reply
 

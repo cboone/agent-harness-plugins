@@ -60,7 +60,7 @@ A run that reports clean against any of these has the bug this section is about,
 
 ## Snapshot invalidation
 
-Apply [Review scope validity](./scope-validity.md) at step 8. When that check invalidates a result, discard its findings and clean verdict, record the reason, and start another round only if the budget permits. Otherwise report `stopped`; a pending confirmation remains unconfirmed. For an invalidated `--report-only` result, run no further round and end with the outcome below. If the first round is invalidated, end `decisions-needed` and name the changed snapshot. If a confirming round is invalidated, report the earlier clean round as unconfirmed and record `Confirmation: unconfirmed`.
+Apply [Review scope validity](./scope-validity.md) at step 7 before publishing findings. Record an invalidated attempt, with its raw evidence, usage and reason. It contributes neither active findings nor a clean verdict. A replacement pass requires its own authorization and the applicable budget. Under `--report-only`, report `decisions-needed` for invalidation of the first review. If confirmation was invalidated, retain the earlier accepted result over its own snapshot and report `Confirmation: unconfirmed`.
 
 ## Confirming a clean result
 
@@ -75,7 +75,7 @@ A single clean round is the default finish. It is also the weakest point in the 
 
 The branch limit is three cycles across all loops. An initial whole-branch pass uses zero cycles. Each behavioral fix batch and its review pass use one cycle together. An independent automatic or confirmation pass uses one. Individual attempts, parallel aspects and fallbacks use the pass's existing reservation.
 
-Cycle three can finish and produce a clean result when all clean conditions hold. If work or a required review remains, report `stopped: combined cap`, the unresolved risk and the required extension reviewers. Check capacity before additional fixes or reservations. An explicit `--max-rounds` can stop its loop earlier. A bounded branch extension requires recorded approval.
+Cycle three can finish and produce a clean result when all clean conditions hold. If work or a required review remains, report `stopped: combined cap`, the unresolved risk and the required extension reviewers. Reserve capacity before a fixer starts. Consume the reservation when behavior changes and release it only after recording a measured no-change outcome. An explicit `--max-rounds` can stop its loop earlier. A bounded branch extension requires recorded approval.
 
 ## Convergence
 
