@@ -1,0 +1,11 @@
+--- a/plugins/review-until-clean/scripts/review-accounting
++++ b/plugins/review-until-clean/scripts/review-accounting
+@@ -187,8 +187,6 @@
+         cycle = slot - CAP
+         for extension in state["extensions"]:
+             if cycle <= extension["cycles"]:
+-                if data["reviewer"] not in extension["reviewers"]:
+-                    raise Refusal("reviewer is outside the approved extension")
+                 break
+             cycle -= extension["cycles"]
+     fallback_for = data.get("fallback_for")

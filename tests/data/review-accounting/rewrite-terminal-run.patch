@@ -1,0 +1,11 @@
+--- a/plugins/review-until-clean/scripts/review-accounting
++++ b/plugins/review-until-clean/scripts/review-accounting
+@@ -268,7 +268,7 @@
+ def finish_run(state, data):
+     fields(data, "id", "status")
+     run = state["runs"][data["id"]]
+-    if run["status"] != "started" or data["status"] not in RUN_RESULTS:
++    if data["status"] not in RUN_RESULTS:
+         raise Refusal("run requires an unfinished reservation and a terminal status")
+     accepted_scope = data.get("accepted_scope")
+     if data["status"] == "completed":

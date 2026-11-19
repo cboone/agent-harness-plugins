@@ -1,0 +1,11 @@
+--- a/plugins/review-until-clean/scripts/review-accounting
++++ b/plugins/review-until-clean/scripts/review-accounting
+@@ -115,7 +115,7 @@
+     elif kind == "initial":
+         require_budget(state)
+         slot = None
+-    elif observed and remaining(state) <= 0:
++    elif (observed or kind == "confirmation") and remaining(state) <= 0:
+         slot = None
+     else:
+         slot = allocate_slot(state)

@@ -1,0 +1,11 @@
+--- a/plugins/review-until-clean/scripts/review-accounting
++++ b/plugins/review-until-clean/scripts/review-accounting
+@@ -157,8 +157,6 @@
+         raise Refusal("fix requires a held reservation and a measured outcome")
+     if data["status"] == "changed":
+         fields(data, "pass")
+-        if fix["snapshot"] == data["snapshot"]:
+-            raise Refusal("changed fix requires a new snapshot")
+         review_pass = reserve_pass(state, {
+             "id": data["pass"],
+             "loop": fix["loop"],

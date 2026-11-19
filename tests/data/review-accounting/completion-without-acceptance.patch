@@ -1,0 +1,11 @@
+--- a/plugins/review-until-clean/scripts/review-accounting
++++ b/plugins/review-until-clean/scripts/review-accounting
+@@ -272,7 +272,7 @@
+         raise Refusal("run requires an unfinished reservation and a terminal status")
+     accepted_scope = data.get("accepted_scope")
+     if data["status"] == "completed":
+-        fields(accepted_scope, "snapshot", "evidence")
++        accepted_scope = accepted_scope or {"snapshot": run["snapshot"], "evidence": "assumed"}
+         if accepted_scope["snapshot"] != run["snapshot"]:
+             raise Refusal("accepted scope does not match the reserved snapshot")
+     else:

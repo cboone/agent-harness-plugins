@@ -1,0 +1,10 @@
+--- a/plugins/review-until-clean/scripts/review-accounting
++++ b/plugins/review-until-clean/scripts/review-accounting
+@@ -218,6 +218,7 @@
+         measure = usage[field]
+         if measure["value"] == "unknown":
+             fields(measure, "reason")
++            measure["value"] = 0
+         else:
+             if type(measure["value"]) is not int or measure["value"] < 0:
+                 raise Refusal(f"{field} must be a nonnegative integer or unknown")

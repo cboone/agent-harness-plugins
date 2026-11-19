@@ -1,0 +1,138 @@
+{
+  "inputs": ["plugins/review-until-clean/scripts/review-accounting", "tests/fixtures/review-cycles-case", "bin/lib/git-environment.bash", "tests/fixtures/review-accounting-plant-check", "tests/data/review-accounting/resume-counter-reset.patch", "tests/data/review-accounting/confirmation-bypass.patch", "tests/data/review-accounting/missing-usage-to-zero.patch", "tests/data/review-accounting/completion-without-acceptance.patch", "tests/data/review-accounting/stale-acceptance.patch", "tests/data/review-accounting/publish-unaccepted-findings.patch", "tests/data/review-accounting/rewrite-terminal-run.patch", "tests/data/review-accounting/fallback-from-invalidated.patch", "tests/data/review-accounting/unreserved-fix-pass.patch", "tests/data/review-accounting/ignore-held-slot.patch", "tests/data/review-accounting/release-without-evidence.patch", "tests/data/review-accounting/rewrite-ended-fix.patch", "tests/data/review-accounting/accept-unchanged-as-fix.patch", "tests/data/review-accounting/skip-extension-reviewer.patch"],
+  "check": "tests/fixtures/review-accounting-plant-check",
+  "timeout": 90,
+  "green": {
+    "exit_code": 0,
+    "contains": ["PASS: resume\n", "PASS: confirmation\n", "PASS: terminal\n", "PASS: reservations\n", "PASS: missing-usage\n", "PASS: extension\n"],
+    "excludes": ["FAIL:", "Traceback", "command not found"]
+  },
+  "variants": [
+    {
+      "name": "resume-counter-reset",
+      "patch": "tests/data/review-accounting/resume-counter-reset.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: resume\n"],
+        "excludes": ["Traceback", "command not found", "SyntaxError"]
+      }
+    },
+    {
+      "name": "confirmation-bypass",
+      "patch": "tests/data/review-accounting/confirmation-bypass.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: confirmation\n"],
+        "excludes": ["Traceback", "command not found", "SyntaxError"]
+      }
+    },
+    {
+      "name": "missing-usage-to-zero",
+      "patch": "tests/data/review-accounting/missing-usage-to-zero.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: missing-usage\n"],
+        "excludes": ["Traceback", "command not found", "SyntaxError"]
+      }
+    },
+    {
+      "name": "completion-without-acceptance",
+      "patch": "tests/data/review-accounting/completion-without-acceptance.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: terminal\n"],
+        "excludes": ["Traceback", "command not found", "SyntaxError"]
+      }
+    },
+    {
+      "name": "stale-acceptance",
+      "patch": "tests/data/review-accounting/stale-acceptance.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: terminal\n"],
+        "excludes": ["Traceback", "command not found", "SyntaxError"]
+      }
+    },
+    {
+      "name": "publish-unaccepted-findings",
+      "patch": "tests/data/review-accounting/publish-unaccepted-findings.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: terminal\n"],
+        "excludes": ["Traceback", "command not found", "SyntaxError"]
+      }
+    },
+    {
+      "name": "rewrite-terminal-run",
+      "patch": "tests/data/review-accounting/rewrite-terminal-run.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: terminal\n"],
+        "excludes": ["Traceback", "command not found", "SyntaxError"]
+      }
+    },
+    {
+      "name": "fallback-from-invalidated",
+      "patch": "tests/data/review-accounting/fallback-from-invalidated.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: terminal\n"],
+        "excludes": ["Traceback", "command not found", "SyntaxError"]
+      }
+    },
+    {
+      "name": "unreserved-fix-pass",
+      "patch": "tests/data/review-accounting/unreserved-fix-pass.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: reservations\n"],
+        "excludes": ["Traceback", "command not found", "SyntaxError"]
+      }
+    },
+    {
+      "name": "ignore-held-slot",
+      "patch": "tests/data/review-accounting/ignore-held-slot.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: reservations\n"],
+        "excludes": ["Traceback", "command not found", "SyntaxError"]
+      }
+    },
+    {
+      "name": "release-without-evidence",
+      "patch": "tests/data/review-accounting/release-without-evidence.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: reservations\n"],
+        "excludes": ["Traceback", "command not found", "SyntaxError"]
+      }
+    },
+    {
+      "name": "rewrite-ended-fix",
+      "patch": "tests/data/review-accounting/rewrite-ended-fix.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: reservations\n"],
+        "excludes": ["Traceback", "command not found", "SyntaxError"]
+      }
+    },
+    {
+      "name": "accept-unchanged-as-fix",
+      "patch": "tests/data/review-accounting/accept-unchanged-as-fix.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: reservations\n"],
+        "excludes": ["Traceback", "command not found", "SyntaxError"]
+      }
+    },
+    {
+      "name": "skip-extension-reviewer",
+      "patch": "tests/data/review-accounting/skip-extension-reviewer.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: extension\n"],
+        "excludes": ["Traceback", "command not found", "SyntaxError"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+--- a/plugins/review-until-clean/scripts/review-accounting
++++ b/plugins/review-until-clean/scripts/review-accounting
+@@ -421,6 +421,7 @@
+             state = initialize(branch, data)
+         else:
+             state = json.loads(row[0])
++            state["cycles"] = 0
+             if state["schema"] != 1:
+                 raise Refusal("unsupported accounting schema")
+             if args.operation == "init" and data.get("base") != state["base"]:

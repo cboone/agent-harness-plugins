@@ -64,6 +64,7 @@ $ "${REVIEW_CYCLES_CASE_BIN}" reservations 2>&1
 review-accounting: reserve and finish the fix batch before its review
 review-accounting: stopped: combined cap
 review-accounting: evidence must be a nonempty string
+review-accounting: changed fix requires a new snapshot
 held
 no-change
 review-accounting: fix requires a held reservation and a measured outcome
@@ -76,6 +77,7 @@ changed
 $ "${REVIEW_CYCLES_CASE_BIN}" extension 2>&1
 third cycle complete
 review-accounting: stopped: combined cap
+review-accounting: reviewer is outside the approved extension
 review-accounting: stopped: combined cap
 completed
 ```

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export REPO_ROOT="${PWD}"
+export REVIEW_ACCOUNTING_BIN="${REPO_ROOT}/plugins/review-until-clean/scripts/review-accounting"
+readonly FIXTURE="${REPO_ROOT}/tests/fixtures/review-cycles-case"
+
+function scenario() {
+  local name="$1" case_name="$2" expected="$3" expected_status="$4" status=0
+  bash "${FIXTURE}" "${case_name}" > "case-output" 2>&1 || status=$? # error-output-allow: replay complete scenario evidence below
+  cat case-output
+  if [[ "${status}" != "${expected_status}" ]] || ! grep -Fxq "${expected}" case-output; then
+    printf 'FAIL: %s\n' "${name}"
+    return 1
+  fi
+  printf 'PASS: %s\n' "${name}"
+}
+
+printf '%s\n' 'Checking branch accounting scenarios'
+scenario resume outstanding F1 0
+scenario confirmation clean 'review-accounting: stopped: combined cap' 0
+scenario terminal terminal F1 0
+scenario reservations reservations changed 0
+scenario extension extension completed 0
+scenario missing-usage attempts 'review-accounting: Critical findings must remain visible as unresolved or fixed' 1

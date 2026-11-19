@@ -27,10 +27,10 @@ function start_pass() {
 }
 
 function start_run() {
-  local id="$1" pass="$2" fallback="${3:-}"
+  local id="$1" pass="$2" fallback="${3:-}" reviewer="${4:-fixture}"
   accounting begin-run "$(jq -cn --arg id "${id}" --arg pass "${pass}" \
-    --arg fallback "${fallback}" --arg raw "${fixture}/${id}.txt" \
-    '{id:$id, pass:$pass, reviewer:"fixture", remit:"correctness", raw_output:$raw,
+    --arg fallback "${fallback}" --arg raw "${fixture}/${id}.txt" --arg reviewer "${reviewer}" \
+    '{id:$id, pass:$pass, reviewer:$reviewer, remit:"correctness", raw_output:$raw,
       scope:{files:["app"]}, snapshot:"snapshot", settings:{model:"stub"}}
       + if $fallback == "" then {} else {fallback_for:$fallback} end')"
 }
@@ -56,6 +56,11 @@ function reject_at_cap() {
 function result_pass() {
   local pass="$1" loop="$2" kind="$3" findings="${4:-[]}"
   start_pass "${pass}" "${loop}" "${kind}" > /dev/null
+  complete_pass "${pass}" "${findings}"
+}
+
+function complete_pass() {
+  local pass="$1" findings="$2"
   start_run "${pass}-run" "${pass}" > /dev/null
   printf '%s\n' 'stub completed' > "${fixture}/${pass}-run.txt"
   finish_run "${pass}-run" completed "${findings}" > /dev/null
@@ -176,6 +181,10 @@ function reservations() {
   status=0
   accounting finish-fix '{"id":"first","status":"no-change","snapshot":"snapshot"}' > /dev/null || status=$?
   [[ "${status}" == 1 ]]
+  status=0
+  accounting finish-fix '{"id":"first","status":"changed","snapshot":"snapshot",
+    "pass":"unchanged","evidence":"claimed change"}' > /dev/null || status=$?
+  [[ "${status}" == 1 ]]
   accounting export | jq -er 'select(.cycles == 2 and .remaining == 0) | .fixes.first.status'
   accounting finish-fix '{"id":"first","status":"no-change","snapshot":"snapshot","evidence":"same tree"}' > /dev/null
   accounting export | jq -er 'select(.cycles == 2 and .remaining == 1) | .fixes.first.status'
@@ -193,7 +202,11 @@ function extension() {
   budget "${no_findings}" clean
   accounting extend '{"id":"one","approval":"fixture approval","risk":"unreviewed change",
     "reviewers":["fixture"],"cycles":1}' > /dev/null
-  result_pass seventh correctness confirmation
+  start_pass seventh correctness confirmation > /dev/null
+  local status=0
+  start_run outside-approval seventh "" other > /dev/null || status=$?
+  [[ "${status}" == 1 ]]
+  complete_pass seventh '[]'
   reject_at_cap eighth correctness fix
   accounting export | jq -er 'select(.cycles == 4 and .remaining == 0)
     | .runs["seventh-run"].status'

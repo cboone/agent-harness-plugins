@@ -1,0 +1,11 @@
+--- a/plugins/review-until-clean/scripts/review-accounting
++++ b/plugins/review-until-clean/scripts/review-accounting
+@@ -273,7 +273,7 @@
+     accepted_scope = data.get("accepted_scope")
+     if data["status"] == "completed":
+         fields(accepted_scope, "snapshot", "evidence")
+-        if accepted_scope["snapshot"] != run["snapshot"]:
++        if not accepted_scope["snapshot"]:
+             raise Refusal("accepted scope does not match the reserved snapshot")
+     else:
+         fields(data, "reason")

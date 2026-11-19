@@ -1,0 +1,11 @@
+--- a/plugins/review-until-clean/scripts/review-accounting
++++ b/plugins/review-until-clean/scripts/review-accounting
+@@ -153,7 +153,7 @@
+ def finish_fix(state, data):
+     fields(data, "id", "status", "evidence", "snapshot")
+     fix = state["fixes"][data["id"]]
+-    if fix["status"] != "held" or data["status"] not in ("changed", "no-change"):
++    if data["status"] not in ("changed", "no-change"):
+         raise Refusal("fix requires a held reservation and a measured outcome")
+     if data["status"] == "changed":
+         fields(data, "pass")

@@ -1,0 +1,11 @@
+--- a/plugins/review-until-clean/scripts/review-accounting
++++ b/plugins/review-until-clean/scripts/review-accounting
+@@ -194,7 +194,7 @@
+     fallback_for = data.get("fallback_for")
+     if fallback_for is not None:
+         original = state["runs"][fallback_for]
+-        if original["pass"] != data["pass"] or original["status"] not in ("failed", "partial", "cancelled"):
++        if original["pass"] != data["pass"] or original["status"] not in ("failed", "partial", "cancelled", "invalidated"):
+             raise Refusal("fallback requires an unsuccessful attempt in this pass")
+     run = {
+         **{key: data[key] for key in (

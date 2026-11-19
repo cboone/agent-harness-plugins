@@ -1,0 +1,11 @@
+--- a/plugins/review-until-clean/scripts/review-accounting
++++ b/plugins/review-until-clean/scripts/review-accounting
+@@ -46,7 +46,7 @@
+ 
+ def remaining(state):
+     held = sum(item["status"] == "held" for item in state["fixes"].values())
+-    return CAP + sum(item["cycles"] for item in state["extensions"]) - state["cycles"] - held
++    return CAP + sum(item["cycles"] for item in state["extensions"]) - state["cycles"]
+ 
+ 
+ def require_budget(state):
