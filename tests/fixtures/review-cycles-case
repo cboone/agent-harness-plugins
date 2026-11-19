@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# shellcheck source=bin/lib/git-environment.bash
+source "${REPO_ROOT:?}/bin/lib/git-environment.bash"
+
+function accounting() {
+  if [[ "$#" -eq 2 ]]; then
+    printf '%s\n' "$2" > "${fixture}/record.json"
+    "${REVIEW_ACCOUNTING_BIN:?}" "$1" "${fixture}/record.json"
+  else
+    "${REVIEW_ACCOUNTING_BIN:?}" "$1"
+  fi
+}
+
+function start_pass() {
+  local id="$1" loop="$2" kind="$3"
+  accounting begin-pass "$(jq -cn --arg id "${id}" --arg loop "${loop}" --arg kind "${kind}" \
+    '{id:$id, loop:$loop, kind:$kind, snapshot:"snapshot", batch:$id, event:$id}')"
+}
+
+function start_run() {
+  local id="$1" pass="$2" fallback="${3:-}"
+  accounting begin-run "$(jq -cn --arg id "${id}" --arg pass "${pass}" \
+    --arg fallback "${fallback}" --arg raw "${fixture}/${id}.txt" \
+    '{id:$id, pass:$pass, reviewer:"fixture", remit:"correctness", raw_output:$raw,
+      scope:{files:["app"]}, snapshot:"snapshot", settings:{model:"stub"}}
+      + if $fallback == "" then {} else {fallback_for:$fallback} end')"
+}
+
+function finish_run() {
+  local id="$1" status="$2" findings="${3:-[]}"
+  accounting finish-run "$(jq -cn --arg id "${id}" --arg status "${status}" \
+    --argjson findings "${findings}" \
+    '{id:$id, status:$status, reason:"stub result", findings:$findings, usage:{
+      input:{value:8,source:"stub receipt"}, cached_input:{value:2,source:"stub receipt"},
+      output:{value:"unknown",reason:"stub omitted output usage"}}}')"
+}
+
+function reject_at_cap() {
+  local status=0
+  start_pass "$1" "$2" "$3" > "${fixture}/rejected.json" || status=$?
+  [[ "${status}" -eq 3 && ! -s "${fixture}/rejected.json" ]]
+}
+
+function result_pass() {
+  local pass="$1" loop="$2" kind="$3" findings="${4:-[]}"
+  start_pass "${pass}" "${loop}" "${kind}" > /dev/null
+  start_run "${pass}-run" "${pass}" > /dev/null
+  printf '%s\n' 'stub completed' > "${fixture}/${pass}-run.txt"
+  finish_run "${pass}-run" completed "${findings}" > /dev/null
+  accounting finish-pass "{\"id\":\"${pass}\"}" > /dev/null
+}
+
+function setup() {
+  fixture="$(mktemp -d "$(pwd -P)/case.XXXXXX")"
+  cd "${fixture}"
+  git init -q -b review repo
+  git -C repo -c core.hooksPath=/dev/null -c commit.gpgsign=false \
+    -c user.name=Fixture -c user.email=fixture@example.test commit --allow-empty -qm base
+  cd repo
+  local base
+  base="$(git rev-parse HEAD)"
+  accounting init "{\"base\":\"${base}\"}" > /dev/null
+}
+
+function budget() {
+  local findings="$1" scenario="$2"
+  result_pass first structural initial
+  result_pass second correctness initial
+  result_pass third structural fix
+  result_pass fourth correctness automatic
+  result_pass fifth correctness fix "${findings}"
+
+  # Every helper call is a fresh process. A branch advance preserves the ledger.
+  git -c core.hooksPath=/dev/null -c commit.gpgsign=false \
+    -c user.name=Fixture -c user.email=fixture@example.test commit --allow-empty -qm advance
+  accounting export > "${fixture}/export.json"
+  jq -e '.cycles == 3 and .remaining == 0 and .passes.fifth.closed
+    and .passes.first.branch_cycle == 0 and .passes.second.branch_cycle == 0
+    and .passes.fifth.loop_round == 3' "${fixture}/export.json" > /dev/null
+  if [[ "${scenario}" == outstanding ]]; then
+    reject_at_cap sixth structural fix
+    jq -er '.unresolved_critical[]' "${fixture}/export.json"
+  else
+    jq -er 'select(.unresolved == []) | "third cycle complete"' "${fixture}/export.json"
+    reject_at_cap sixth report-only confirmation
+  fi
+}
+
+function attempts() {
+  local finding='[{"mechanism":"stale-read","location":"app:read","severity":"important","summary":"Reads stale data"}]'
+  start_pass first structural initial > /dev/null
+  start_run missing first > /dev/null
+  finish_run missing failed > /dev/null
+  start_run partial first > /dev/null
+  finish_run partial partial "${finding}" > /dev/null
+  start_run replacement first partial > /dev/null
+  printf '%s\n' 'stub completed' > "${fixture}/replacement.txt"
+  finish_run replacement completed "${finding}" > /dev/null
+  accounting finish-pass '{"id":"first"}' > /dev/null
+  accounting decide '{"id":"F1","status":"fixed","reason":"Read after write",
+    "snapshot":"fixed-tree","fix_evidence":"commit and regression test"}' > /dev/null
+  result_pass second correctness initial \
+    '[{"mechanism":"lost-write","location":"app:write","severity":"critical","summary":"Drops a write"}]'
+  result_pass third correctness fix
+  accounting export > "${fixture}/export.json"
+  jq -er '.runs.missing.status, .runs.partial.status, .runs.replacement.fallback_for,
+    .runs.replacement.duplicates[], .findings[0].decisions[0].snapshot,
+    .findings[0].decisions[0].fix_evidence, .unresolved_critical[],
+    .tokens.output.unknown_runs' "${fixture}/export.json"
+  jq -e '.tokens.input == {known:40,unknown_runs:0}
+    and .tokens.cached_input == {known:10,unknown_runs:0}
+    and .runs.missing.usage.output.value == "unknown"
+    and .runs.missing.usage.output.reason == "stub omitted output usage"' \
+    "${fixture}/export.json" > /dev/null
+  accounting decide '{"id":"F2","status":"declined","reason":"ignore","snapshot":"snapshot"}'
+}
+
+function extension() {
+  local no_findings='[]'
+  budget "${no_findings}" clean
+  accounting extend '{"id":"one","approval":"fixture approval","risk":"unreviewed change",
+    "reviewers":["fixture"],"cycles":1}' > /dev/null
+  result_pass seventh correctness confirmation
+  reject_at_cap eighth correctness fix
+  accounting export | jq -er 'select(.cycles == 4 and .remaining == 0)
+    | .runs["seventh-run"].status'
+}
+
+setup
+case "$1" in
+  clean) budget '[]' clean ;;
+  outstanding) budget \
+    '[{"mechanism":"lost-write","location":"app:write","severity":"critical","summary":"Drops a write"}]' \
+    outstanding ;;
+  attempts) attempts ;;
+  extension) extension ;;
+  *) exit 2 ;;
+esac
