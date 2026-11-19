@@ -3,7 +3,7 @@
 @@ -108,8 +108,6 @@
      ):
          raise Refusal(f"{kind} {justification} already has a pass")
- 
+
 -    if kind == "fix" and fix is None:
 -        raise Refusal("reserve and finish the fix batch before its review")
      if fix is not None:

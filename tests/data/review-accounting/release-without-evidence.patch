@@ -1,8 +1,8 @@
 --- a/plugins/review-until-clean/scripts/review-accounting
 +++ b/plugins/review-until-clean/scripts/review-accounting
 @@ -151,6 +151,7 @@
- 
- 
+
+
  def finish_fix(state, data):
 +    data.setdefault("evidence", "assumed")
      fields(data, "id", "status", "evidence", "snapshot")
