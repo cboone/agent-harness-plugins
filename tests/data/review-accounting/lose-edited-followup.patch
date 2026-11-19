@@ -1,0 +1,12 @@
+--- a/plugins/review-until-clean/scripts/review-accounting
++++ b/plugins/review-until-clean/scripts/review-accounting
+@@ -175,7 +175,8 @@
+             "snapshot": data["snapshot"],
+             "batch": fix["charge"],
+         }, fix=fix)
+-        outcome["pass"] = review_pass["plan"]["id"]
++        if not fix["charge"].startswith("edit:"):
++            outcome["pass"] = review_pass["plan"]["id"]
+     elif data["status"] == "no-change":
+         state["charges"][fix["charge"]]["release"] = outcome
+     fix["outcome"] = outcome

@@ -28,10 +28,12 @@ function start_pass() {
 
 function start_run() {
   local id="$1" pass="$2" fallback="${3:-}" reviewer="${4:-fixture}"
+  local snapshot="${5:-snapshot}" can_edit="${6:-false}"
   accounting begin-run "$(jq -cn --arg id "${id}" --arg pass "${pass}" \
     --arg fallback "${fallback}" --arg raw "${fixture}/${id}.txt" --arg reviewer "${reviewer}" \
+    --arg snapshot "${snapshot}" --argjson can_edit "${can_edit}" \
     '{id:$id, pass:$pass, reviewer:$reviewer, remit:"correctness", raw_output:$raw,
-      scope:{files:["app"]}, snapshot:"snapshot", settings:{model:"stub"}}
+      scope:{files:["app"]}, snapshot:$snapshot, settings:{model:"stub"}, can_edit:$can_edit}
       + if $fallback == "" then {} else {fallback_for:$fallback} end')"
 }
 
@@ -290,6 +292,26 @@ function editing() {
 
 }
 
+function edited_followup() {
+  local owed
+  start_pass initial structural initial > /dev/null
+  start_run editor initial "" fixture snapshot true > /dev/null
+  accounting finish-run '{"id":"editor","status":"edited","reason":"behavior changed",
+    "findings":[],
+    "edit_outcome":{"status":"changed","snapshot":"edited-tree","pass":"owed","evidence":"measured edit"},
+    "usage":{"input":{"value":1,"source":"stub"},"output":{"value":0,"source":"stub"},
+      "cached_input":{"value":0,"source":"stub"}}}' > "${fixture}/edited.json"
+  owed="$(jq -er 'select(.status == "edited") | .fix.outcome.pass // empty' "${fixture}/edited.json")"
+  accounting finish-pass '{"id":"initial"}' > /dev/null
+  start_run followup "${owed}" "" fixture edited-tree > /dev/null
+  finish_run followup completed '[]' edited-tree > /dev/null
+  accounting finish-pass "{\"id\":\"${owed}\"}" > /dev/null
+  accounting export | jq -er --arg owed "${owed}" 'select(.cycles == 1 and .remaining == 2
+    and .passes[$owed].charge == "edit:editor" and .passes[$owed].closed
+    and .runs.editor.status == "edited" and .runs.followup.accepted_scope.snapshot == "edited-tree")
+    | "owed pass completed"'
+}
+
 setup
 case "$1" in
   clean) budget '[]' clean ;;
@@ -302,5 +324,6 @@ case "$1" in
   extension) extension ;;
   extension-interleave) extension_interleave ;;
   editing) editing ;;
+  edited-followup) edited_followup ;;
   *) exit 2 ;;
 esac

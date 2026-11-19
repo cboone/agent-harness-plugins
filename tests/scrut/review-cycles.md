@@ -105,3 +105,10 @@ review-accounting: accepted editing report requires no change at the reserved sn
 completed
 unknown
 ```
+
+## A changed editing review continues once on the pass linked to its charge
+
+```scrut
+$ "${REVIEW_CYCLES_CASE_BIN}" edited-followup
+owed pass completed
+```

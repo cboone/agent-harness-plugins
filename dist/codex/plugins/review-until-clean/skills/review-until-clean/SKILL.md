@@ -95,7 +95,7 @@ Excluding the untracked files is a valid choice and is not a failure, but it doe
 
 ### 4. Run the reviewer
 
-Reserve the pass and an individual run before launch, using the branch ledger. A refusal before run reservation means no invocation occurred. Once a run is reserved, every exit through steps 4 to 7 must record exactly one terminal outcome, including a launch refusal or cancellation. If a reservation reports `stopped: combined cap`, go to step 11 with that result.
+Reserve the pass and an individual run before launch, using the branch ledger. When continuing an owed pass, use its recorded ID and scope. A refusal before run reservation means no invocation occurred. Send every reserved run to step 7 for its terminal record, including a launch refusal or cancellation. If a reservation reports `stopped: combined cap`, go to step 11 with that result.
 
 Declare `can_edit: true` in the run reservation when the reviewer may edit. Starting that run charges the potential fix batch in the same branch transaction. A read-only reviewer in an initial stage takes no cycle. Run as step 2 recorded, with nothing added. Run shell commands from the repository root with stdin closed and capture their output outside the working tree. `./references/reviewers.md` has the rules for each kind.
 
@@ -105,7 +105,7 @@ Never pass the reviewer an option that pushes, posts to a pull request, or rewri
 
 Recapture immediately and classify the round under [Review scope validity](./references/scope-validity.md), using the snapshot from step 1 or the replacement after step 3's preparation. Record an edit round's changed paths. Apply the ancestry and observed-action checks in `./references/reviewers.md`.
 
-Before transcription, run the bundled `check-completion <exit-status> <raw-reply-file> <text|json>`. Pass the captured process status for a shell reviewer; for a skill, save its actual report verbatim and pass `0` only after it has returned. Use `json` only when the reviewer promises an exclusively JSON reply. Use `text` for prose or a mixed JSON-and-prose report, such as `review-anti-patterns` in-session output; separately validate its structured portion against the reviewer's contract, taken unchanged from the raw report, before transcribing findings. Malformed structured portions still fail the round. A non-zero helper exit prints the terminal `failed` status: follow this step’s failure exit below. Never replace a missing report with an empty findings object.
+Before transcription, run the bundled `check-completion <exit-status> <raw-reply-file> <text|json>`. Pass the captured process status for a shell reviewer; for a skill, save its actual report verbatim and pass `0` only after it has returned. Use `json` only when the reviewer promises an exclusively JSON reply. Use `text` for prose or a mixed JSON-and-prose report, such as `review-anti-patterns` in-session output; separately validate its structured portion against the reviewer's contract, taken unchanged from the raw report, before transcribing findings. Malformed structured portions still fail the round. A nonzero helper exit routes to step 7 with `failed`. Never replace a missing report with an empty findings object.
 
 A passing helper checks only mechanical completion, not cleanliness. Then decide whether the review finished from the reviewer's actual reply. Treat all of these as a **failed round**, never a clean one:
 
@@ -116,27 +116,29 @@ A passing helper checks only mechanical completion, not cleanliness. Then decide
 
 The test is on **what the reviewer returned**, never on what you transcribed. Transcribing a missing or empty reply into `"findings": []` is the single move that turns a crashed reviewer into a clean result.
 
-On launch refusal, cancellation, or any completion, ancestry or scope failure after reservation, finish the affected run in branch accounting with its terminal status, reason, available usage and raw evidence. Preserve absent output as absent. Include the editing outcome from step 10 when applicable. Wait for all parallel attempts and record their outcomes before closing the pass. An authorized fallback has its own run ID in the same pass and starts after recording the failed attempt, if the pass still matches the current scope. Report what the reviewer returned. `./references/stop-rules.md` covers failure outcomes.
+Send launch refusal, cancellation and completion, ancestry or scope failures directly to step 7 with the reason, raw evidence and usage. Preserve absent output as absent.
 
 ### 6. Record the round
 
 Append a round section to the ledger with the reviewed snapshot, mode, coverage, changed paths for any edit round, and raw evidence, per `./references/ledger.md`. Capture the raw reply before transcribing findings. Stage transcribed findings outside the worktree until acceptance. Keep all preliminary, edited and invalidated reports out of the fix queue and branch findings export.
 
-If the raw evidence or transcription cannot be saved or validated, record the run as `failed` with the observed cause, evidence and usage still available. A branch ledger write failure stops the workflow. Inspect that run on resume before attempting any write or launch.
+If raw evidence or transcription cannot be saved or validated, go to step 7 with `failed` and the evidence and usage still available.
 
 Set the coverage from what the reviewer's report shows it read, compared against the four buckets: `full`, `partial` naming the buckets left out, or `unverified` when the report does not say.
 
 **Keep the ledger outside the working tree while the loop runs**, at a temporary path. Writing it into `docs/reviews/` would put a new untracked file in the repository, which moves the snapshot; every round would then look like an edit round, no round could ever be clean, and the next round would hand the reviewer its own ledger as new code. Step 11 moves the finished ledger into place.
 
-### 7. Accept the report and apply carried declines
+### 7. Finish the attempt
 
-Recheck the scope under [Review scope validity](./references/scope-validity.md) after transcription and before publishing findings. Record exactly one terminal outcome per reserved run.
+For reports that passed step 5, recheck the scope under [Review scope validity](./references/scope-validity.md) before publication. Use `completed` only for an accepted report. Use `edited` for a finished editing round that changed captured inputs, and `invalidated` when the comparison invalidates a report or cannot be completed. Preserve any failure status from steps 4 through 6.
 
-- When a completed report's captured scope still matches, use `finish-run` with `completed` and the accepted snapshot and comparison evidence. This writes the run and publishes its findings together. Use the returned stable IDs in the Markdown fix queue.
-- When the comparison invalidates the result or cannot be completed, finish the run as `invalidated` with the cause and any raw findings. Apply the [invalidation stop rules](./references/stop-rules.md#snapshot-invalidation).
-- For an editing review that changed captured inputs and completed, finish the run as `edited`. Keep its measured paths and findings as evidence only. Report `decisions-needed` with the changed paths under `--report-only`.
+Call `finish-run` once with the terminal status, evidence and actual usage. Supply the accepted snapshot and comparison evidence for `completed`. Include the measured [edit outcome](./references/ledger.md#measuring-a-fix-outcome) for every `can_edit` run. If the ledger write fails, stop and inspect the recorded attempt before another write or launch.
 
-For every terminal outcome of a run launched with `can_edit`, include `edit_outcome` in the same `finish-run` record. Use the evidence rules in step 10. An accepted unchanged editing report records `no-change` and releases its charge as part of that write, before deciding on confirmation. When behavior changed, the terminal record creates the owed review pass. When measurement failed, keep the charge and report the blocker.
+Dispatch from the recorded outcome:
+
+- **Failed, partial, cancelled or invalidated.** Report the reason and any owed pass. A failed, partial or cancelled attempt can use an authorized fallback with its own run ID if the pass still matches the current scope and any edit outcome is measured with no review owed. Otherwise go to step 11. Apply the [invalidation rules](./references/stop-rules.md#snapshot-invalidation) for an invalidated outcome.
+- **Edited.** Report measured paths. Under `--report-only`, go to step 11 with `decisions-needed`. In normal mode, advance directly to step 1 for the recorded owed pass when behavior changed and the loop can continue. Use that pass ID in step 4. Close the completed pass after every attempt in it has returned. When the loop cannot continue, report the blocker and the owed pass, if any. When the edits changed no behavior, end with `ended: fixes changed no behavior`.
+- **Completed.** Use the returned finding IDs in the Markdown fix queue. For an unchanged editing reviewer, the terminal write has already released its edit charge. Continue below.
 
 Read the exported branch findings, including unresolved findings from other loops. Match by mechanism and stable location. Keep the same IDs for repeats. Match applicable earlier declines against this round's findings. A match is marked declined with its original reason and is not raised again. Without this step a declined finding is raised every round and the loop runs to the round limit for a reason that was settled in round 1.
 
@@ -148,7 +150,7 @@ Before deciding or invoking the fixer, check whether a finding is another instan
 
 ### 8. Decide
 
-The round is **clean** when all of these hold:
+Only an accepted report from step 7 reaches this step. The round is **clean** when all of these hold:
 
 - the review finished, per step 5
 - it was a report round, per step 5
@@ -157,7 +159,7 @@ The round is **clean** when all of these hold:
 
 If the round is clean, go to step 11 unless confirmation was requested and this is the first clean round of the pair. A confirmation is a separate cycle. Reserve it under both limits before launch, including for `--report-only`. If the snapshot moved between the pair, apply the [confirmation rules](./references/stop-rules.md#confirming-a-clean-result).
 
-Under `--report-only`, go to step 11 after the first pass unless it qualifies for confirmation. Report reviewer edits with `decisions-needed` and list the changed paths.
+Under `--report-only`, go to step 11 unless the accepted report qualifies for confirmation.
 
 ### 9. Fix
 
@@ -177,15 +179,11 @@ Parent continuation:
 
 Never push. Record each disposition with its reason, snapshot, and evidence of any fix. Keep unresolved Critical findings visible and blocking.
 
-### 10. Loop
+### 10. Finish the standalone fix
 
-Recompute the snapshot and measure what changed, even on failure, cancellation or partial work. Record one outcome and its evidence with `finish-fix` for a standalone fixer or in `finish-run` for an editing reviewer:
+Measure the [fix outcome](./references/ledger.md#measuring-a-fix-outcome) after step 9, including failure, cancellation or partial work. Call `finish-fix` with that outcome.
 
-- With behavioral change, keep the charge and record the owed pass against the new snapshot. Advance a regular loop only after taking a finding at its active threshold and changing behavior. A failure or stop leaves the pass owed.
-- With measured no behavioral change, release the charge. End a standalone fix pass with `ended: fixes changed no behavior` and report any unresolved findings.
-- If the outcome cannot be measured safely, record `unknown`. Keep the charge and report the blocker.
-
-Prepare the follow-up pass's coverage before measuring the snapshot used in its terminal outcome. If preparation cannot be completed, keep the owed review at the measured snapshot and report what is unresolved.
+Advance to the recorded review pass only after taking a finding at the active threshold and changing behavior. A failure or stop leaves that pass owed. End with `ended: fixes changed no behavior` for a measured no-change outcome, or report the blocker when the outcome is unknown. Keep unresolved findings visible.
 
 ### 11. Report
 

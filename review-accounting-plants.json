@@ -1,10 +1,10 @@
 {
-  "inputs": ["plugins/review-until-clean/scripts/review-accounting", "tests/fixtures/review-cycles-case", "bin/lib/git-environment.bash", "bin/lib/capture-child.bash", "tests/fixtures/review-accounting-plant-check", "tests/data/review-accounting/resume-counter-reset.patch", "tests/data/review-accounting/confirmation-bypass.patch", "tests/data/review-accounting/missing-usage-to-zero.patch", "tests/data/review-accounting/completion-without-acceptance.patch", "tests/data/review-accounting/stale-acceptance.patch", "tests/data/review-accounting/publish-unaccepted-findings.patch", "tests/data/review-accounting/rewrite-terminal-run.patch", "tests/data/review-accounting/fallback-from-invalidated.patch", "tests/data/review-accounting/unreserved-fix-pass.patch", "tests/data/review-accounting/ignore-active-fix-charge.patch", "tests/data/review-accounting/release-without-evidence.patch", "tests/data/review-accounting/rewrite-ended-fix.patch", "tests/data/review-accounting/accept-unchanged-as-fix.patch", "tests/data/review-accounting/skip-extension-reviewer.patch", "tests/data/review-accounting/unbound-initial-extension.patch", "tests/data/review-accounting/reuse-extension-after-release.patch", "tests/data/review-accounting/keep-unchanged-edit-charge.patch", "tests/data/review-accounting/skip-editor-charge.patch", "tests/data/review-accounting/release-unknown-fix.patch", "tests/data/review-accounting/accept-changed-edit-report.patch", "tests/data/review-accounting/reuse-fix-owner.patch"],
+  "inputs": ["plugins/review-until-clean/scripts/review-accounting", "tests/fixtures/review-cycles-case", "bin/lib/git-environment.bash", "bin/lib/capture-child.bash", "tests/fixtures/review-accounting-plant-check", "tests/data/review-accounting/resume-counter-reset.patch", "tests/data/review-accounting/confirmation-bypass.patch", "tests/data/review-accounting/missing-usage-to-zero.patch", "tests/data/review-accounting/completion-without-acceptance.patch", "tests/data/review-accounting/stale-acceptance.patch", "tests/data/review-accounting/publish-unaccepted-findings.patch", "tests/data/review-accounting/rewrite-terminal-run.patch", "tests/data/review-accounting/fallback-from-invalidated.patch", "tests/data/review-accounting/unreserved-fix-pass.patch", "tests/data/review-accounting/ignore-active-fix-charge.patch", "tests/data/review-accounting/release-without-evidence.patch", "tests/data/review-accounting/rewrite-ended-fix.patch", "tests/data/review-accounting/accept-unchanged-as-fix.patch", "tests/data/review-accounting/skip-extension-reviewer.patch", "tests/data/review-accounting/unbound-initial-extension.patch", "tests/data/review-accounting/reuse-extension-after-release.patch", "tests/data/review-accounting/keep-unchanged-edit-charge.patch", "tests/data/review-accounting/skip-editor-charge.patch", "tests/data/review-accounting/release-unknown-fix.patch", "tests/data/review-accounting/accept-changed-edit-report.patch", "tests/data/review-accounting/reuse-fix-owner.patch", "tests/data/review-accounting/lose-edited-followup.patch"],
   "check": "tests/fixtures/review-accounting-plant-check",
   "timeout": 150,
   "green": {
     "exit_code": 0,
-    "contains": ["PASS: resume\n", "PASS: confirmation\n", "PASS: terminal\n", "PASS: reservations\n", "PASS: extension\n", "PASS: extension-interleave\n", "PASS: editing\n", "PASS: missing-usage\n"],
+    "contains": ["PASS: resume\n", "PASS: confirmation\n", "PASS: terminal\n", "PASS: reservations\n", "PASS: extension\n", "PASS: extension-interleave\n", "PASS: editing\n", "PASS: missing-usage\n", "PASS: edited-followup\n"],
     "excludes": ["FAIL:", "Traceback", "command not found"]
   },
   "variants": [
@@ -194,6 +194,15 @@
       "red": {
         "exit_code": 1,
         "contains": ["FAIL: reservations\n"],
+        "excludes": ["Traceback", "command not found", "SyntaxError"]
+      }
+    },
+    {
+      "name": "lose-edited-followup",
+      "patch": "tests/data/review-accounting/lose-edited-followup.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: edited-followup\n"],
         "excludes": ["Traceback", "command not found", "SyntaxError"]
       }
     }
