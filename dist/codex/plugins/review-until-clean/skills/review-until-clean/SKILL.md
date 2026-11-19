@@ -95,7 +95,7 @@ Excluding the untracked files is a valid choice and is not a failure, but it doe
 
 ### 4. Run the reviewer
 
-Reserve the pass and an individual run before launch, using the branch ledger. A refusal before run reservation means no invocation occurred. Once a run is reserved, record exactly one terminal outcome, including a launch refusal or cancellation. If a reservation reports `stopped: combined cap`, go to step 11 with that result.
+Reserve the pass and an individual run before launch, using the branch ledger. A refusal before run reservation means no invocation occurred. Once a run is reserved, every exit through steps 4 to 7 must record exactly one terminal outcome, including a launch refusal or cancellation. If a reservation reports `stopped: combined cap`, go to step 11 with that result.
 
 Before authorizing a reviewer to edit, reserve a fix batch for its potential changes. Under `--report-only`, use the same reservation for an editing reviewer, then report any resulting review still owed. Run over the repository as step 2 recorded it, with nothing added. Run shell commands from the repository root with stdin closed and their output captured outside the working tree. `./references/reviewers.md` has the exact rules for each kind.
 
@@ -122,6 +122,8 @@ On launch refusal, cancellation, or any completion, ancestry or scope failure af
 
 Append a round section to the ledger with the reviewed snapshot, mode, coverage, changed paths for any edit round, and raw evidence, per `./references/ledger.md`. Capture the raw reply before transcribing findings. Stage transcribed findings outside the worktree until acceptance. Keep all preliminary, edited and invalidated reports out of the fix queue and branch findings export.
 
+If the raw evidence or transcription cannot be saved or validated, record the run as `failed` with the observed cause, evidence and usage still available. A branch ledger write failure stops the workflow. Inspect that run on resume before attempting any write or launch.
+
 Set the coverage from what the reviewer's report shows it read, compared against the four buckets: `full`, `partial` naming the buckets left out, or `unverified` when the report does not say.
 
 **Keep the ledger outside the working tree while the loop runs**, at a temporary path. Writing it into `docs/reviews/` would put a new untracked file in the repository, which moves the snapshot; every round would then look like an edit round, no round could ever be clean, and the next round would hand the reviewer its own ledger as new code. Step 11 moves the finished ledger into place.
@@ -131,7 +133,7 @@ Set the coverage from what the reviewer's report shows it read, compared against
 Recheck the scope under [Review scope validity](./references/scope-validity.md) after transcription and before publishing findings. Record exactly one terminal outcome per reserved run.
 
 - When a completed report's captured scope still matches, use `finish-run` with `completed` and the accepted snapshot and comparison evidence. This writes the run and publishes its findings together. Use the returned stable IDs when adding actionable items to the Markdown ledger.
-- When the scope comparison invalidates the result, finish the run as `invalidated` with the cause and any raw findings. Apply the [invalidation stop rules](./references/stop-rules.md#snapshot-invalidation).
+- When the scope comparison invalidates the result or cannot be completed, finish the run as `invalidated` with the cause and any raw findings. Apply the [invalidation stop rules](./references/stop-rules.md#snapshot-invalidation).
 - For an editing review that completed, finish the run as `edited`. Keep its measured paths and findings as evidence only. Reconcile the fix reservation in step 10. Under `--report-only`, report `decisions-needed` with the changed paths and the resulting review still owed.
 
 Read the exported branch findings, including unresolved findings from other loops. Match by mechanism and stable location. Keep the same IDs for repeats. Match applicable earlier declines against this round's findings. A match is marked declined with its original reason and is not raised again. Without this step a declined finding is raised every round and the loop runs to the round limit for a reason that was settled in round 1.
