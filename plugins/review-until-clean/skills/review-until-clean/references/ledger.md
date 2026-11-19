@@ -70,7 +70,7 @@ Base: <base-ref> (<base-sha>)
 Reviewer: <the --reviewer value> (<from --reviewer | from agent config | chosen when asked>)
 Severity: <critical|important|nit>
 Rounds: <n> of <max>
-Status: <clean|clean-with-declines|decisions-needed|stopped|failed|no-op>
+Status: <clean|clean-with-declines|decisions-needed|stopped|stopped: combined cap|stopped: recurring defect|ended: fixes changed no behavior|failed|no-op>
 Confirmation: <off | rounds <n> and <m> over snapshot <snapshot> | unconfirmed>
 
 ## Round 1

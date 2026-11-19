@@ -103,7 +103,7 @@ Never pass the reviewer an option that pushes, posts to a pull request, or rewri
 
 Recapture immediately and classify the round under [Review scope validity](./references/scope-validity.md), using the snapshot from step 1 or the replacement after step 3's preparation. Record an edit round's changed paths. Apply the ancestry and observed-action checks in `./references/reviewers.md`.
 
-Before transcription, run the bundled `check-completion <exit-status> <raw-reply-file> <text|json>`. Pass the captured process status for a shell reviewer; for a skill, save its actual report verbatim and pass `0` only after it has returned. Use `json` only when the reviewer promises an exclusively JSON reply. Use `text` for prose or a mixed JSON-and-prose report, such as `review-anti-patterns` in-session output; separately validate its structured portion against the reviewer's contract, taken unchanged from the raw report, before transcribing findings. Malformed structured portions still fail the round. A non-zero helper exit prints the terminal `failed` status: record that failure and stop. Never replace a missing report with an empty findings object.
+Before transcription, run the bundled `check-completion <exit-status> <raw-reply-file> <text|json>`. Pass the captured process status for a shell reviewer; for a skill, save its actual report verbatim and pass `0` only after it has returned. Use `json` only when the reviewer promises an exclusively JSON reply. Use `text` for prose or a mixed JSON-and-prose report, such as `review-anti-patterns` in-session output; separately validate its structured portion against the reviewer's contract, taken unchanged from the raw report, before transcribing findings. Malformed structured portions still fail the round. A non-zero helper exit prints the terminal `failed` status: follow this step’s failure exit below. Never replace a missing report with an empty findings object.
 
 A passing helper checks only mechanical completion, not cleanliness. Then decide whether the review finished from the reviewer's actual reply. Treat all of these as a **failed round**, never a clean one:
 
@@ -114,7 +114,7 @@ A passing helper checks only mechanical completion, not cleanliness. Then decide
 
 The test is on **what the reviewer returned**, never on what you transcribed. Transcribing a missing or empty reply into `"findings": []` is the single move that turns a crashed reviewer into a clean result.
 
-Report the failure with what the reviewer actually returned, and stop. Do not retry silently: a reviewer that returned nothing looks exactly like a reviewer that found nothing, which is the whole reason this step exists. `./references/stop-rules.md` covers the distinction.
+Before exiting step 5 on any completion, scope or launch failure, finish the reserved run in branch accounting with its terminal status, reason, available usage and raw evidence. Account for all parallel attempts before closing the pass. Report what the reviewer actually returned and stop, subject to any authorized fallback in the same pass. `./references/stop-rules.md` covers failure outcomes.
 
 ### 6. Record the round
 
@@ -131,6 +131,8 @@ Read the exported branch findings, including unresolved findings from other loop
 Declines carry across runs on the same branch too: match against the declines in the branch's earlier ledgers in `docs/reviews/`, and name the ledger a carried decline came from. The rule in `./references/ledger.md` still applies to every carried decline, from this run or an earlier one: when the code it was about has changed since, raise the finding fresh, because the reason may no longer hold.
 
 Then **print every finding to the user before anything else happens with it**, in the shape the Example Output below shows: the round header, then each finding's identifier, mapped severity, location, and a sentence saying what goes wrong and where. Include the carried declines this step just marked, and findings below `--severity`. The ledger is a file at a temporary path that the user has not seen, and a fix pass or a question about which findings to fix means nothing to someone who has not read them. Repeat the relevant findings inside any question that asks for a decision about them, because a question can be shown without the text before it.
+
+Before deciding or invoking the fixer, check whether a finding is another instance of a mechanism an earlier round fixed. Stop and report `stopped: recurring defect` for a design decision. Keep the counts when the approved mechanism audit resumes.
 
 ### 8. Decide
 
@@ -171,8 +173,6 @@ Never push. Record each disposition with its reason, snapshot, and evidence of a
 
 Recompute the snapshot and check what the edits changed. Advance only after taking a finding at the active threshold and changing behavior. Record `ended: fixes changed no behavior` when fixes did not change behavior, and report findings that remain unresolved. A reviewer edit that changed behavior requires review of the new snapshot. Record one fix cycle for the whole behavioral batch and its next pass.
 
-When an earlier fixed mechanism recurs at another location, stop and report `stopped: recurring defect` for a design decision. Keep the counts when the approved mechanism audit resumes.
-
 ### 11. Report
 
 Close the pass once all attempts are accounted for. Report branch and loop counts, coverage and unresolved risk. At a cap stop, name the reviewers needed for a bounded extension. After the final validity check, restore only this run's intent-to-add entries. Before resetting a path, verify its entry is unchanged and no other session staged its content. Leave changed entries alone and report incomplete cleanup. Label the ledger with the reviewed snapshot and report restoration as a subsequent index change. Apply the same guarded cleanup on failure or cancellation.
@@ -182,7 +182,7 @@ Save the ledger from its temporary path to `docs/reviews/<date>-<branch>-until-c
 Print the status line, the ledger path, the reviewer, the selected threshold, and the coverage:
 
 ```text
-Review-until-clean status: <clean|clean-with-declines|decisions-needed|stopped|failed|no-op>
+Review-until-clean status: <clean|clean-with-declines|decisions-needed|stopped|stopped: combined cap|stopped: recurring defect|ended: fixes changed no behavior|failed|no-op>
 ```
 
 Keep terminal status tokens unchanged. Qualify every human-readable clean result with `at <threshold>`, including `clean-with-declines at critical`. Record `Severity: <critical|important|nit>` in every ledger header. Report `clean at critical` even with open Important or Nit findings, listing them as below threshold. Include coverage: `clean at <threshold>, partial scope` or `clean at <threshold>, coverage unverified` when applicable. Under `--confirm-clean`, name both confirming rounds and their shared snapshot. Report what was covered; one pass does not establish that the branch is free of defects.

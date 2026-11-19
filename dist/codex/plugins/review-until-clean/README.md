@@ -28,7 +28,7 @@ The loop is only worth running if a clean result means something. Four rules mak
 
 The loop works with any reviewer and knows nothing about how any of them works. `--reviewer` takes what you would type yourself: a skill or slash command such as `/pr-review-toolkit:review-pr`, `/review-pr-with-codex` or `/simplify`, or a shell command such as `coderabbit review --agent --fresh`. The reviewer's own options go inside the value, as in `--reviewer "/review-pr-with-codex --effort high"`. One run uses one reviewer; to combine reviewers, run the loop once for each.
 
-The loop reads what the reviewer returns and transcribes its findings into one ledger format, mapping its severities into Critical, Important and Nit. A finding with no severity counts as Important, so a reviewer that does not grade its findings still blocks a clean result at the default threshold, but not at `critical`.
+The loop reads what the reviewer returns and transcribes its findings into one ledger format, mapping its severities into Critical, Important and Nit. A finding with no severity counts as Important, so a reviewer that does not grade its findings still blocks a clean result at Nit and Important thresholds.
 
 Without `--reviewer`, the skill uses the reviewer your repository's `AGENTS.md` or `CLAUDE.md` names for `review-until-clean`, for example:
 
@@ -49,7 +49,7 @@ A finding you decline is recorded in the ledger with its reason and carried forw
 Each run keeps a ledger while it works and, when it finishes, saves it to `docs/reviews/<date>-<branch>-until-clean.md`. The run ends with a status line:
 
 ```text
-Review-until-clean status: clean | clean-with-declines | decisions-needed | stopped | stopped: combined cap | failed | no-op
+Review-until-clean status: clean | clean-with-declines | decisions-needed | stopped | stopped: combined cap | stopped: recurring defect | ended: fixes changed no behavior | failed | no-op
 ```
 
 Every status carries its coverage, and every clean result names the threshold. A clean result that left part of the scope out is reported as `clean at <threshold>, partial scope`, and one whose reviewer did not say what it read as `clean at <threshold>, coverage unverified`, never as plain `clean`. One reviewer pass is a sample, not proof that the branch is defect-free, and the report says what was covered rather than claiming more.

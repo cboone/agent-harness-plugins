@@ -87,15 +87,17 @@ Three rules keep a run from spending every round on the same disagreement:
 
 ## Terminal statuses
 
-| Status                  | Meaning                                                                                                                                                                                       |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `clean`                 | A clean report round, with the coverage stated                                                                                                                                                |
-| `clean-with-declines`   | A clean round that relies on carried declines at or above the threshold                                                                                                                       |
-| `decisions-needed`      | A workflow action remains unresolved. For scope-driven outcomes, apply [Snapshot invalidation](#snapshot-invalidation)                                                                        |
-| `stopped`               | The round limit was reached before a clean result: with findings outstanding, with fixes or reviewer edits not yet reviewed, or, under `--confirm-clean`, with a clean round left unconfirmed |
-| `stopped: combined cap` | The shared branch budget is exhausted and required work remains                                                                                                                               |
-| `failed`                | A usable review could not start or finish. Apply [Review scope validity](./scope-validity.md) and the completion gate                                                                         |
-| `no-op`                 | The scope was empty, so there was nothing to review and no round ran                                                                                                                          |
+| Status                             | Meaning                                                                                                                                                                                       |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clean`                            | A clean report round, with the coverage stated                                                                                                                                                |
+| `clean-with-declines`              | A clean round that relies on carried declines at or above the threshold                                                                                                                       |
+| `decisions-needed`                 | A workflow action remains unresolved. For scope-driven outcomes, apply [Snapshot invalidation](#snapshot-invalidation)                                                                        |
+| `stopped`                          | The round limit was reached before a clean result: with findings outstanding, with fixes or reviewer edits not yet reviewed, or, under `--confirm-clean`, with a clean round left unconfirmed |
+| `stopped: combined cap`            | The shared branch budget is exhausted and required work remains                                                                                                                               |
+| `stopped: recurring defect`        | A previously fixed mechanism recurs and needs a design decision                                                                                                                               |
+| `ended: fixes changed no behavior` | The fix pass changed no behavior and the loop ended                                                                                                                                           |
+| `failed`                           | A usable review could not start or finish. Apply [Review scope validity](./scope-validity.md) and the completion gate                                                                         |
+| `no-op`                            | The scope was empty, so there was nothing to review and no round ran                                                                                                                          |
 
 `failed` is not a softer `stopped`. `stopped` means the loop worked and ran out of rounds before it reached a clean result it could report, whether findings were left, the last fixes were never reviewed, or a clean round was never confirmed; `failed` means the loop learned nothing and its result carries no information about the code.
 

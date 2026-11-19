@@ -24,6 +24,10 @@ class Refusal(ValueError):
     """The requested transition did not take place."""
 
 
+class BudgetExhausted(Refusal):
+    """The branch needs an approved extension."""
+
+
 def git(*args):
     return subprocess.check_output(["git", *args], text=True).removesuffix("\n")
 
@@ -44,7 +48,7 @@ def remaining(state):
 
 def require_budget(state):
     if remaining(state) <= 0:
-        raise Refusal("stopped: combined cap")
+        raise BudgetExhausted("stopped: combined cap")
 
 
 def initialize(branch, data):
@@ -170,27 +174,27 @@ def register_findings(state, run, reported):
     unique = []
     duplicates = []
     seen = set()
+    by_identity = {tuple(item["identity"]): item for item in state["findings"].values()}
     for report in reported:
         fields(report, "mechanism", "location", "severity", "summary")
         severity = report["severity"]
         if severity not in SEVERITIES:
             raise Refusal("unknown severity")
-        identity = [report["mechanism"], report["location"]]
-        match = next(
-            (finding for finding in state["findings"].values() if finding["identity"] == identity),
-            None,
-        )
+        identity = (report["mechanism"], report["location"])
+        match = by_identity.get(identity)
         if match is None:
             finding_id = f"F{len(state['findings']) + 1}"
-            state["findings"][finding_id] = {
+            finding = {
                 "id": finding_id,
-                "identity": identity,
+                "identity": list(identity),
                 "severity": severity,
                 "summary": report["summary"],
                 "first_run": run["id"],
                 "first_snapshot": run["snapshot"],
                 "decisions": [],
             }
+            state["findings"][finding_id] = finding
+            by_identity[identity] = finding
             unique.append(finding_id)
         else:
             finding_id = match["id"]
@@ -379,9 +383,12 @@ def main():
     except subprocess.CalledProcessError:
         print("review-accounting: could not resolve the branch or base", file=sys.stderr)
         return 1
+    except BudgetExhausted as error:
+        print(f"review-accounting: {error}", file=sys.stderr)
+        return 3
     except (OSError, ValueError, KeyError, TypeError, sqlite3.Error) as error:
         print(f"review-accounting: {error}", file=sys.stderr)
-        return 3 if str(error) == "stopped: combined cap" else 1
+        return 1
     return 0
 
 

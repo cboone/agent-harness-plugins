@@ -3,6 +3,12 @@
 The fixture uses a disposable Git repository and stub reviewer outcomes. Every
 accounting operation starts a fresh process.
 
+## Setup
+
+```scrut {fail_fast: true}
+$ source "${REPO_ROOT}/bin/lib/git-environment.bash"
+```
+
 ## Cycle three may complete cleanly, and report-only confirmation still needs a cycle
 
 ```scrut
