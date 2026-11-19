@@ -34,7 +34,7 @@ The last row applies only to a reviewer that echoes what it reviewed. Most do no
 
 The rules are the same for every reviewer. A reviewer the loop has never seen before gets no benefit of the doubt: if its output does not positively show a finished review, the round failed.
 
-On a failed round, report what the reviewer actually returned, including its exit status where it has one and the first lines of its output, and stop. Do not retry silently: a reviewer that failed once for a reason nobody looked at will fail the same way again, and an automatic retry turns one visible failure into a slower invisible one.
+Send a failed attempt's actual reply, exit status and failure reason to step 7. The terminal disposition there governs reporting and authorized fallbacks.
 
 ### Transcription is not evidence
 

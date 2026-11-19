@@ -111,7 +111,7 @@ When HEAD moved, check `git merge-base --is-ancestor <step 1 head> <new head>`. 
 
 ## Report rounds and edit rounds
 
-A reviewer either **reports** findings or **edits** the code itself, as `/simplify` and fix modes do. The loop does not ask which; it observes it.
+A reviewer can report findings, edit the code, or do both. Identify editing capability before launch as directed in step 4. Classify the actual result from its captures.
 
 Classify the before and immediately-after captures under [Review scope validity](./scope-validity.md). Record an edit round's paths and any accompanying findings, but do not queue those findings for the fixer because their line anchors may describe earlier content.
 
