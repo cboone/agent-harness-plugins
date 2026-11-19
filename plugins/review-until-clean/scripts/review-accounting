@@ -1,0 +1,389 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# ///
+"""Persist branch review passes, runs and findings outside the worktree."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import sys
+
+
+CAP = 3
+KINDS = ("initial", "fix", "automatic", "confirmation")
+SEVERITIES = ("nit", "important", "critical")
+RUN_RESULTS = ("completed", "failed", "partial", "cancelled", "invalidated")
+TOKEN_FIELDS = ("input", "output", "cached_input")
+
+
+class Refusal(ValueError):
+    """The requested transition did not take place."""
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], text=True).removesuffix("\n")
+
+
+def fields(data, *names):
+    for name in names:
+        if not isinstance(data.get(name), str) or not data[name].strip():
+            raise Refusal(f"{name} must be a nonempty string")
+
+
+def positive(value):
+    return type(value) is int and value > 0
+
+
+def remaining(state):
+    return CAP + sum(item["cycles"] for item in state["extensions"]) - state["cycles"]
+
+
+def require_budget(state):
+    if remaining(state) <= 0:
+        raise Refusal("stopped: combined cap")
+
+
+def initialize(branch, data):
+    fields(data, "base")
+    base = git("rev-parse", "--verify", f'{data["base"]}^{{commit}}')
+    if base != data["base"] or base != git("merge-base", base, "HEAD"):
+        raise Refusal("base must be the full ID of the fixed ancestor commit")
+    return {
+        "schema": 1,
+        "branch": branch,
+        "base": base,
+        "cycles": 0,
+        "extensions": [],
+        "passes": {},
+        "runs": {},
+        "findings": {},
+    }
+
+
+def reserve_pass(state, data, *, observed=False):
+    fields(data, "id", "loop", "kind", "snapshot")
+    kind = data["kind"]
+    if kind not in KINDS:
+        raise Refusal("unknown pass kind")
+    justification = "batch" if kind == "fix" else "event"
+    if kind != "initial":
+        fields(data, justification)
+    plan = {key: data[key] for key in ("id", "loop", "kind", "snapshot")}
+    if kind != "initial":
+        plan[justification] = data[justification]
+    prior = state["passes"].get(plan["id"])
+    if prior is not None:
+        if prior["plan"] != plan:
+            raise Refusal("pass ID already has a different plan")
+        return prior
+
+    passes = state["passes"].values()
+    if kind == "initial" and any(item["plan"]["loop"] == plan["loop"] for item in passes):
+        raise Refusal("loop already started")
+    if kind != "initial" and any(
+        item["plan"]["kind"] == kind and item["plan"][justification] == plan[justification]
+        for item in passes
+    ):
+        raise Refusal(f"{kind} {justification} already has a pass")
+
+    if not observed:
+        require_budget(state)
+    if kind != "initial":
+        state["cycles"] += 1
+    record = {
+        "plan": plan,
+        "loop_round": 1 + sum(item["plan"]["loop"] == plan["loop"] for item in passes),
+        "branch_cycle": state["cycles"],
+        "closed": False,
+        "observed": observed,
+    }
+    state["passes"][plan["id"]] = record
+    return record
+
+
+def begin_pass(state, data):
+    return reserve_pass(state, data)
+
+
+def begin_run(state, data):
+    fields(data, "id", "pass", "reviewer", "remit", "raw_output", "snapshot")
+    if not isinstance(data.get("settings"), dict) or not data["settings"]:
+        raise Refusal("settings must record actual values or explicit unknowns")
+    if not isinstance(data.get("scope"), dict) or not data["scope"]:
+        raise Refusal("scope must identify the paths or captured manifest")
+    review_pass = state["passes"][data["pass"]]
+    if review_pass["closed"] or review_pass["plan"]["snapshot"] != data["snapshot"]:
+        raise Refusal("run requires an open pass for this snapshot")
+    if data["id"] in state["runs"]:
+        raise Refusal("run ID already reserved")
+    if not review_pass["observed"] and review_pass["branch_cycle"] > CAP:
+        cycle = review_pass["branch_cycle"] - CAP
+        for extension in state["extensions"]:
+            if cycle <= extension["cycles"]:
+                if data["reviewer"] not in extension["reviewers"]:
+                    raise Refusal("reviewer is outside the approved extension")
+                break
+            cycle -= extension["cycles"]
+    fallback_for = data.get("fallback_for")
+    if fallback_for is not None:
+        original = state["runs"][fallback_for]
+        if original["pass"] != data["pass"] or original["status"] not in RUN_RESULTS[1:]:
+            raise Refusal("fallback requires an unsuccessful attempt in this pass")
+    run = {
+        **{key: data[key] for key in (
+            "id", "pass", "reviewer", "remit", "raw_output", "snapshot", "scope", "settings"
+        )},
+        "fallback_for": fallback_for,
+        "loop_round": review_pass["loop_round"],
+        "branch_cycle": review_pass["branch_cycle"],
+        "status": "started",
+        "usage": {
+            field: {"value": "unknown", "reason": "attempt has no terminal record yet"}
+            for field in TOKEN_FIELDS
+        },
+    }
+    state["runs"][data["id"]] = run
+    return run
+
+
+def validate_usage(usage):
+    for field in TOKEN_FIELDS:
+        measure = usage[field]
+        if measure["value"] == "unknown":
+            fields(measure, "reason")
+        else:
+            if type(measure["value"]) is not int or measure["value"] < 0:
+                raise Refusal(f"{field} must be a nonnegative integer or unknown")
+            fields(measure, "source")
+    total = usage["input"]["value"]
+    cached = usage["cached_input"]["value"]
+    if isinstance(total, int) and isinstance(cached, int) and cached > total:
+        raise Refusal("cached input exceeds total input")
+    return {field: usage[field] for field in TOKEN_FIELDS}
+
+
+def register_findings(state, run, reported):
+    unique = []
+    duplicates = []
+    seen = set()
+    for report in reported:
+        fields(report, "mechanism", "location", "severity", "summary")
+        severity = report["severity"]
+        if severity not in SEVERITIES:
+            raise Refusal("unknown severity")
+        identity = [report["mechanism"], report["location"]]
+        match = next(
+            (finding for finding in state["findings"].values() if finding["identity"] == identity),
+            None,
+        )
+        if match is None:
+            finding_id = f"F{len(state['findings']) + 1}"
+            state["findings"][finding_id] = {
+                "id": finding_id,
+                "identity": identity,
+                "severity": severity,
+                "summary": report["summary"],
+                "first_run": run["id"],
+                "first_snapshot": run["snapshot"],
+                "decisions": [],
+            }
+            unique.append(finding_id)
+        else:
+            finding_id = match["id"]
+            if finding_id not in seen:
+                duplicates.append(finding_id)
+            if SEVERITIES.index(severity) > SEVERITIES.index(match["severity"]):
+                match["severity"] = severity
+        seen.add(finding_id)
+    return unique, duplicates
+
+
+def finish_run(state, data):
+    fields(data, "id", "status")
+    run = state["runs"][data["id"]]
+    if run["status"] != "started" or data["status"] not in RUN_RESULTS:
+        raise Refusal("run requires an unfinished reservation and a terminal status")
+    if data["status"] != "completed":
+        fields(data, "reason")
+    usage = validate_usage(data["usage"])
+    if not isinstance(data["findings"], list):
+        raise Refusal("findings must be an array")
+    unique, duplicates = register_findings(state, run, data["findings"])
+    run.update(
+        status=data["status"],
+        reason=data.get("reason"),
+        usage=usage,
+        unique_findings=unique,
+        duplicates=duplicates,
+    )
+    return run
+
+
+def finish_pass(state, data):
+    fields(data, "id")
+    review_pass = state["passes"][data["id"]]
+    runs = [run for run in state["runs"].values() if run["pass"] == data["id"]]
+    if not runs or any(run["status"] == "started" for run in runs):
+        raise Refusal("finish every reserved run before closing its pass")
+    review_pass["closed"] = True
+    return review_pass
+
+
+def record_automatic(state, data):
+    fields(data, "id", "loop", "snapshot", "event")
+    run = data["run"]
+    if run["status"] == "started":
+        raise Refusal("observed automatic run requires a terminal status")
+    review_pass = reserve_pass(state, {**data, "kind": "automatic"}, observed=True)
+    if not review_pass["observed"]:
+        raise Refusal("finish the reserved automatic pass using its run records")
+    begin_run(state, {**run, "pass": data["id"], "snapshot": data["snapshot"]})
+    result = finish_run(state, run)
+    finish_pass(state, data)
+    return result
+
+
+def decide(state, data):
+    fields(data, "id", "status", "reason", "snapshot")
+    finding = state["findings"][data["id"]]
+    status = data["status"]
+    previous = finding["decisions"][-1] if finding["decisions"] else None
+    if status not in ("open", "fixed", "declined", "deferred", "unresolved"):
+        raise Refusal("unknown finding status")
+    if finding["severity"] == "critical" and status in ("declined", "deferred"):
+        raise Refusal("Critical findings must remain visible as unresolved or fixed")
+    if status == "fixed":
+        fields(data, "fix_evidence")
+    if previous and previous["status"] in ("fixed", "declined", "deferred"):
+        fields(data, "new_evidence")
+    decision = {key: data[key] for key in ("status", "reason", "snapshot")}
+    for key in ("fix_evidence", "new_evidence"):
+        if key in data:
+            fields(data, key)
+            decision[key] = data[key]
+    finding["decisions"].append(decision)
+    return decision
+
+
+def extend(state, data):
+    fields(data, "id", "approval", "risk")
+    if not positive(data.get("cycles")):
+        raise Refusal("extension requires a positive cycle limit")
+    reviewers = data.get("reviewers")
+    if not isinstance(reviewers, list) or not reviewers or any(
+        not isinstance(item, str) or not item.strip() for item in reviewers
+    ):
+        raise Refusal("extension requires named reviewers")
+    if any(item["id"] == data["id"] or item["approval"] == data["approval"]
+           for item in state["extensions"]):
+        raise Refusal("extension approval already used")
+    extension = {key: data[key] for key in ("id", "approval", "risk", "reviewers", "cycles")}
+    state["extensions"].append(extension)
+    return extension
+
+
+def export(state):
+    findings = []
+    for finding in state["findings"].values():
+        decision = finding["decisions"][-1] if finding["decisions"] else None
+        status = decision["status"] if decision else "open"
+        if finding["severity"] == "critical" and status in ("declined", "deferred"):
+            status = "unresolved"
+        findings.append({**finding, "status": status})
+    totals = {}
+    for field in TOKEN_FIELDS:
+        values = [
+            run["usage"][field]["value"]
+            for run in state["runs"].values()
+        ]
+        totals[field] = {
+            "known": sum(value for value in values if type(value) is int),
+            "unknown_runs": values.count("unknown"),
+        }
+    return {
+        **state,
+        "findings": findings,
+        "unresolved": [item["id"] for item in findings if item["status"] in ("open", "unresolved")],
+        "unresolved_critical": [
+            item["id"] for item in findings
+            if item["severity"] == "critical" and item["status"] in ("open", "unresolved")
+        ],
+        "remaining": remaining(state),
+        "tokens": totals,
+    }
+
+
+OPERATIONS = {
+    "begin-pass": begin_pass,
+    "begin-run": begin_run,
+    "finish-run": finish_run,
+    "finish-pass": finish_pass,
+    "record-automatic": record_automatic,
+    "decide": decide,
+    "extend": extend,
+}
+
+
+def execute(args, data):
+    branch = git("symbolic-ref", "--quiet", "HEAD")
+    if not branch.startswith("refs/heads/"):
+        raise Refusal("check out the review branch")
+    directory = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir"))
+    database = directory / "review-accounting.sqlite"
+    os.umask(0o077)
+    with sqlite3.connect(database) as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS branches (ref TEXT PRIMARY KEY, state TEXT NOT NULL)"
+        )
+        row = connection.execute("SELECT state FROM branches WHERE ref = ?", (branch,)).fetchone()
+        if row is None:
+            if args.operation != "init":
+                raise Refusal("initialize accounting with the fixed base first")
+            state = initialize(branch, data)
+        else:
+            state = json.loads(row[0])
+            if state["schema"] != 1:
+                raise Refusal("unsupported accounting schema")
+            if args.operation == "init" and data.get("base") != state["base"]:
+                raise Refusal("fixed base differs from the branch ledger")
+        if args.operation in ("init", "export"):
+            result = export(state)
+        elif args.operation == "check-budget":
+            require_budget(state)
+            result = {"remaining": remaining(state)}
+        else:
+            result = OPERATIONS[args.operation](state, data)
+        if args.operation not in ("export", "check-budget"):
+            connection.execute(
+                "INSERT INTO branches VALUES (?, ?) ON CONFLICT(ref) DO UPDATE SET state = excluded.state",
+                (branch, json.dumps(state)),
+            )
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("operation", choices=("init", "export", "check-budget", *OPERATIONS))
+    parser.add_argument("record", nargs="?", type=Path, help="JSON object describing the transition")
+    args = parser.parse_args()
+    try:
+        data = json.loads(args.record.read_text()) if args.record else {}
+        if not isinstance(data, dict):
+            raise Refusal("record must be a JSON object")
+        print(json.dumps(execute(args, data), indent=2))
+    except subprocess.CalledProcessError:
+        print("review-accounting: could not resolve the branch or base", file=sys.stderr)
+        return 1
+    except (OSError, ValueError, KeyError, TypeError, sqlite3.Error) as error:
+        print(f"review-accounting: {error}", file=sys.stderr)
+        return 3 if str(error) == "stopped: combined cap" else 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

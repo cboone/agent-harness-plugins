@@ -64,3 +64,7 @@ A third case sits between those two: a base ref exists but shares no history wit
 That distinction matters because the two look identical in the output otherwise, and clearing the ref silently would drop a branch's whole commit history from the scope while the run still looked complete, which is the first invariant failing quietly.
 
 **`committed_covered` is the field to read, not the length of the `committed` list.** It is false for both unmeasurable cases, no candidate ref and an unrelated one, and `base_unrelated` says which. The list is empty either way, so the list alone cannot tell "nothing is committed" from "the commits were never reached".
+
+## Fixed accounting base
+
+Resolve the merge base for the first pass before initializing branch accounting. For later captures, export the branch record and use the stored SHA with `review-scope --base`. Verify the captured base still agrees with the ledger. If history changes so the base is no longer an ancestor, stop and report the difference. Keep the previous finding and pass snapshots as evidence for their original decisions.

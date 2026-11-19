@@ -1,6 +1,10 @@
 {
   "non_bash": [
     {
+      "name": "plugins/review-until-clean/scripts/review-accounting",
+      "reason": "Python branch ledger; Git stderr stays live and transition failures report a nonzero exit."
+    },
+    {
       "name": "tests/fixtures/checked-plant-detached.py",
       "reason": "Python timeout fixture records owned parent/descendant PIDs; its test retains diagnostics and stops only those recorded processes."
     },

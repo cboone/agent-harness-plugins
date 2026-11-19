@@ -8,7 +8,7 @@ A round is clean when **all four** hold. Any one of them missing is not clean.
 
 1. **The review finished.** A shell command exited zero with output, which `./reviewers.md` defines as stdout holding a non-whitespace character; a skill or command produced a report saying it completed. Structured output parsed, and, for a reviewer that echoes what it reviewed, the echoed value is this round's. `./reviewers.md` lists the signals for each kind.
 1. **It was a report round.** Classify it under [Review scope validity](./scope-validity.md).
-1. **Nothing is left undeclined at or above the threshold.** Findings below `--severity`, and findings carried as declined, do not block.
+1. **Nothing is left undeclined at or above the threshold.** Findings below the active threshold and applicable carried declines do not block. An unresolved Critical finding in the branch export always blocks.
 1. **The scope check passes.** Apply [Review scope validity](./scope-validity.md) at the decision.
 
 Include coverage in the result: `clean at <threshold>, partial scope` for `partial`, or `clean at <threshold>, coverage unverified` for `unverified`.
@@ -60,27 +60,22 @@ A run that reports clean against any of these has the bug this section is about,
 
 ## Snapshot invalidation
 
-Apply [Review scope validity](./scope-validity.md) at step 8. When that check invalidates a result, discard its findings and clean verdict, record the reason, and start another round only if the budget permits. Otherwise report `stopped`; a pending confirmation remains unconfirmed. For an invalidated `--report-only` result, run no further round and never report `stopped`. If the first round is invalidated, end `decisions-needed` and name the changed snapshot. If a confirming round is invalidated, report the earlier clean round as unconfirmed and record `Confirmation: unconfirmed`.
+Apply [Review scope validity](./scope-validity.md) at step 8. When that check invalidates a result, discard its findings and clean verdict, record the reason, and start another round only if the budget permits. Otherwise report `stopped`; a pending confirmation remains unconfirmed. For an invalidated `--report-only` result, run no further round and end with the outcome below. If the first round is invalidated, end `decisions-needed` and name the changed snapshot. If a confirming round is invalidated, report the earlier clean round as unconfirmed and record `Confirmation: unconfirmed`.
 
 ## Confirming a clean result
 
 A single clean round is the default finish. It is also the weakest point in the clean rule, because a reviewer's output varies between runs over identical code: a round that found nothing is not proof that there is nothing to find. Under `--confirm-clean`, the loop requires two consecutive clean rounds instead.
 
-1. **The first clean round does not end the run.** Record it in the ledger with its snapshot, then start a confirming round at step 1 with the same reviewer and the same coverage preparation. There is no fix pass between the two, because there is nothing to fix.
-1. **The pair completes when the confirming round is clean under every condition of the clean rule and its snapshot is the one the first round reviewed.** Report both rounds and the snapshot they share.
-1. **Apply the scope check before continuing a pair.** Use [Review scope validity](./scope-validity.md), then reset the pair when a fresh review is required. Check it at the start of the confirming round, not only at its decision: compare the snapshot step 1 reports with the one the first round recorded. A tree changed between the two rounds would otherwise let a clean review of different content complete the pair. When they differ and a round is left in the budget, the round is an ordinary round over the new snapshot, so its clean result is again only the first of two. When none is left, the extra-round rule below applies, and `--report-only` follows the last paragraph of this section.
-1. **A confirming round that leaves a blocking finding resets the pair too.** Blocking means what it means in the clean rule: undeclined and at or above `--severity`. Findings below the threshold and carried declines do not count against the confirmation, since they do not block a clean round either. Within the budget, blocking findings go through steps 7 and 9 like any other round's. The extra round past the cap, described below, never reaches step 9: its findings are recorded and the run stops.
-1. **A confirming round that edits the tree resets the pair too.** Its snapshot moved, so it cannot confirm a result about the one before it.
-1. **A failed confirming round is `failed`**, never a confirmation. Empty is not clean in the second round any more than in the first.
+1. Record the first clean pass and its snapshot.
+1. Recheck the snapshot before reserving confirmation. If it moved, record the first result as unconfirmed. Report-only ends here. An ordinary loop may start a fresh pass only for an authorized follow-up with its own accounting.
+1. Reserve a confirmation cycle and apply any explicit loop limit. At the shared cap, record `Confirmation: unconfirmed` and report `stopped: combined cap`. The same rule applies to report-only.
+1. Confirm only after a second complete, clean report pass over the same snapshot. Edits, invalidation or blocking findings reset the pair. A failed attempt remains failed. Keep both attempts in the ledger with their actual statuses.
 
-**The confirming round counts against `--max-rounds`, with one exception.** When a round is left in the budget, the confirming round uses it, like any other round. When the first clean round used the last round, the confirming round runs anyway, as one round past the cap. That extra round is a review only: if it leaves a blocking finding or edits the tree, nothing is fixed or reviewed again, and the run ends `stopped` with the findings listed. If it is clean, the pair completes as usual. It also runs only to confirm: if the snapshot moved after the last clean round, it does not run, and the run ends `stopped` with that reason. If the snapshot moves during it, the round is discarded as any invalidated round is, but no round is left to start, so the run ends `stopped` and reports the tree changed during confirmation. Without the exception, a run whose first clean round lands on the last round could never be confirmed.
+## Branch and loop limits
 
-The terminal status follows the same table as an unconfirmed run: `clean-with-declines` when either round of the pair relied on carried declines at or above the threshold, and `clean` otherwise. Coverage still applies, so a confirmed pair with `partial` or `unverified` coverage reports it, as for a single round.
+The branch limit is three cycles across all loops. An initial whole-branch pass uses zero cycles. Each behavioral fix batch and its review pass use one cycle together. An independent automatic or confirmation pass uses one. Individual attempts, parallel aspects and fallbacks use the pass's existing reservation.
 
-Under `--report-only`, the confirming round still runs when the first round is clean and the snapshot has not moved since. The loop fixes nothing in either round; a reviewer that edits still does, and its edits are kept and reported. `--report-only` has no round budget, so the cap rules above do not apply to it and it never reports `stopped`:
-
-- **The confirming round turns up findings, or edits the tree.** The run reports them exactly as a `--report-only` run reports a first round that did.
-- **The snapshot moved before the confirming round.** The confirming round does not run. The run reports the first round's clean result as unconfirmed, says the tree changed after it, and records `Confirmation: unconfirmed` in the ledger.
+Cycle three can finish and produce a clean result when all clean conditions hold. If work or a required review remains, report `stopped: combined cap`, the unresolved risk and the required extension reviewers. Check capacity before additional fixes or reservations. An explicit `--max-rounds` can stop its loop earlier. A bounded branch extension requires recorded approval.
 
 ## Convergence
 
@@ -88,18 +83,19 @@ Three rules keep a run from spending every round on the same disagreement:
 
 - **Carried declines.** A finding declined in an earlier round is recorded as declined when it comes back, and does not block a clean result. `./ledger.md` covers the matching.
 - **No progress stops the loop.** If a report round produced findings, the fix step ran, and the snapshot did not move, then nothing changed and the next round would read the same code and return the same findings. Stop with `decisions-needed` instead of burning the remaining rounds.
-- **The round limit.** Default 3. Reaching it with findings outstanding, or right after an edit round, is `stopped`, with the unresolved items or the unreviewed changes listed. A reviewer that edits every round is stopped by this limit. A confirming round under `--confirm-clean` counts against it, except that one may run past the cap to confirm a clean last round, per [Confirming a clean result](#confirming-a-clean-result).
+- **Review limits.** The shared cap applies to all branches of the workflow. Apply an explicit loop limit as well. Report any outstanding findings or unreviewed edits.
 
 ## Terminal statuses
 
-| Status                | Meaning                                                                                                                                                                                       |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `clean`               | A clean report round, with the coverage stated                                                                                                                                                |
-| `clean-with-declines` | A clean round that relies on carried declines at or above the threshold                                                                                                                       |
-| `decisions-needed`    | A workflow action remains unresolved. For scope-driven outcomes, apply [Snapshot invalidation](#snapshot-invalidation)                                                                        |
-| `stopped`             | The round limit was reached before a clean result: with findings outstanding, with fixes or reviewer edits not yet reviewed, or, under `--confirm-clean`, with a clean round left unconfirmed |
-| `failed`              | A usable review could not start or finish. Apply [Review scope validity](./scope-validity.md) and the completion gate                                                                         |
-| `no-op`               | The scope was empty, so there was nothing to review and no round ran                                                                                                                          |
+| Status                  | Meaning                                                                                                                                                                                       |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clean`                 | A clean report round, with the coverage stated                                                                                                                                                |
+| `clean-with-declines`   | A clean round that relies on carried declines at or above the threshold                                                                                                                       |
+| `decisions-needed`      | A workflow action remains unresolved. For scope-driven outcomes, apply [Snapshot invalidation](#snapshot-invalidation)                                                                        |
+| `stopped`               | The round limit was reached before a clean result: with findings outstanding, with fixes or reviewer edits not yet reviewed, or, under `--confirm-clean`, with a clean round left unconfirmed |
+| `stopped: combined cap` | The shared branch budget is exhausted and required work remains                                                                                                                               |
+| `failed`                | A usable review could not start or finish. Apply [Review scope validity](./scope-validity.md) and the completion gate                                                                         |
+| `no-op`                 | The scope was empty, so there was nothing to review and no round ran                                                                                                                          |
 
 `failed` is not a softer `stopped`. `stopped` means the loop worked and ran out of rounds before it reached a clean result it could report, whether findings were left, the last fixes were never reviewed, or a clean round was never confirmed; `failed` means the loop learned nothing and its result carries no information about the code.
 

@@ -179,6 +179,10 @@ Then:
 
 The rule does not depend on where the target points. A target inside the repository is already in the scope on its own merits, so following the link would only show the reviewer the same bytes twice.
 
+## Accounting for reviewer attempts
+
+Reserve one run for each reviewer invocation under its planned pass before launch. Capture actual settings, remit, snapshot, and raw-output location. Record every terminal outcome and any available usage before deciding whether the pass completed. Use [branch accounting](./ledger.md#branch-accounting) to preserve an unsuccessful attempt and any fallback under the same pass. A successful fallback can supply the missing coverage only if it satisfies the same completion and scope checks.
+
 ## Recording the raw reply
 
 **Record the reviewer's reply verbatim in the round's ledger section before extracting a single finding.** For a shell command, that is its exit status, its stdout and its stderr, each in full and each in its own fence, since the decisive error is often the last line a CLI prints; for a skill or command, the report it produced. A round with no recorded raw reply is `failed`, whatever you believe you saw.

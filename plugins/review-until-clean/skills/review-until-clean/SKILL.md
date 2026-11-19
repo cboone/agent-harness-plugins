@@ -18,20 +18,20 @@ Run one reviewer over every local change, fix the findings at or above a severit
 
 - **--reviewer `<command>`**: the reviewer, written as a person would type it: a skill or slash command such as `/pr-review-toolkit:review-pr` or `/review-pr-with-codex --effort high`, or a shell command such as `coderabbit review --agent --fresh`. Quote a value with spaces. The reviewer's own options go inside the value. Exactly one reviewer per run
 - **--base `<ref>`**: take the merge base with this ref instead of with the default branch
-- **--severity `<critical|important|nit>`**: lowest severity the loop fixes; default `important`
-- **--max-rounds `<n>`**: cap the rounds; default 3
+- **--severity `<critical|important|nit>`**: use a fixed threshold instead of the default round sequence
+- **--max-rounds `<n>`**: limit this loop's passes when supplied. The shared branch budget always applies
 - **--confirm-clean**: require two consecutive clean rounds over the same snapshot rather than one. After the first clean round, run a confirming round with no fix pass in between
 - **--report-only**: run one round, write the ledger, and fix nothing; under `--confirm-clean`, also run the confirming round when the first is clean. A reviewer that edits still edits, and its changes are kept and reported
 - **--no-save**: leave the ledger at its temporary path instead of saving it to `docs/reviews/`
 
-Severity order is Critical > Important > Nit. The default fixes Critical and Important; `critical` fixes only Critical, and `nit` fixes all three. Print and record lower-severity findings as open; they do not block cleanliness. Unlabelled findings are Important and do not block under `critical`. Reject other thresholds before running a reviewer.
+Severity order is Critical > Important > Nit. The default loop starts at Nit, uses Important on rounds two and three, then Critical. A supplied `--severity` selects a fixed threshold for that loop. Print and record lower-severity findings as open; they do not block cleanliness. Unlabelled findings are Important and do not block under `critical`. Reject other thresholds before running a reviewer.
 
 ## Skill dependencies
 
 - **Required:** `address-review`
 - **Optional:** None
 
-## The four invariants
+## Review invariants
 
 Everything below exists to keep these true. A step that would break one is wrong, however reasonable it looks.
 
@@ -53,6 +53,7 @@ Claude Code replaces the plugin-root placeholder with the installed plugin's abs
 The steps below abbreviate that path to `review-scope`. Expand the abbreviation when you run one. Resolve these bundled helpers the same way:
 
 - `${CLAUDE_PLUGIN_ROOT}/scripts/check-completion`: checks the raw reply and exit status before transcription.
+- `${CLAUDE_PLUGIN_ROOT}/scripts/review-accounting`: persists the fixed base, shared cycle budget, runs, and finding history. Run the resolved executable directly.
 - `${CLAUDE_PLUGIN_ROOT}/scripts/save-ledger`: saves a run under a distinct, exclusively reserved filename.
 
 Do not recompute the snapshot by hand. Follow [Review scope validity](./references/scope-validity.md); `tree` is the disk-content identifier used for measuring edits.
@@ -61,7 +62,7 @@ Do not recompute the snapshot by hand. Follow [Review scope validity](./referenc
 
 ### 1. Resolve the scope
 
-Run `review-scope --base <ref>`, or without `--base` to take the merge base with the default branch. Record `head`, `base`, `snapshot`, `tree`, and the four file lists. `tree` is what an edit round's changed paths are measured from, and it cannot be recomputed once the reviewer has edited.
+Read the [branch accounting contract](./references/ledger.md#branch-accounting). Use its recorded base on a resumed branch. On a new branch, run `review-scope --base <ref>`, or omit `--base` to measure against the default branch. Record `head`, `base`, `snapshot`, `tree`, and the four file lists. `tree` is what an edit round's changed paths are measured from, and it cannot be recomputed once the reviewer has edited.
 
 **If `committed_covered` is false**, there is no merge base, so the committed bucket was not measured and the branch's commits are outside the scope. An empty `committed` list then means "not reached", not "nothing there". Do not read it as a small scope: record the round's coverage as partial and never report plain `clean` from it. `base_unrelated` says which case it is, and the remedy differs:
 
@@ -71,6 +72,8 @@ Run `review-scope --base <ref>`, or without `--base` to take the merge base with
 If `empty` is also true, the working tree is clean and the only unreviewed work is those commits. Stop and ask, rather than reporting nothing to review.
 
 Otherwise, if `empty` is true, report that there is nothing to review and stop with `no-op`. Do not run a reviewer over an empty scope: a clean result there means nothing, and reporting one would be the first invariant failing quietly.
+
+Initialize branch accounting from a measured base before selecting the reviewer. Use the existing base and loop IDs on resume. Select the default threshold from the next loop round, or use the supplied threshold.
 
 ### 2. Select the reviewer
 
@@ -92,7 +95,7 @@ Excluding the untracked files is a valid choice and is not a failure, but it doe
 
 ### 4. Run the reviewer
 
-Run it over the repository as it is, exactly as step 2 recorded it, with nothing added: a skill or command in this session, a shell command from the repository root with stdin from `/dev/null` and its output captured outside the working tree. `./references/reviewers.md` has the exact rules for each kind.
+Reserve the pass and an individual run before launch, using the branch ledger. If reservation reports `stopped: combined cap`, go to step 11 with that result. Run over the repository as it is, exactly as step 2 recorded it, with nothing added: a skill or command in this session, a shell command from the repository root with stdin from `/dev/null` and its output captured outside the working tree. `./references/reviewers.md` has the exact rules for each kind.
 
 Never pass the reviewer an option that pushes, posts to a pull request, or rewrites history. Editing the working tree is allowed; step 5 detects it. Follow `./references/reviewers.md` for prohibited reviewer actions and the ancestry check.
 
@@ -115,7 +118,7 @@ Report the failure with what the reviewer actually returned, and stop. Do not re
 
 ### 6. Record the round
 
-Append a round section to the ledger following `./references/ledger.md`: the snapshot reviewed, the reviewer, the mode, the coverage, the raw reply verbatim, an edit round's changed paths, and every finding with a stable identifier and a mapped severity. Record the raw reply before transcribing a single finding; `./references/reviewers.md` says how to fence it and how to map severity.
+Append a round section to the ledger following `./references/ledger.md`: the snapshot reviewed, the reviewer, the mode, the coverage, the raw reply verbatim, an edit round's changed paths, and every finding with a stable identifier and a mapped severity. Finish each attempt in branch accounting, including failed attempts before stopping. Record the raw reply before transcribing a single finding; `./references/reviewers.md` says how to fence it and how to map severity.
 
 Set the coverage from what the reviewer's report shows it read, compared against the four buckets: `full`, `partial` naming the buckets left out, or `unverified` when the report does not say.
 
@@ -123,7 +126,7 @@ Set the coverage from what the reviewer's report shows it read, compared against
 
 ### 7. Apply carried declines
 
-Match this round's findings against declines already recorded in the ledger. A match is marked declined with its original reason and is not raised again. Without this step a declined finding is raised every round and the loop runs to the round limit for a reason that was settled in round 1.
+Read the exported branch findings, including unresolved findings from other loops. Match by mechanism and stable location. Keep the same IDs for repeats. Match applicable earlier declines against this round's findings. A match is marked declined with its original reason and is not raised again. Without this step a declined finding is raised every round and the loop runs to the round limit for a reason that was settled in round 1.
 
 Declines carry across runs on the same branch too: match against the declines in the branch's earlier ledgers in `docs/reviews/`, and name the ledger a carried decline came from. The rule in `./references/ledger.md` still applies to every carried decline, from this run or an earlier one: when the code it was about has changed since, raise the finding fresh, because the reason may no longer hold.
 
@@ -135,24 +138,22 @@ The round is **clean** when all of these hold:
 
 - the review finished, per step 5
 - it was a report round, per step 5
-- no finding at or above `--severity` is left undeclined
+- no finding at or above the active threshold is left undeclined, and the branch export has no unresolved Critical finding
 - `review-scope` still reports the snapshot the review ran against
 
 Recheck the scope under [Review scope validity](./references/scope-validity.md) here rather than reusing step 5's verdict.
 
 **An edit round is never clean.** It changed the code it reviewed, so its verdict is about code that no longer exists. Record its changes as the round's result. Record any findings it also reported, but never queue them: they name paths and lines in the tree the reviewer read, which its own edits replaced, so handing them to the fixer would apply edits computed for one version of a file to another. Under `--report-only`, go to step 11 with `decisions-needed` now, listing the changed paths, and run no further round: another review could edit again or come back clean, and either would bury the decision about these edits. Otherwise go to step 10, so the next round reviews what the reviewer left; a finding that still holds comes back there with locations that match the code on disk.
 
-**Recheck scope under [Review scope validity](./references/scope-validity.md) at the decision.** When that check invalidates a result, record the reason and start another round from step 1 only if one remains in `--max-rounds`; otherwise include the discarded result and end `stopped`. For an invalidated `--report-only` result, run no further round and never report `stopped`. If the first round is invalidated, end `decisions-needed` and name the changed snapshot. If a confirming round is invalidated, report the earlier clean round as unconfirmed and record `Confirmation: unconfirmed`.
+**Recheck scope under [Review scope validity](./references/scope-validity.md) at the decision.** When that check invalidates a result, record the reason and start another round from step 1 only if the branch and any loop limit permit; otherwise include the discarded result and end `stopped`. For an invalidated `--report-only` result, run no further round. If the first round is invalidated, end `decisions-needed` and name the changed snapshot. If a confirming round is invalidated, report the earlier clean round as unconfirmed and record `Confirmation: unconfirmed`.
 
-If the round is clean, go to step 11, unless `--confirm-clean` is set and this is the first clean round of a pair. Then record it in the ledger with its snapshot and start a confirming round at step 1, with the same reviewer and coverage preparation and no fix pass. When that step 1 reports a snapshot other than the recorded one, something changed the tree between the two rounds and the pair resets. If a round is left in the budget, the round is an ordinary round over the new snapshot, so a clean result from it is again only the first of two; if none is left, step 10's rule for the round past the cap applies instead, and `--report-only` has its own rule below. A confirming round that turns out to be an edit round resets the pair the same way. A reviewer's output varies between runs over identical code, so a round that found nothing is not proof that there is nothing to find. `./references/stop-rules.md` has the pair rules: when the pair completes, when it resets, and how the confirming round counts against `--max-rounds`.
+If the round is clean, go to step 11 unless confirmation was requested and this is the first clean round of the pair. A confirmation is a separate cycle. Reserve it under both limits before launch, including for `--report-only`. If the snapshot moved between the pair, apply the [confirmation rules](./references/stop-rules.md#confirming-a-clean-result).
 
-**If this round is the extra confirming round past the cap**, it finished, and it left a finding at or above `--severity` undeclined or was an edit round, record its findings and changes in the ledger and go to step 11 with `stopped`. A failed round never reaches this branch: step 5 already ended it as `failed`. Do not go to step 9: that round only confirms, so its findings are never fixed and its edits are never reviewed. If the snapshot moved after step 5 instead, the invalidation rule above applies, and it has no round left to start.
-
-Under `--report-only`, go to step 11 whatever the result, except that the confirming round above still runs when `--confirm-clean` is set, the first round was a clean report round, and the snapshot has not moved since. The loop fixes nothing. An edit round under `--report-only` ends `decisions-needed`, reported with its changed paths, and nothing is reverted: whether to keep the reviewer's edits is the user's call. `--report-only` has no round budget, so the cap rules never apply to it and it never reports `stopped`; `./references/stop-rules.md` says what it reports instead.
+Under `--report-only`, go to step 11 after the first pass unless it qualifies for confirmation. Report reviewer edits with `decisions-needed` and list the changed paths.
 
 ### 9. Fix
 
-Confirm first that the fixer is available. If it is not, stop and report: "Required skill `address-review` is not installed. Install it with `/plugin install address-review@agent-harness-plugins` in Claude Code or `codex plugin add address-review@agent-harness-plugins` in Codex, then rerun." Leave the ledger in place, move it as step 11 does, and end with `decisions-needed`: the findings are still worth having, and the loop cannot resolve them itself. `--report-only` never reaches this step.
+Check the shared budget and any explicit loop limit before starting a fix. At the shared cap, report the unresolved risk and the reviewers needed for an extension. Confirm that the fixer is available. If it is not, stop and report: "Required skill `address-review` is not installed. Install it with `/plugin install address-review@agent-harness-plugins` in Claude Code or `codex plugin add address-review@agent-harness-plugins` in Codex, then rerun." Leave the ledger in place, move it as step 11 does, and end with `decisions-needed`: the findings are still worth having, and the loop cannot resolve them itself. `--report-only` never reaches this step.
 
 After step 7 prints the findings, invoke the `address-review` skill on the ledger. Use `--skip` for every open item below the threshold across all rounds. Under `--severity critical`, skip Important and Nit items and queue only Critical items. Use the fixer's item numbers across the whole ledger, not stable `F` identifiers. Leave skipped findings unchecked and open, without declining or deferring them. Do not invoke the fixer when no eligible item remains. Include this continuation block:
 
@@ -164,17 +165,17 @@ Parent continuation:
 - On failure or skipped required work: stop and report the unresolved items
 ```
 
-Never push. A finding you decline goes back into the ledger with its reason, under step 7's rules. Declining is a legitimate outcome; dropping a finding without recording it is not.
+Never push. Record each disposition with its reason, snapshot, and evidence of any fix. Keep unresolved Critical findings visible and blocking.
 
 ### 10. Loop
 
-Recompute the snapshot. If this was a report round, the fix pass ran, the snapshot did not move, and findings remain, nothing was fixed and the next round would read exactly the same code and return exactly the same findings: stop with `decisions-needed` rather than spending the remaining rounds. Otherwise start the next round at step 1, up to `--max-rounds`. An edit round always moved the snapshot, so it never stops here for want of progress; the round limit is what stops a reviewer that edits every round. A confirming round under `--confirm-clean` uses a round from that budget when one is left. When the first clean round used the last round, the confirming round runs anyway as one round past the cap, and it is a review only: if it leaves an undeclined finding at or above `--severity`, or edits the tree, do not fix or review further; stop with `stopped`. That extra round exists only to confirm, so if its step 1 reports a snapshot other than the one the last clean round reviewed, do not run it: stop with `stopped`, and report that the tree changed after the last clean round.
+Recompute the snapshot and check what the edits changed. Advance only after taking a finding at the active threshold and changing behavior. Record `ended: fixes changed no behavior` when fixes did not change behavior, and report findings that remain unresolved. A reviewer edit that changed behavior requires review of the new snapshot. Record one fix cycle for the whole behavioral batch and its next pass.
 
-When the round limit is reached after an edit round, stop with `stopped` and say that the reviewer's last changes have not been reviewed.
+When an earlier fixed mechanism recurs at another location, stop and report `stopped: recurring defect` for a design decision. Keep the counts when the approved mechanism audit resumes.
 
 ### 11. Report
 
-After the final validity check, restore only this run's intent-to-add entries. Before resetting a path, verify its entry is unchanged and no other session staged its content. Leave changed entries alone and report incomplete cleanup. Label the ledger with the reviewed snapshot and report restoration as a subsequent index change. Apply the same guarded cleanup on failure or cancellation.
+Close the pass once all attempts are accounted for. Report branch and loop counts, coverage and unresolved risk. At a cap stop, name the reviewers needed for a bounded extension. After the final validity check, restore only this run's intent-to-add entries. Before resetting a path, verify its entry is unchanged and no other session staged its content. Leave changed entries alone and report incomplete cleanup. Label the ledger with the reviewed snapshot and report restoration as a subsequent index change. Apply the same guarded cleanup on failure or cancellation.
 
 Save the ledger from its temporary path to `docs/reviews/<date>-<branch>-until-clean.md`, or to the first free `-2`, `-3` and so on suffix when an earlier run already used that name, using the bundled `save-ledger <temporary-ledger> docs/reviews <date>-<branch>-until-clean`, per `./references/ledger.md`, unless `--no-save` was given, in which case leave it where it is and report that path. Move any reply or stderr file stored beside it along with it, named after the ledger, as in `<ledger name>-round-2-reply.txt`, and update the names in the ledger. Use `.txt`: a reply kept verbatim is not formatted, and Markdown linting and formatting would fail on it or change it. Moving it here rather than during the loop is what keeps it out of the snapshot; do not move it earlier.
 
@@ -266,6 +267,6 @@ Review-until-clean status: clean at critical, full scope
 - **Reviewer exits non-zero, times out, or returns nothing**: a failed round, per step 5. Report and stop.
 - **Reviewer pushes, fetches, posts, or rewrites history**, as far as step 5's checks or its report show: stop with `failed` and report what was seen. Use [Review scope validity](./references/scope-validity.md) when interpreting captured state.
 - **The decision-time scope check fails**: apply [Review scope validity](./references/scope-validity.md), then step 8's remaining-round rule.
-- **The round limit is reached with findings outstanding, or after an edit round**: stop with `stopped`, and list what is unresolved or unreviewed.
+- **The round limit is reached with findings outstanding, or after an edit round**: stop with `stopped` or `stopped: combined cap`, and list what is unresolved or unreviewed.
 - **The confirming round leaves an undeclined finding at or above `--severity`, or edits the tree**: the pair resets. Findings below the threshold and carried declines do not; the pair still completes, as `clean-with-declines` where declines carried. Continue if rounds remain, so the next clean round is again only the first of two; otherwise stop with `stopped`.
 - **`address-review` fixes nothing**: stop with `decisions-needed`, per step 10.

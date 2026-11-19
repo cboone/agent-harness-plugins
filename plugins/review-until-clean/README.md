@@ -42,19 +42,21 @@ A reviewer chooses its own diff, so the loop cannot make it read all four bucket
 
 ### Findings you disagree with
 
-A finding you decline is recorded in the ledger with its reason and carried forward. Later rounds match the reviewer's findings against those declines and mark them declined instead of asking again, which is what lets a run with a disputed finding still converge. A declined finding is excluded from the clean check and is never silently dropped. A clean run that relies on declines at or above the threshold reports `clean-with-declines at <threshold>`; declines below the threshold do not change the status.
+A finding you decline is recorded in the ledger with its reason and carried forward. Later rounds match the reviewer's findings against those declines and mark them declined instead of asking again, which is what lets a run with a disputed finding still converge. A declined finding stays visible in the ledger. An unresolved Critical finding blocks clean. A clean run that relies on declines at or above the threshold reports `clean-with-declines at <threshold>`; declines below the threshold do not change the status.
 
 ### What it reports
 
 Each run keeps a ledger while it works and, when it finishes, saves it to `docs/reviews/<date>-<branch>-until-clean.md`. The run ends with a status line:
 
 ```text
-Review-until-clean status: clean | clean-with-declines | decisions-needed | stopped | failed | no-op
+Review-until-clean status: clean | clean-with-declines | decisions-needed | stopped | stopped: combined cap | failed | no-op
 ```
 
 Every status carries its coverage, and every clean result names the threshold. A clean result that left part of the scope out is reported as `clean at <threshold>, partial scope`, and one whose reviewer did not say what it read as `clean at <threshold>, coverage unverified`, never as plain `clean`. One reviewer pass is a sample, not proof that the branch is defect-free, and the report says what was covered rather than claiming more.
 
-A reviewer's output varies between runs over identical code, so a round that finds nothing is not proof that there was nothing to find. `--confirm-clean` requires two consecutive clean rounds instead of one: the first clean round does not end the run, a second review runs over the same snapshot with no fix pass in between, and only two in a row satisfy the clean rule. Apply [Review scope validity](skills/review-until-clean/references/scope-validity.md) to scope decisions, and if the confirming round turns up an undeclined finding at or above `--severity`, the count starts over after it is fixed. Findings below the threshold and carried declines do not block the confirmation, exactly as they do not block a clean round. The confirming round uses a round from `--max-rounds` when one is left. When the first clean round used the last one, the confirming round runs anyway as one round past the cap, purely as a review: if it finds something blocking then, nothing is fixed and the run ends `stopped`.
+`--confirm-clean` requires two consecutive complete, clean passes over the same snapshot. Confirmation consumes a cycle from the shared branch budget, including in report-only runs. Three cycles cover behavioral fix batches with their review passes and independent automatic or confirmation reviews. Initial whole-branch passes are tracked without consuming a cycle. When the last cycle finishes and work remains, the loop reports `stopped: combined cap` with unresolved findings and the reviewers needed for an extension.
+
+The branch ledger persists across invocations and pushes. It exports findings with stable IDs, dispositions, reasons, fix evidence and decision snapshots. Each run records its own actual token usage when available, with explicit unknowns for missing measurements.
 
 The skill never pushes.
 
@@ -65,6 +67,7 @@ A reviewer: any skill, slash command or CLI that reviews code, installed and aut
 Also required:
 
 - `git`. The loop itself never pushes and never rewrites history, but it does commit: [Address Review](../address-review/README.md) does the fixing, and its default is to commit each round's changes locally. Your index is left alone apart from the optional `git add -N` described under [Usage](#usage). The loop relies on your reviewer not to push or rewrite history either; it checks remote refs and `HEAD` ancestry around each review, which catches the common cases but not every one. Computing the snapshot also writes unreferenced blob and tree objects into `.git/objects`, which `git gc` collects.
+- `uv` and Python 3.11 or newer for the branch accounting helper.
 - [`jq`](https://jqlang.org/). The bundled scope helper emits JSON and will not run without it.
 
 ## Usage
@@ -78,8 +81,8 @@ Also required:
 | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--reviewer <command>`                  | The reviewer, as you would type it: a skill or slash command, or a shell command. Quote a value with spaces; its own options go inside it                                                                      |
 | `--base <ref>`                          | Take the merge base with this ref instead of with the default branch                                                                                                                                           |
-| `--severity <critical\|important\|nit>` | Lowest severity the loop fixes; default `important`                                                                                                                                                            |
-| `--max-rounds <n>`                      | Cap the rounds; default 3                                                                                                                                                                                      |
+| `--severity <critical\|important\|nit>` | Fixed severity threshold. By default rounds progress through Nit, Important, Important and Critical                                                                                                            |
+| `--max-rounds <n>`                      | Optional loop limit, subject to the shared branch budget                                                                                                                                                       |
 | `--confirm-clean`                       | Require two consecutive clean rounds over the same snapshot rather than one                                                                                                                                    |
 | `--report-only`                         | Run one round and write the ledger without a fix pass; with `--confirm-clean`, also run the confirming round when the first is clean. A reviewer that edits still edits, and its changes are kept and reported |
 | `--no-save`                             | Leave the ledger at its temporary path instead of saving it to `docs/reviews/`                                                                                                                                 |
@@ -92,7 +95,7 @@ The skill does not sandbox the reviewer. A reviewer skill runs with your agent's
 
 ### Severity thresholds
 
-The order is Critical > Important > Nit. The default `important` fixes Critical and Important findings; `nit` fixes all three. `--severity critical` fixes only Critical findings and reports `clean at critical` when none remain undeclined. Important and Nit findings stay printed, recorded and open, and are skipped by the fixer. An unlabelled finding maps to Important and therefore does not block at `critical`.
+The order is Critical > Important > Nit. The default schedule starts at Nit, follows with up to two Important passes, then uses Critical for any later pass. `--severity critical` fixes only Critical findings and reports `clean at critical` when none remain undeclined. Important and Nit findings stay printed, recorded and open, and are skipped by the fixer. An unlabelled finding maps to Important and therefore does not block at `critical`.
 
 Critical, blocker and P0 map to Critical. High, major, important, error, P1 and "must fix" remain Important; existing Nit mappings are unchanged. The ledger records the selected threshold, and every clean result names it alongside its coverage and any confirmation or decline qualifiers. The same threshold applies to `--report-only` and both rounds of `--confirm-clean`; failures, edit rounds and invalid snapshots still cannot be clean.
 
@@ -126,7 +129,7 @@ The first two rules cover the bundled helper, which runs at least twice every ro
 - "/review-until-clean --report-only": one round, a written ledger, nothing changed by the loop
 - "/review-until-clean --severity critical": fix only Critical findings and leave lower-severity findings open
 - "/review-until-clean --severity nit": fix the nits too, not just the Important findings
-- "/review-until-clean --max-rounds 1": one review and one fix pass, then stop whatever the result
+- "/review-until-clean --max-rounds 1": limit this loop to one review pass
 - "/review-until-clean --confirm-clean": keep going after the first clean round until a second one confirms it
 
 ## See Also
