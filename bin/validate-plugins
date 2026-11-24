@@ -2,6 +2,9 @@
 # Validates plugin structure and marketplace consistency.
 set -euo pipefail
 
+# shellcheck source=bin/lib/git-environment.bash
+source "$(dirname "${BASH_SOURCE[0]}")/lib/git-environment.bash"
+
 # shellcheck source=bin/lib/capture-child.bash
 source "$(dirname "${BASH_SOURCE[0]}")/lib/capture-child.bash"
 
