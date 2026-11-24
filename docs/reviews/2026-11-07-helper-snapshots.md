@@ -254,3 +254,120 @@ Signed merge `752c5995` combines `f5eaa963` with main at `a9bad10d`.
 - In separate archived parent trees, `bin/check-fixture-environments` exited 1 with the same four diagnostics on `f5eaa963` and exited 0 on `a9bad10d`. The failure predates the merge.
 - The Python judge, snapshot and invocation suites each exited 0 with 5, 70 and 10 tests respectively. The outer fixture reset was sourced from zsh, which reported that Bash's `compgen` was unavailable.
 - The pre-existing validation failure stopped the recheck before the plant preflights and `checked-plant` runs. The final `make test-all` belongs to the merge receipt.
+
+## Fixture environment reset and plant recheck
+
+Commit `55c24070` sources `bin/lib/git-environment.bash` at the entry to
+`bin/build-review-checklists`, `bin/validate-plugins`,
+`tests/fixtures/helper-invocation-setup` and the first command in
+`tests/scrut/build-review-checklists.md`. The Scrut edit is confined to that command line.
+
+- `make build`, `make lint` and `make validate` each exited 0.
+- `make test-scrut SCRUT_TEST_DIR=tests/scrut/build-review-checklists.md` exited 0 (27 cases).
+- `uv run --no-project python tests/helper_snapshot_judge_test.py` exited 0 (5 tests).
+- `uv run --no-project python tests/helper_snapshot_test.py` exited 0 (70 tests).
+- `uv run --no-project python tests/helper_invocation_test.py` exited 0 (10 tests).
+- The Python suites sourced the fixture reset from Bash under the heavy-suite lock.
+
+The branch's plant-defects 1.4.1 runner processed 69 manifests under
+the heavy-suite lock. Named red assertions exited 1 for 69 of
+87 variants. Restored checks exited 0 for 70 of
+87 variants. Green controls and their restores exited 0 for
+68 of 69 controls.
+
+Each row records the copied-load and baseline preflight, `checked-plant run`,
+`checked-plant render` and the enclosing `checked-gate` exit. The legacy snapshot
+manifest runs directly under the heavy-suite lock because its full-suite checks
+can collectively exceed the gate's per-command deadline. Raw JSON receipts,
+runner-rendered results and the batch exit list are in
+`worker/fixture-reset.fa6goB/`.
+
+The batch exited 1. All 68 enclosing gates exited 0, and their receipts
+verified against the signed fix. The direct legacy snapshot run and render
+each exited 1.
+
+| Manifest                                                                     | Preflight | Run | Render | Gate   | Red  | Restored green | Green controls |
+| ---------------------------------------------------------------------------- | --------- | --- | ------ | ------ | ---- | -------------- | -------------- |
+| `2026-11-07-helper-invocation-direct-library-plants`                         | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-invocation-evidence-guard-plants`                         | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-invocation-guard-presence-plants`                         | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-invocation-library-guard-plants`                          | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-invocation-load-stop-plants`                              | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-invocation-plants`                                        | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-invocation-script-guard-plants`                           | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-invocation-wrapped-settings-plants`                       | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-backend-identity-plants`                         | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-backend-producer-plants`                         | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-backend-signal-plants`                           | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-backend-status-plants`                           | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-backend-verification-plants`                     | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-cache-path-plants`                               | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-cleanup-status-producer-foreign-plants`          | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-cleanup-status-producer-legacy-plants`           | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-cleanup-status-producer-missing-plants`          | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-conditional-source-plants`                       | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-context-producer-hash-plants`                    | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-context-producer-path-plants`                    | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-context-producer-plants`                         | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-core-producer-predicate-plants`                  | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-fixture-phase-plants`                            | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-fresh-invocation-plants`                         | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-gate-render-producer-plants`                     | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-gate-verify-producer-plants`                     | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-launcher-deletion-review-anti-patterns-plants`   | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-launcher-deletion-trim-comments-plants`          | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-launcher-deletion-trim-text-plants`              | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-launcher-invalidity-review-anti-patterns-plants` | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-launcher-invalidity-trim-comments-plants`        | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-launcher-invalidity-trim-text-plants`            | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-launcher-transient-review-anti-patterns-plants`  | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-launcher-transient-trim-comments-plants`         | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-launcher-transient-trim-text-plants`             | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-loaded-library-plants`                           | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-marker-shape-plants`                             | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-missing-backend-plants`                          | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-missing-marker-plants`                           | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-nonce-format-plants`                             | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-plant-producer-plants`                           | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-plants`                                          | 0         | 1   | 1      | direct | 1/19 | 2/19           | 0/1            |
+| `2026-11-07-helper-snapshot-private-directory-plants`                        | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-private-record-plants`                           | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-reply-backend-status-plants`                     | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-reply-record-plants`                             | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-reply-record-shape-plants`                       | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-reserved-status-plants`                          | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-scope-producer-changes-after-plants`             | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-scope-producer-changes-before-plants`            | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-scope-producer-finish-after-plants`              | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-scope-producer-finish-before-plants`             | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-scope-producer-gate-after-plants`                | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-scope-producer-gate-before-plants`               | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-scope-producer-predicate-plants`                 | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-scope-producer-prompt-plants`                    | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-scope-producer-run-plants`                       | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-scope-producer-validate-plants`                  | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-snapshot-bytes-plants`                           | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-snapshot-modes-plants`                           | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-snapshot-producer-hash-plants`                   | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-snapshot-producer-version-plants`                | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-stale-marker-plants`                             | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-status-producer-emission-plants`                 | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-status-producer-foreign-plants`                  | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-status-producer-legacy-plants`                   | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-status-producer-missing-plants`                  | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-terminal-refusal-plants`                         | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+| `2026-11-07-helper-snapshot-write-private-plants`                            | 0         | 0   | 0      | 0      | 1/1  | 1/1            | 1/1            |
+
+### Legacy snapshot manifest failure
+
+The `cache-path` variant exited 0 at baseline, 1 with its named assertion,
+and 0 after restoration. The `snapshot-bytes` variant exited 0 at baseline
+and after restoration. Its planted run exited 2 instead of the required 1.
+It reached the named assertion, but the full suite also reported 31 fixture
+errors, including valid launches rejected for a snapshot inventory mismatch.
+`checked-plant` recorded a setup error and stopped before the remaining 17
+variants and one green control. The isolated `snapshot-bytes` manifest passed
+with red exit 1 and restored exit 0.
+
+The four reset paths are absent from the legacy snapshot manifest's copied
+inputs. The manifest and its patches were left as committed.
