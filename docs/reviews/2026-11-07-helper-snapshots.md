@@ -520,3 +520,89 @@ including `empty-context-window`, which returned 0 instead of 1 and emitted
 none of the three expected diagnostics.
 After restoring the fix, the same command exited 0 with all 14 cases passing.
 `empty-context-window` reported all three diagnostics and returned 1 as expected.
+
+## Reset expectation audit
+
+Round 3, finding 1. The audit covers `55c24070` and the validator exemption in
+`4a9675c1`. The command below exited 0. Before the edit it found 346 matching
+lines. Individual term counts can overlap.
+
+```bash
+grep -RnE 'build-review-checklists|validate-plugins|helper-invocation-setup|git-environment|check-fixture-environments' \
+  tests/ docs/reviews/*-plants*
+```
+
+| Search term                  | Lines | Verdict                                                                                                                                                                                                                                     |
+| ---------------------------- | ----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `build-review-checklists`    |    13 | The builder and checklist Scrut document no longer produce missing-reset diagnostics in the copied tree. The checklist copy, directive and error expectations still hold. The installed-checklist drift detector still finds stale content. |
+| `validate-plugins`           |    37 | The fixture graph now exempts the validator. Its budget, catalog, skill and Codex command expectations still hold. The cross-reference directive fixtures still use the same syntax.                                                        |
+| `helper-invocation-setup`    |     3 | The preparation and preflight references still name the correct setup script. The invocation manifests include the reset library. Their assertions concern validator behavior after setup.                                                  |
+| `git-environment`            |   287 | Three copied-tree diagnostics are obsolete. The remaining guard diagnostics still apply. Other Scrut and plant source commands load the unchanged library. The fixture-context plant still targets its helper-variable reset.               |
+| `check-fixture-environments` |    11 | All three hostile-budget validation snapshots still report a clean guard. The error-output fixture still checks its synthetic samples, and the Claude schema fixture stubs the guard.                                                       |
+
+### Scrut expectations
+
+- `environment-isolation.md` retains exit 1 and the sole
+  `bin/build-shared-references` diagnostic for `guard-copy-execution`. The
+  diagnostics for the four-backtick fence, Scrut runner, corpus fixture, new
+  Git consumer (missing and late resets), corpus wrapper and registered corpus
+  consumer still hold. So do the clean `guard-copy-only` case and the context,
+  percentage and reserve validation snapshots.
+- `build-review-checklists.md` retains the copy/removal summary and file list
+  after the first case's new setup command. Its directive rejection and four
+  builder-prefixed error expectations still hold.
+- `validate-plugins-catalog.md`, `validate-plugins-skills.md` and
+  `validate-plugins-codex-exec.md` retain their validator expectations. The
+  catalog's direct budget cases still exercise caller overrides.
+- `check-cross-references.md` retains its directive and path expectations.
+  `repo-tooling.md` references the validator suites in its introduction.
+- The other `git-environment` Scrut hits source the unchanged library. The two
+  Scrut samples under `tests/data/` also source it. Neither sample has a changed
+  output expectation.
+
+Each document ran directly with `make test-scrut SCRUT_TEST_DIR=<file>`.
+The paths below are relative to `tests/scrut/`.
+
+| File                             | Make exit | Passed |
+| -------------------------------- | --------: | -----: |
+| `environment-isolation.md`       |         0 |     51 |
+| `build-review-checklists.md`     |         0 |     27 |
+| `validate-plugins-catalog.md`    |         0 |     14 |
+| `validate-plugins-skills.md`     |         0 |     23 |
+| `validate-plugins-codex-exec.md` |         0 |      5 |
+| `claude-validation.md`           |         0 |      8 |
+| `error-output-guard.md`          |         0 |    102 |
+| `check-cross-references.md`      |         0 |     42 |
+| `repo-tooling.md`                |         0 |     26 |
+
+`make lint` and `make validate` both exited 0.
+
+### Plant assertions
+
+- The helper snapshot `*-check` hits load the unchanged library before their
+  assertions. The snapshot fixture setup verdict and the
+  `test_fixture_launcher_clears_context` assertion still correspond to that
+  library's behavior.
+- The invocation preflight ran the copied setup and all 10 invocation tests.
+  `PYTHONDONTWRITEBYTECODE=1 uv run --no-project python tests/helper_snapshot_preflight.py 2026-11-07-helper-invocation-plants.json`
+  exited 0 and printed `ASSERTION verdict: helper-invocations: pass`.
+- `git apply --check` exited 0 for each of `instruction-guard.patch`,
+  `evidence-guard.patch`, `guard-validator.patch`, `fixture-context.patch` and
+  `remove-body-comparison.patch`. The contexts still target the same
+  predicates. The existing helper plant verdicts were inspected in source.
+- The installed-checklist drift detector still has its copied reset library
+  via `e5d2db0d`. Running its manifest's checker directly with those inputs
+  exited 0 and printed `ASSERT: stale body rejected`. Applying its existing
+  patch made the checker exit 1 with `FAIL: stale body comparison removed`.
+- The heavy-suite record hit is a captured environment command. Its helper
+  references are historical, with no current output assertion.
+
+### Copied Git consumer plant
+
+The full `environment-isolation.md` run passed all 51 cases. The plant ran
+the unchanged `guard-copy-execution` block alone in a disposable source copy
+using `make test-scrut SCRUT_TEST_DIR=tests/scrut/environment-isolation.md`.
+Removing the builder's reset added the `bin/build-review-checklists`
+diagnostic alongside the expected shared-reference diagnostic. Scrut exited
+50 and Make exited 2. Restoring the builder byte for byte made Scrut and Make
+exit 0.
