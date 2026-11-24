@@ -493,3 +493,30 @@ the validator and checklist builder used by their fixtures.
 - `docs/reviews/2026-10-29-error-output-parser-exception-plants.json`
 - `docs/reviews/2026-10-29-error-output-rare-plants.json`
 - `docs/reviews/2026-11-02-monitor-pr-client-mode-plants.json`
+
+## Audit of caller inputs cleared by the shared reset
+
+Round 2, finding 1. The audit covers inherited `GIT_*`,
+`CODEX_REFERENCE_CONTEXT_WINDOW`, `CODEX_ENABLED_SKILL_PERCENT`,
+`CODEX_OTHER_SKILL_RESERVE_TOKENS`, `HELPER_BUNDLE_IDENTITY`,
+`HELPER_SNAPSHOT_PATH`, and `HELPER_SNAPSHOT_HASH`.
+
+- `bin/build-review-checklists` reads none of these as caller inputs. Keep the reset.
+- `tests/scrut/build-review-checklists.md` reads none of these as caller inputs.
+  Keep the reset.
+- `bin/validate-plugins` reads `CODEX_REFERENCE_CONTEXT_WINDOW`,
+  `CODEX_ENABLED_SKILL_PERCENT`, and `CODEX_OTHER_SKILL_RESERVE_TOKENS` from its
+  caller. Remove the reset and exempt the validator in the fixture graph's
+  existing reset enforcement. The exemption preserves the budget overrides.
+- `tests/fixtures/helper-invocation-setup` reads none of these as caller inputs.
+  Keep the reset.
+
+Reintroducing the reset in `bin/validate-plugins` is the plant for the
+`empty-context-window` case in `tests/scrut/validate-plugins-catalog.md`.
+
+`make test-scrut SCRUT_TEST_DIR=tests/scrut/validate-plugins-catalog.md` exited 2
+with the reset in place. Scrut exited 50 with four budget cases failing,
+including `empty-context-window`, which returned 0 instead of 1 and emitted
+none of the three expected diagnostics.
+After restoring the fix, the same command exited 0 with all 14 cases passing.
+`empty-context-window` reported all three diagnostics and returned 1 as expected.
