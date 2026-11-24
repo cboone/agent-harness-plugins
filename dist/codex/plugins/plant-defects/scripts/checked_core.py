@@ -1,6 +1,7 @@
 """Shared bounded execution, regular-file IO and evidence publication."""
 
 from contextlib import contextmanager, ExitStack
+import errno
 import hashlib
 import base64
 import fcntl
@@ -11,6 +12,7 @@ import math
 import os
 import runpy
 from pathlib import Path
+import re
 import selectors
 import signal
 import stat
@@ -184,23 +186,47 @@ def launch(argv, *, deadline=None, synchronous=False, **options):
         ACTIVE_DEADLINE.reset(token)
 
 
-def live_group(pid, deadline):
-    listing = launch(["ps", "-axo", "pid=,pgid=,stat="], deadline=deadline, synchronous=True,
-                     capture_output=True, text=True, check=True)
-    members = []
-    for line in listing.stdout.splitlines():
+def is_live_state(state):
+    if not re.fullmatch(r"[DIRSTtUWXZ][<>+AELNsVWXl]*", state):
+        return True
+    return state[0] != "Z" and "E" not in state[1:]
+
+
+def process_rows(stdout):
+    # Trust ps to emit documented rows, including nonnegative IDs and flag order.
+    # Reject rows that cannot be split into fields or parsed as IDs.
+    for line in stdout.splitlines():
         member, group, state = line.split()
-        if int(group) == pid and not state.startswith("Z"):
-            members.append(int(member))
-    return members
+        yield int(member), int(group), state
+
+
+def ps_environment(**overrides):
+    return dict(os.environ, COLUMNS="10000", LINES="1000", **overrides)
+
+
+def live_group(pid, deadline):
+    """List live group members. Unknown or malformed member states count as live."""
+    listing = launch(["ps", "-axo", "pid=,pgid=,stat="], deadline=deadline, synchronous=True,
+                     env=ps_environment(), stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True)
+    require(not listing.stderr, "group inspection failed: " + listing.stderr)
+    return [member for member, group, state in process_rows(listing.stdout)
+            if group == pid and is_live_state(state)]
 
 
 def leader_identity(pid, deadline):
     result = launch(["ps", "-o", "lstart=", "-o", "command=", "-p", str(pid)], deadline=deadline, synchronous=True,
-                    env=dict(os.environ, LC_ALL="C", TZ="UTC"), capture_output=True, text=True, check=True)
+                    env=ps_environment(LC_ALL="C", TZ="UTC"), stdin=subprocess.DEVNULL,
+                    capture_output=True, text=True, check=True)
+    require(not result.stderr, "group leader inspection failed: " + result.stderr)
+    # Require the documented ps fields and a parseable date. Trust ps to supply the correct weekday.
     fields = result.stdout.strip().split(maxsplit=5)
     require(len(fields) == 6 and fields[-1], "unreadable group leader identity")
-    return dict(start=" ".join(fields[:5]), command=fields[-1])
+    start = " ".join(fields[:5])
+    try:
+        time.strptime(start, "%a %b %d %H:%M:%S %Y")
+    except ValueError as error:
+        raise ValueError("unreadable group leader start time") from error
+    return dict(start=start, command=fields[-1])
 
 
 def classify_leader(recorded, current):
@@ -213,29 +239,34 @@ def classify_leader(recorded, current):
 
 
 def stop_group(pid, deadline, *, phase_expirations=None, term_deadline=None):
-    remaining, error = None, None
+    members, error = None, None
     phase_expirations = phase_expirations if phase_expirations is not None else []
     term_deadline = term_deadline if term_deadline is not None else phase_deadline(deadline, 2)
     try:
         members = live_group(pid, phase_deadline(term_deadline, 2))
-        remaining = members
         if not members:
             return members, None
         for requested_signal, signal_deadline in ((signal.SIGTERM, term_deadline), (signal.SIGKILL, deadline)):
-            terminate_group(pid, requested_signal)
+            try:
+                terminate_group(pid, requested_signal)
+            except PermissionError as failure:
+                if failure.errno == errno.EPERM and not live_group(pid, signal_deadline):
+                    remaining(signal_deadline, "signal observation")
+                    return [], None
+                raise
             while True:
                 if time.monotonic() >= signal_deadline:
                     phase_expirations.append(dict(phase=requested_signal.name, cause="signal observation deadline exceeded"))
                     break
                 try:
-                    remaining = live_group(pid, signal_deadline)
+                    members = live_group(pid, signal_deadline)
                 except (subprocess.TimeoutExpired, TimeoutError) as failure:
                     phase_expirations.append(dict(phase=requested_signal.name, cause=failure_cause(failure)))
                     if requested_signal != signal.SIGTERM:
                         raise
                     break
-                if not remaining:
-                    return remaining, None
+                if not members:
+                    return members, None
                 time.sleep(min(0.01, max(0, signal_deadline - time.monotonic())))
         error = "group shutdown deadline exceeded after SIGKILL"
     except (OSError, ValueError, subprocess.SubprocessError) as failure:
@@ -244,7 +275,7 @@ def stop_group(pid, deadline, *, phase_expirations=None, term_deadline=None):
             terminate_group(pid)
         except OSError as failure:
             error += "; cleanup: " + failure_cause(failure)
-    return remaining, error
+    return members, error
 
 
 def observe(journal, kind, target, **data):
@@ -747,9 +778,9 @@ class SupervisionRuntime:
             return
         deadline = deadline_after(IO_LIMIT)
         listing = launch(["ps", "-axo", "pid=,pgid=,stat="], deadline=deadline, synchronous=True,
-                         capture_output=True, text=True, check=True)
-        live = {int(group) for _, group, state in (line.split() for line in listing.stdout.splitlines())
-                if not state.startswith("Z")}
+                         env=ps_environment(), stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True)
+        require(not listing.stderr, "group inspection failed: " + listing.stderr)
+        live = {group for _, group, state in process_rows(listing.stdout) if is_live_state(state)}
         for scope, row in self.states().items():
             if type(row.get("pgid")) is int and row["pgid"] in pending and row["pgid"] not in live:
                 self.record(scope, "absent", gone=True, confirmed_by="ps absence; no signal sent")
@@ -758,12 +789,13 @@ class SupervisionRuntime:
                     current = leader_identity(row["pgid"], deadline)
                 except (OSError, ValueError, subprocess.SubprocessError) as error:
                     self.record(scope, "identity-unavailable", identity_error=failure_cause(error))
-                    if not live_group(row["pgid"], deadline):
-                        self.record(scope, "absent", gone=True, confirmed_by="ps absence after identity read; no signal sent")
-                    continue
-                if classify_leader(row.get("leader"), current) == "reused":
-                    self.record(scope, "reused", gone=True, confirmed_by="different leader start time; no signal sent",
-                                replacement_leader=current)
+                else:
+                    if classify_leader(row.get("leader"), current) == "reused":
+                        self.record(scope, "reused", gone=True, confirmed_by="different leader start time; no signal sent",
+                                    replacement_leader=current)
+                        continue
+                if not live_group(row["pgid"], deadline):
+                    self.record(scope, "absent", gone=True, confirmed_by="ps absence after identity read; no signal sent")
 
     def finish(self):
         try:
