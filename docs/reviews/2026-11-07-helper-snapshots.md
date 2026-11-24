@@ -237,3 +237,20 @@ The original scan launcher completed; output inspection is the check recorded he
 The lint-and-fix no-push workflow ran project formatting and rebuilt generated copies. Required lint and version checks are recorded in `worker/pre-suite-2/lint-gate/receipt.json`; its action writes this record and commits any formatting changes. Changed plugins and version comparisons are in `worker/pre-suite-2/versions.json`. No advisory language tools are inferred beyond project enforcement. No push occurs in this workflow.
 
 The next steps rebuild unpublished history into signed logical commits with a backup and exact-tree comparison, then complete copied-load and unchanged-baseline preflights on that final tree under one outer heavy lock. The final suite and gated plants remain held by TOOLING until the repository load-flake stop is lifted. Final results remain external to the tree so a record commit cannot invalidate the exact-head receipt. A ready PR and its checked handoff follow only after completion.
+
+## Merge with main
+
+Signed merge `752c5995` combines `f5eaa963` with main at `a9bad10d`.
+
+- The canonical plant-defects manifest uses `1.4.1`, the next patch above the branch's `1.4.0` and main's `1.3.2`. `make build` regenerated the conflicted Codex mirror. Both copies of `checked_core.py` include main's process inspection and cleanup changes and the branch's snapshot provenance.
+- The compatibility fixture preserves 18 common rows, 207 branch additions and 15 main additions. The two sets of additions use distinct manifest names.
+- The diff against main changes zero plugin `hooks/` paths and zero manifest `hooks` entries.
+
+### Checks on the merged tree
+
+- `make build`, the version and catalog check, and `make lint` each exited 0.
+- The staged whitespace check exited 2 on three patch fixtures imported unchanged from main. The comparison against main for those fixtures and the whitespace check scoped to the merge resolutions each exited 0.
+- `make validate` exited 2. Its fixture dependency check exited 1 and reported missing Git environment resets in `bin/build-review-checklists`, `tests/scrut/build-review-checklists.md`, `bin/validate-plugins` and `tests/fixtures/helper-invocation-setup`.
+- In separate archived parent trees, `bin/check-fixture-environments` exited 1 with the same four diagnostics on `f5eaa963` and exited 0 on `a9bad10d`. The failure predates the merge.
+- The Python judge, snapshot and invocation suites each exited 0 with 5, 70 and 10 tests respectively. The outer fixture reset was sourced from zsh, which reported that Bash's `compgen` was unavailable.
+- The pre-existing validation failure stopped the recheck before the plant preflights and `checked-plant` runs. The final `make test-all` belongs to the merge receipt.
