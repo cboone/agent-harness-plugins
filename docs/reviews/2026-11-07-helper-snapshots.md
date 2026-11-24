@@ -371,3 +371,12 @@ with red exit 1 and restored exit 0.
 
 The four reset paths are absent from the legacy snapshot manifest's copied
 inputs. The manifest and its patches were left as committed.
+
+The legacy manifest now omits `snapshot-bytes`. Its patch makes the plant-defects
+launcher hash every `README.md` as empty, which breaks the shared fixture
+creation added when the suite expanded to 70 tests before the merge. The other
+plugins' launchers reject the resulting inventories.
+
+The `snapshot-bytes` variant in
+`2026-11-07-helper-snapshot-snapshot-bytes-plants.json` uses the same patch and
+passed in the recorded isolated run. The legacy manifest rerun is pending.

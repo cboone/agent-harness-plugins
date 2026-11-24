@@ -16,14 +16,6 @@
       }
     },
     {
-      "name": "snapshot-bytes",
-      "patch": "docs/reviews/2026-11-07-helper-snapshot-plants/snapshot-bytes.patch",
-      "red": {
-        "exit_code": 1,
-        "contains": ["ASSERTION verdict: test_tampered_snapshot_is_refused: fail", "snapshot-byte-refusal"]
-      }
-    },
-    {
       "name": "snapshot-modes",
       "patch": "docs/reviews/2026-11-07-helper-snapshot-plants/snapshot-modes.patch",
       "red": {
