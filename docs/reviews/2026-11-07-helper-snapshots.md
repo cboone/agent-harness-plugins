@@ -380,3 +380,116 @@ plugins' launchers reject the resulting inventories.
 The `snapshot-bytes` variant in
 `2026-11-07-helper-snapshot-snapshot-bytes-plants.json` uses the same patch and
 passed in the recorded isolated run. The legacy manifest rerun is pending.
+
+## Plant manifest reset dependency audit
+
+Reviewed 87 `*-plants.json` files at `f5607e15`. The audit followed copied inputs,
+check and setup entry points, and indirect callers of the four fixture reset
+sites. Nine manifests need the reset library. The library sources no other files.
+
+### Changed
+
+- `2026-11-07-installed-checklist-drift-plants.json` now copies `bin/lib/git-environment.bash`.
+  Its detector baseline ran once in a disposable directory with only the declared
+  inputs, preserving their bytes and modes. The declared check, run with
+  `bash -euo pipefail`, exited 0 and emitted both expected output lines, including
+  `ASSERT: stale body rejected`. This run used neither the heavy-suite lock nor
+  `checked-plant`.
+
+### Already copies the library
+
+The invocation manifests copy the reset library for their setup script and
+the validator and checklist builder used by their fixtures.
+
+- `2026-11-07-helper-invocation-direct-library-plants.json`
+- `2026-11-07-helper-invocation-evidence-guard-plants.json`
+- `2026-11-07-helper-invocation-guard-presence-plants.json`
+- `2026-11-07-helper-invocation-library-guard-plants.json`
+- `2026-11-07-helper-invocation-load-stop-plants.json`
+- `2026-11-07-helper-invocation-plants.json`
+- `2026-11-07-helper-invocation-script-guard-plants.json`
+- `2026-11-07-helper-invocation-wrapped-settings-plants.json`
+
+### No dependency on the four reset sites
+
+- `2026-11-05-733-load-timeouts-plants.json`
+- `2026-11-07-helper-snapshot-backend-identity-plants.json`
+- `2026-11-07-helper-snapshot-backend-producer-plants.json`
+- `2026-11-07-helper-snapshot-backend-signal-plants.json`
+- `2026-11-07-helper-snapshot-backend-status-plants.json`
+- `2026-11-07-helper-snapshot-backend-verification-plants.json`
+- `2026-11-07-helper-snapshot-cache-path-plants.json`
+- `2026-11-07-helper-snapshot-cleanup-status-producer-foreign-plants.json`
+- `2026-11-07-helper-snapshot-cleanup-status-producer-legacy-plants.json`
+- `2026-11-07-helper-snapshot-cleanup-status-producer-missing-plants.json`
+- `2026-11-07-helper-snapshot-conditional-source-plants.json`
+- `2026-11-07-helper-snapshot-context-producer-hash-plants.json`
+- `2026-11-07-helper-snapshot-context-producer-path-plants.json`
+- `2026-11-07-helper-snapshot-context-producer-plants.json`
+- `2026-11-07-helper-snapshot-core-producer-predicate-plants.json`
+- `2026-11-07-helper-snapshot-fixture-phase-plants.json`
+- `2026-11-07-helper-snapshot-fresh-invocation-plants.json`
+- `2026-11-07-helper-snapshot-gate-render-producer-plants.json`
+- `2026-11-07-helper-snapshot-gate-verify-producer-plants.json`
+- `2026-11-07-helper-snapshot-launcher-deletion-review-anti-patterns-plants.json`
+- `2026-11-07-helper-snapshot-launcher-deletion-trim-comments-plants.json`
+- `2026-11-07-helper-snapshot-launcher-deletion-trim-text-plants.json`
+- `2026-11-07-helper-snapshot-launcher-invalidity-review-anti-patterns-plants.json`
+- `2026-11-07-helper-snapshot-launcher-invalidity-trim-comments-plants.json`
+- `2026-11-07-helper-snapshot-launcher-invalidity-trim-text-plants.json`
+- `2026-11-07-helper-snapshot-launcher-transient-review-anti-patterns-plants.json`
+- `2026-11-07-helper-snapshot-launcher-transient-trim-comments-plants.json`
+- `2026-11-07-helper-snapshot-launcher-transient-trim-text-plants.json`
+- `2026-11-07-helper-snapshot-loaded-library-plants.json`
+- `2026-11-07-helper-snapshot-marker-shape-plants.json`
+- `2026-11-07-helper-snapshot-missing-backend-plants.json`
+- `2026-11-07-helper-snapshot-missing-marker-plants.json`
+- `2026-11-07-helper-snapshot-nonce-format-plants.json`
+- `2026-11-07-helper-snapshot-plant-producer-plants.json`
+- `2026-11-07-helper-snapshot-plants.json`
+- `2026-11-07-helper-snapshot-private-directory-plants.json`
+- `2026-11-07-helper-snapshot-private-record-plants.json`
+- `2026-11-07-helper-snapshot-reply-backend-status-plants.json`
+- `2026-11-07-helper-snapshot-reply-record-plants.json`
+- `2026-11-07-helper-snapshot-reply-record-shape-plants.json`
+- `2026-11-07-helper-snapshot-reserved-status-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-changes-after-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-changes-before-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-finish-after-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-finish-before-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-gate-after-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-gate-before-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-predicate-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-prompt-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-run-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-validate-plants.json`
+- `2026-11-07-helper-snapshot-snapshot-bytes-plants.json`
+- `2026-11-07-helper-snapshot-snapshot-modes-plants.json`
+- `2026-11-07-helper-snapshot-snapshot-producer-hash-plants.json`
+- `2026-11-07-helper-snapshot-snapshot-producer-version-plants.json`
+- `2026-11-07-helper-snapshot-stale-marker-plants.json`
+- `2026-11-07-helper-snapshot-status-producer-emission-plants.json`
+- `2026-11-07-helper-snapshot-status-producer-foreign-plants.json`
+- `2026-11-07-helper-snapshot-status-producer-legacy-plants.json`
+- `2026-11-07-helper-snapshot-status-producer-missing-plants.json`
+- `2026-11-07-helper-snapshot-terminal-refusal-plants.json`
+- `2026-11-07-helper-snapshot-write-private-plants.json`
+- `2026-11-07-repourl-stated-check-plants.json`
+- `2026-11-07-reviewer-confirmation-plants.json`
+- `2026-11-08-load-bounds-clock-real-grace-clock-plants.json`
+- `2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json`
+- `2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json`
+- `2026-11-08-load-bounds-readers-early-reader-1-plants.json`
+- `2026-11-08-load-bounds-readers-early-reader-5-plants.json`
+- `review-scope-plants.json`
+- `review-validity-policy-plants.json`
+
+### Historical results without copied inputs
+
+- `docs/reviews/2026-10-28-error-output-exec-stream-plants.json`
+- `docs/reviews/2026-10-28-error-output-fix-plants.json`
+- `docs/reviews/2026-10-28-error-output-inherited-map-plants.json`
+- `docs/reviews/2026-10-28-error-output-old-regex-plants.json`
+- `docs/reviews/2026-10-29-error-output-parser-exception-plants.json`
+- `docs/reviews/2026-10-29-error-output-rare-plants.json`
+- `docs/reviews/2026-11-02-monitor-pr-client-mode-plants.json`
