@@ -293,7 +293,7 @@ def main():
         ("write-private", 'os.fchmod(stream.fileno(), 0o600)', 'os.fchmod(stream.fileno(), 0o644)', "test_invocation_records_are_private", "private-invocation-record"),
         ("backend-verification", 'value = verify(snapshot, expected)\n    require(argv and argv[0]', 'value = json.loads((snapshot / "manifest.json").read_bytes())\n    require(argv and argv[0]', "test_recorded_backend_requires_verification", "recorded-backend-verification"),
         ("nonce-format", 'len(nonce) == 64 and all(char in "0123456789abcdef" for char in nonce)', 'True', "test_invalid_invocation_nonce_is_refused", "invalid-invocation-nonce"),
-        ("backend-signal", '0 <= result.returncode <= 255', 'True', "test_signalled_backend_is_terminal", "signalled-backend-refusal"),
+        ("backend-signal", '0 <= status <= 255', 'True', "test_signalled_backend_is_terminal", "signalled-backend-refusal"),
     ]
     for name, old, new, judge, marker in protocol_mutations:
         if original.count(old) != 1:

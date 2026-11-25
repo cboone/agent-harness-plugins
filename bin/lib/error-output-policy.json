@@ -101,6 +101,26 @@
       "reason": "Python checked runner component; command captures and failure causes are retained in JSON evidence."
     },
     {
+      "name": "plugins/review-pr-with-codex/scripts/checked_core.py",
+      "reason": "Generated Python copy of the checked process launch boundary, loaded by the snapshot launcher."
+    },
+    {
+      "name": "plugins/review-until-clean/scripts/checked_core.py",
+      "reason": "Generated Python copy of the checked process launch boundary, loaded by the snapshot launcher."
+    },
+    {
+      "name": "plugins/review-anti-patterns/scripts/checked_core.py",
+      "reason": "Generated Python copy of the checked process launch boundary, loaded by the snapshot launcher."
+    },
+    {
+      "name": "plugins/trim-comments/scripts/checked_core.py",
+      "reason": "Generated Python copy of the checked process launch boundary, loaded by the snapshot launcher."
+    },
+    {
+      "name": "plugins/trim-text/scripts/checked_core.py",
+      "reason": "Generated Python copy of the checked process launch boundary, loaded by the snapshot launcher."
+    },
+    {
       "name": "bin/check-review-validity.py",
       "reason": "Python source policy guard reads plugin prose and scope helper text without executing it."
     },

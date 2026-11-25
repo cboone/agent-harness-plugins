@@ -17,6 +17,7 @@ $ function tree() {
 >   mkdir -p -- "${root}/plugins/plant-defects/skills/plant-defects/references" "${root}/plugins/plant-defects/scripts"
 >   printf '%s\n' '# Helper snapshots' > "${root}/plugins/plant-defects/skills/plant-defects/references/helper-snapshots.md"
 >   printf '%s\n' '# Snapshot helper' > "${root}/plugins/plant-defects/scripts/helper-snapshot"
+>   printf '%s\n' '# Checked launch boundary' > "${root}/plugins/plant-defects/scripts/checked_core.py"
 >   mkdir -p -- "${root}/plugins/review-pr-with-codex/skills/review-pr-with-codex/references"
 >   printf '%s\n' '# Review scope validity' > "${root}/plugins/review-pr-with-codex/skills/review-pr-with-codex/references/scope-validity.md"
 >   mkdir -p -- "${root}/plugins/workmux/scripts"
@@ -39,7 +40,7 @@ $ function tree() {
 
 ```scrut
 $ cd "$(tree)" && "${BUILD_SHARED_REFERENCES_BIN}" && cmp "${source_file}" "${copy_file}" && echo identical
-Shared references: 19 copied (19 written).
+Shared references: 24 copied (24 written).
 identical
 ```
 
@@ -47,14 +48,14 @@ identical
 
 ```scrut
 $ cd "$(tree)" && "${BUILD_SHARED_REFERENCES_BIN}" > /dev/null && "${BUILD_SHARED_REFERENCES_BIN}"
-Shared references: 19 copied (0 written).
+Shared references: 24 copied (0 written).
 ```
 
 ## Rewrites a copy edited by hand
 
 ```scrut
 $ cd "$(tree)" && "${BUILD_SHARED_REFERENCES_BIN}" > /dev/null && printf '%s\n' 'edited' >> "${copy_file}" && "${BUILD_SHARED_REFERENCES_BIN}" && cmp "${source_file}" "${copy_file}" && echo identical
-Shared references: 19 copied (1 written).
+Shared references: 24 copied (1 written).
 identical
 ```
 
@@ -79,6 +80,11 @@ $ cd "$(tree)" && { "${BUILD_SHARED_REFERENCES_BIN}" --check; echo "exit ${?}"; 
 ::error::Shared reference copy 'plugins/review-anti-patterns/scripts/helper-snapshot' is missing; run make build
 ::error::Shared reference copy 'plugins/trim-comments/scripts/helper-snapshot' is missing; run make build
 ::error::Shared reference copy 'plugins/trim-text/scripts/helper-snapshot' is missing; run make build
+::error::Shared reference copy 'plugins/review-pr-with-codex/scripts/checked_core.py' is missing; run make build
+::error::Shared reference copy 'plugins/review-until-clean/scripts/checked_core.py' is missing; run make build
+::error::Shared reference copy 'plugins/review-anti-patterns/scripts/checked_core.py' is missing; run make build
+::error::Shared reference copy 'plugins/trim-comments/scripts/checked_core.py' is missing; run make build
+::error::Shared reference copy 'plugins/trim-text/scripts/checked_core.py' is missing; run make build
 ::error::Shared reference copy 'plugins/review-until-clean/skills/review-until-clean/references/scope-validity.md' is missing; run make build
 ::error::Shared reference copy 'plugins/review-anti-patterns/skills/review-anti-patterns/references/scope-validity.md' is missing; run make build
 ::error::Shared reference copy 'plugins/attention-log/scripts/owner-lock.bash' is missing; run make build
@@ -88,7 +94,7 @@ $ cd "$(tree)" && { "${BUILD_SHARED_REFERENCES_BIN}" --check; echo "exit ${?}"; 
 ::error::Shared reference copy 'plugins/trim-comments/skills/trim-comments/references/codex-exec.md' is missing; run make build
 ::error::Shared reference copy 'plugins/trim-text/skills/trim-text/references/codex-exec.md' is missing; run make build
 ::error::Shared reference copy 'plugins/attention-log/scripts/claude-transcript.jq' is missing; run make build
-19 shared reference error(s) found.
+24 shared reference error(s) found.
 exit 1
 not written
 ```

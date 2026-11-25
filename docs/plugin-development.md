@@ -364,7 +364,7 @@ A reference that skills in two plugins read lives in one plugin and is copied in
 
 The shared references and policy libraries are:
 
-- Verified helper snapshots: `plugins/plant-defects/scripts/helper-snapshot` and its `references/helper-snapshots.md` instructions are copied into review-pr-with-codex, review-until-clean, review-anti-patterns and both trims. This one implementation inventories complete bundles and checks SHA-256, modes and exact membership before helper invocations. Edit the plant-defects sources and regenerate every consumer.
+- Verified helper snapshots: `plugins/plant-defects/scripts/helper-snapshot`, its `references/helper-snapshots.md` instructions and the guarded launch boundary in `plugins/plant-defects/scripts/checked_core.py` are copied into review-pr-with-codex, review-until-clean, review-anti-patterns and both trims. The launcher verifies the bundle and loads the boundary from verified bytes before dispatch. Edit the plant-defects sources and regenerate every consumer.
 
 - Review scope validity: `plugins/review-pr-with-codex/skills/review-pr-with-codex/references/scope-validity.md`, copied to the reference directories of `review-until-clean` and `review-anti-patterns`. This canonical rule owns validity; consumers link to their bundled copy.
 

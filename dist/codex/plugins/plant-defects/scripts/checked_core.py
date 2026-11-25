@@ -170,7 +170,7 @@ def terminate_group(pid, requested_signal=signal.SIGKILL):
         pass
 
 
-def launch(argv, *, deadline=None, synchronous=False, **options):
+def launch(argv, *, deadline=None, synchronous=False, replace=False, **options):
     active = ACTIVE_DEADLINE.get()
     if active is not None:
         deadline = active if deadline is None else min(deadline, active)
@@ -181,6 +181,8 @@ def launch(argv, *, deadline=None, synchronous=False, **options):
         if synchronous:
             options.update(timeout=remaining(deadline, "process inspection"))
         remaining(ACTIVE_DEADLINE.get(), "process launch")
+        if replace:
+            return os.execvpe(argv[0], argv, options["env"])
         return operation(argv, **options)
     finally:
         ACTIVE_DEADLINE.reset(token)

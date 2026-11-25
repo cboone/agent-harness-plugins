@@ -12,7 +12,6 @@ import os
 from pathlib import Path
 import shutil
 import stat
-import subprocess
 import sys
 
 sys.dont_write_bytecode = True
@@ -134,6 +133,18 @@ def verify(snapshot, expected, file_ids=None):
     return value
 
 
+def launch_verified(snapshot, value, argv, env, *, replace=False):
+    entry = "scripts/checked_core.py"
+    require(entry in value["files"], "missing launch boundary in snapshot bundle")
+    path = snapshot.absolute() / "bundle" / entry
+    data, info = regular_file(path)
+    require(value["files"][entry] == dict(sha256=digest(data), mode=stat.S_IMODE(info.st_mode)),
+            "snapshot launch boundary changed while reading")
+    core = dict(__file__=str(path), __name__="checked_core")
+    exec(compile(data, str(path), "exec"), core)
+    return core["launch"](argv, deadline=core["deadline_after"](core["IO_LIMIT"]), replace=replace, env=env)
+
+
 def invoke(snapshot, expected, entry, args):
     value = verify(snapshot, expected)
     require(entry in value["files"], "entry is not a regular bundle member")
@@ -145,7 +156,7 @@ def invoke(snapshot, expected, entry, args):
     else:
         require(value["files"][entry]["mode"] & 0o111, "helper is not executable")
         command = [str(target), *args]
-    os.execvpe(command[0], command, env)
+    launch_verified(snapshot, value, command, env, replace=True)
 
 
 def environment(snapshot, expected, value):
@@ -223,11 +234,13 @@ def recorded_exec(snapshot, expected, directory, nonce, argv):
     write_invocation(directory, "started.json", dict(nonce=nonce))
     value = verify(snapshot, expected)
     require(argv and argv[0], "missing command")
-    result = subprocess.run(argv, env=environment(snapshot, expected, value), check=False)
-    require(0 <= result.returncode <= 255, "backend did not exit normally")
+    env = environment(snapshot, expected, value)
+    with launch_verified(snapshot, value, argv, env) as backend:
+        status = backend.wait()
+    require(0 <= status <= 255, "backend did not exit normally")
     write_invocation(directory, "backend.json", dict(nonce=nonce,
-                     helper_bundle=bundle_identity(value), exit_code=result.returncode))
-    return result.returncode
+                     helper_bundle=bundle_identity(value), exit_code=status))
+    return status
 
 
 def invocation_evidence(snapshot, expected, directory, nonce, status):
@@ -306,7 +319,8 @@ def main():
         elif args.command == "exec":
             value = verify(args.snapshot, args.manifest_sha256)
             require(args.argv and args.argv[0], "missing command")
-            os.execvpe(args.argv[0], args.argv, environment(args.snapshot, args.manifest_sha256, value))
+            env = environment(args.snapshot, args.manifest_sha256, value)
+            launch_verified(args.snapshot, value, args.argv, env, replace=True)
         else:
             invoke(args.snapshot, args.manifest_sha256, args.entry, args.args)
         return 0

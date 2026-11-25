@@ -1,8 +1,10 @@
 --- a/plugins/plant-defects/scripts/checked_core.py
 +++ b/plugins/plant-defects/scripts/checked_core.py
-@@ -151,5 +151,4 @@
+@@ -180,7 +180,6 @@
+         operation = subprocess.run if synchronous else subprocess.Popen
          if synchronous:
              options.update(timeout=remaining(deadline, "process inspection"))
 -        remaining(ACTIVE_DEADLINE.get(), "process launch")
+         if replace:
+             return os.execvpe(argv[0], argv, options["env"])
          return operation(argv, **options)
-     finally:
