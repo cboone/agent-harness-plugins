@@ -72,6 +72,17 @@ and remeasure either revised gate. [Forecast][gate]
 All five callers need migration, complete inputs, frozen-SHA validation,
 closed stdin and separate diagnostics.
 
+## Decision
+
+CONDUCTOR, 2026-11-25: option 2's direction, cut to its simplest form.
+
+- **Entry point:** a mandatory entry copies the complete bundle into the task's own folder at task start, verifies its hash, and runs with bytecode writes off. Run, render, verify and receipts all use that copy, delegated launches included. Resume keeps the folder, and the copy goes when the task's folder goes.
+- **Left out unless a measured need appears:** a shared store outside the caches, pins, promotion, cross-task collection and the `live` alias. Per-task copies remove the premature-collection risk and the shared-copy bytecode failure, and they bound disk use by the running tasks.
+- **Planted defects:** a bypass of the entry to a cache path, a cache replaced mid-run, a mismatched receipt bundle, and a bytecode write.
+- **Size:** one day. If it doesn't fit, split it: the entry point and `plant-defects` first, then the other callers migrate with #738's five-caller runner.
+- **Retires:** manual copying and hash checks, then the snapshot-only merge hold and lead confirmations, each switched off as coverage lands. Option 0 stays until then, and hook checks stay.
+- **Rank:** after Queue move piece 2, #738 (if Chris lets it go ahead on main's path) and Queue move piece 3, as its own workstream. This branch's process-group changes are dropped; its signal plants stay on the branch for the record.
+
 ## Recommendation
 
 Choose 2. It enforces cache survival and receipt continuity without coupling
