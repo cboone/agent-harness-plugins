@@ -14,6 +14,9 @@ $ source "${REPO_ROOT}/bin/lib/git-environment.bash" \
 $ function tree() {
 >   local root
 >   root="$(mktemp -d "${TMPDIR:-/tmp}/scrut.XXXXXX")"
+>   mkdir -p -- "${root}/plugins/plant-defects/skills/plant-defects/references" "${root}/plugins/plant-defects/scripts"
+>   printf '%s\n' '# Helper snapshots' > "${root}/plugins/plant-defects/skills/plant-defects/references/helper-snapshots.md"
+>   printf '%s\n' '# Snapshot helper' > "${root}/plugins/plant-defects/scripts/helper-snapshot"
 >   mkdir -p -- "${root}/plugins/review-pr-with-codex/skills/review-pr-with-codex/references"
 >   printf '%s\n' '# Review scope validity' > "${root}/plugins/review-pr-with-codex/skills/review-pr-with-codex/references/scope-validity.md"
 >   mkdir -p -- "${root}/plugins/workmux/scripts"
@@ -36,7 +39,7 @@ $ function tree() {
 
 ```scrut
 $ cd "$(tree)" && "${BUILD_SHARED_REFERENCES_BIN}" && cmp "${source_file}" "${copy_file}" && echo identical
-Shared references: 9 copied (9 written).
+Shared references: 19 copied (19 written).
 identical
 ```
 
@@ -44,14 +47,14 @@ identical
 
 ```scrut
 $ cd "$(tree)" && "${BUILD_SHARED_REFERENCES_BIN}" > /dev/null && "${BUILD_SHARED_REFERENCES_BIN}"
-Shared references: 9 copied (0 written).
+Shared references: 19 copied (0 written).
 ```
 
 ## Rewrites a copy edited by hand
 
 ```scrut
 $ cd "$(tree)" && "${BUILD_SHARED_REFERENCES_BIN}" > /dev/null && printf '%s\n' 'edited' >> "${copy_file}" && "${BUILD_SHARED_REFERENCES_BIN}" && cmp "${source_file}" "${copy_file}" && echo identical
-Shared references: 9 copied (1 written).
+Shared references: 19 copied (1 written).
 identical
 ```
 
@@ -66,6 +69,16 @@ passed
 
 ```scrut
 $ cd "$(tree)" && { "${BUILD_SHARED_REFERENCES_BIN}" --check; echo "exit ${?}"; } && test ! -e "${copy_file}" && echo "not written"
+::error::Shared reference copy 'plugins/review-pr-with-codex/skills/review-pr-with-codex/references/helper-snapshots.md' is missing; run make build
+::error::Shared reference copy 'plugins/review-until-clean/skills/review-until-clean/references/helper-snapshots.md' is missing; run make build
+::error::Shared reference copy 'plugins/review-anti-patterns/skills/review-anti-patterns/references/helper-snapshots.md' is missing; run make build
+::error::Shared reference copy 'plugins/trim-comments/skills/trim-comments/references/helper-snapshots.md' is missing; run make build
+::error::Shared reference copy 'plugins/trim-text/skills/trim-text/references/helper-snapshots.md' is missing; run make build
+::error::Shared reference copy 'plugins/review-pr-with-codex/scripts/helper-snapshot' is missing; run make build
+::error::Shared reference copy 'plugins/review-until-clean/scripts/helper-snapshot' is missing; run make build
+::error::Shared reference copy 'plugins/review-anti-patterns/scripts/helper-snapshot' is missing; run make build
+::error::Shared reference copy 'plugins/trim-comments/scripts/helper-snapshot' is missing; run make build
+::error::Shared reference copy 'plugins/trim-text/scripts/helper-snapshot' is missing; run make build
 ::error::Shared reference copy 'plugins/review-until-clean/skills/review-until-clean/references/scope-validity.md' is missing; run make build
 ::error::Shared reference copy 'plugins/review-anti-patterns/skills/review-anti-patterns/references/scope-validity.md' is missing; run make build
 ::error::Shared reference copy 'plugins/attention-log/scripts/owner-lock.bash' is missing; run make build
@@ -75,7 +88,7 @@ $ cd "$(tree)" && { "${BUILD_SHARED_REFERENCES_BIN}" --check; echo "exit ${?}"; 
 ::error::Shared reference copy 'plugins/trim-comments/skills/trim-comments/references/codex-exec.md' is missing; run make build
 ::error::Shared reference copy 'plugins/trim-text/skills/trim-text/references/codex-exec.md' is missing; run make build
 ::error::Shared reference copy 'plugins/attention-log/scripts/claude-transcript.jq' is missing; run make build
-9 shared reference error(s) found.
+19 shared reference error(s) found.
 exit 1
 not written
 ```
