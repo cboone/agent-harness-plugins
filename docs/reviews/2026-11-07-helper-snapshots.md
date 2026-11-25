@@ -1099,3 +1099,281 @@ were resolved as follows.
   and updates where the historical trim replies are stored.
 - `tests/scrut/build-review-checklists.md` takes main's multiline form
   of the same checklist fixture invocation and assertions.
+
+### Launch boundary stop
+
+The Git reset entries and `tests/fixtures/helper-invocation-setup` survived
+the merge. Version and marketplace checks found six forward version bumps,
+valid manifests across all 61 plugins and no hook changes.
+
+Signed commit `e83c00f2` routed all three launches through
+`checked_core.launch`. The launcher loads the guarded boundary from verified
+bytes. `run` and plain `exec` replace the launcher process. An
+`exec-recorded` launch uses a child and waits for its status. Five consuming
+plugins ship generated copies of the shared boundary.
+
+The timeout-budget document, including the existing launch audit, exited 0.
+In a disposable comparison with the merge tree, normal exits and backend
+SIGTERM outcomes matched. `run` and `exec` retained the launcher PID and
+propagated SIGTERM. `exec-recorded` used a child PID and refused a signalled
+backend with exit 78 and no backend record. The six guarded cases took
+8–11 ms longer in this sample.
+
+**Stopped on a change to launcher-only SIGINT cleanup.** A disposable test
+waited for an isolated backend to report ready, sent SIGINT only to the
+`exec-recorded` launcher, then released the backend after the launcher
+exited. Both launchers exited with SIGINT (Python subprocess status `-2`).
+The original `subprocess.run` terminated the backend, while the guarded
+`Popen.wait` let it complete after release. Neither wrote a backend record.
+The differential test exited 1. The fixture backend was released and
+finished. The branch retains the signed implementation for the design
+decision.
+
+### Deferred traversal finding
+
+Signed commit `ed7a8ee2` captures traversal output and checks the exit
+before creating aliases. The [find-status plant](../../2026-11-07-helper-invocation-setup-find-plants.json)
+injects a partial result followed by exit 37. The original fixture aliases
+are covered by a successful control. A discarded exit lets the mutant use
+the incomplete result, failing the named assertion. The copied-input
+baseline, red and restored checks exited 0, 1 and 0 in 0.043 s, 0.041 s and
+0.039 s. Both Git patch steps exited 0. The three observed verdicts are in
+the compatibility inventory.
+
+### Caller exits
+
+The branch path and `make validate` searches, excluded runner paths,
+individual Scrut logs and direct plant logs are in
+`/tmp/729b-evidence.JiL5gp/`. Named documents used the
+`make test-scrut SCRUT_TEST_DIR=tests/scrut/<file>` target. Most caller
+runs used Make's silent mode. Of 134 caller document candidates, 71 were
+held because they exercise excluded runners. The launcher-only SIGINT
+finding stopped the remaining caller run.
+
+| Scrut document                  |                          Exit |
+| ------------------------------- | ----------------------------: |
+| `anti-pattern-edit-worktree.md` |                             0 |
+| `attention-log.md`              |                             0 |
+| `backlog-gather.md`             |                             0 |
+| `base-resolution.md`            |                             0 |
+| `bash-empty-lists.md`           |                             0 |
+| `bugs-gather.md`                |                             0 |
+| `build-codex-marketplace.md`    |                             0 |
+| `build-review-checklists.md`    |                             0 |
+| `build-shared-references.md`    |                             0 |
+| `chain-adapters.md`             |                             0 |
+| `check-cross-references.md`     |                             0 |
+| `checked-inventory.md`          |                             0 |
+| `checked-timeout-budgets.md`    |                             0 |
+| `claude-validation.md`          |                             0 |
+| `codex-aspects.md`              |                             0 |
+| `codex-cleanup.md`              |                             0 |
+| `codex-failure-rollouts.md`     |                             0 |
+| `combined-worktrees.md`         |                             0 |
+| `copilot-fix-ancestry.md`       |                             0 |
+| `copilot-summary-contract.md`   |                             0 |
+| `default-branch-fallback.md`    |                             0 |
+| `environment-isolation.md`      | 143 (interrupted at the stop) |
+| `helper-invocations.md`         |                             0 |
+
+The initial `make lint` exited 0. The later exact-argv dry run exited 2 on
+34 manifest formatting warnings. Signed commit `712be003` applied
+Prettier and confirmed the JSON values stayed identical. The retry
+remained pending at the stop. `make validate` first exited 2 on missing
+Bash-audit language classifications for the copied Python modules. After
+adding those classifications, it exited 0 in 50.678 s. The process launch
+audit kept its original scope. Seven focused signal, tamper, refusal and
+record checks each exited 0 after correcting two direct test invocation
+errors.
+
+### Manifest scope
+
+The claimed set is the intersection of the branch diff against
+`origin/main` with each runnable manifest's path or declared inputs.
+There are **83 claimed** and **zero unclaimed**. All 254 declarations
+passed `git apply --check` after refreshing patch context. Nine claimed
+manifests have checks that invoke a restricted runner.
+
+<details>
+<summary>Claimed manifests</summary>
+
+- `2026-11-05-733-load-timeouts-plants.json`
+- `2026-11-07-helper-invocation-direct-library-plants.json`
+- `2026-11-07-helper-invocation-evidence-guard-plants.json`
+- `2026-11-07-helper-invocation-guard-presence-plants.json`
+- `2026-11-07-helper-invocation-library-guard-plants.json`
+- `2026-11-07-helper-invocation-load-stop-plants.json`
+- `2026-11-07-helper-invocation-plants.json`
+- `2026-11-07-helper-invocation-script-guard-plants.json`
+- `2026-11-07-helper-invocation-setup-find-plants.json`
+- `2026-11-07-helper-invocation-wrapped-settings-plants.json`
+- `2026-11-07-helper-snapshot-backend-identity-plants.json`
+- `2026-11-07-helper-snapshot-backend-producer-plants.json`
+- `2026-11-07-helper-snapshot-backend-signal-plants.json`
+- `2026-11-07-helper-snapshot-backend-status-plants.json`
+- `2026-11-07-helper-snapshot-backend-verification-plants.json`
+- `2026-11-07-helper-snapshot-cache-path-plants.json`
+- `2026-11-07-helper-snapshot-cleanup-status-producer-foreign-plants.json`
+- `2026-11-07-helper-snapshot-cleanup-status-producer-legacy-plants.json`
+- `2026-11-07-helper-snapshot-cleanup-status-producer-missing-plants.json`
+- `2026-11-07-helper-snapshot-conditional-source-plants.json`
+- `2026-11-07-helper-snapshot-context-producer-hash-plants.json`
+- `2026-11-07-helper-snapshot-context-producer-path-plants.json`
+- `2026-11-07-helper-snapshot-context-producer-plants.json`
+- `2026-11-07-helper-snapshot-core-producer-predicate-plants.json`
+- `2026-11-07-helper-snapshot-fixture-phase-plants.json`
+- `2026-11-07-helper-snapshot-fresh-invocation-plants.json`
+- `2026-11-07-helper-snapshot-gate-render-producer-plants.json`
+- `2026-11-07-helper-snapshot-gate-verify-producer-plants.json`
+- `2026-11-07-helper-snapshot-launcher-deletion-review-anti-patterns-plants.json`
+- `2026-11-07-helper-snapshot-launcher-deletion-trim-comments-plants.json`
+- `2026-11-07-helper-snapshot-launcher-deletion-trim-text-plants.json`
+- `2026-11-07-helper-snapshot-launcher-invalidity-review-anti-patterns-plants.json`
+- `2026-11-07-helper-snapshot-launcher-invalidity-trim-comments-plants.json`
+- `2026-11-07-helper-snapshot-launcher-invalidity-trim-text-plants.json`
+- `2026-11-07-helper-snapshot-launcher-transient-review-anti-patterns-plants.json`
+- `2026-11-07-helper-snapshot-launcher-transient-trim-comments-plants.json`
+- `2026-11-07-helper-snapshot-launcher-transient-trim-text-plants.json`
+- `2026-11-07-helper-snapshot-loaded-library-plants.json`
+- `2026-11-07-helper-snapshot-marker-shape-plants.json`
+- `2026-11-07-helper-snapshot-missing-backend-plants.json`
+- `2026-11-07-helper-snapshot-missing-marker-plants.json`
+- `2026-11-07-helper-snapshot-nonce-format-plants.json`
+- `2026-11-07-helper-snapshot-plant-producer-plants.json`
+- `2026-11-07-helper-snapshot-plants.json`
+- `2026-11-07-helper-snapshot-private-directory-plants.json`
+- `2026-11-07-helper-snapshot-private-record-plants.json`
+- `2026-11-07-helper-snapshot-reply-backend-status-plants.json`
+- `2026-11-07-helper-snapshot-reply-record-plants.json`
+- `2026-11-07-helper-snapshot-reply-record-shape-plants.json`
+- `2026-11-07-helper-snapshot-reserved-status-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-changes-after-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-changes-before-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-finish-after-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-finish-before-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-gate-after-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-gate-before-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-predicate-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-prompt-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-run-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-validate-plants.json`
+- `2026-11-07-helper-snapshot-snapshot-bytes-plants.json`
+- `2026-11-07-helper-snapshot-snapshot-modes-plants.json`
+- `2026-11-07-helper-snapshot-snapshot-producer-hash-plants.json`
+- `2026-11-07-helper-snapshot-snapshot-producer-version-plants.json`
+- `2026-11-07-helper-snapshot-stale-marker-plants.json`
+- `2026-11-07-helper-snapshot-status-producer-emission-plants.json`
+- `2026-11-07-helper-snapshot-status-producer-foreign-plants.json`
+- `2026-11-07-helper-snapshot-status-producer-legacy-plants.json`
+- `2026-11-07-helper-snapshot-status-producer-missing-plants.json`
+- `2026-11-07-helper-snapshot-terminal-refusal-plants.json`
+- `2026-11-07-helper-snapshot-write-private-plants.json`
+- `2026-11-07-installed-checklist-drift-plants.json`
+- `2026-11-07-repourl-stated-check-plants.json`
+- `2026-11-07-reviewer-confirmation-plants.json`
+- `2026-11-08-load-bounds-clock-real-grace-clock-plants.json`
+- `2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json`
+- `2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json`
+- `2026-11-08-load-bounds-readers-early-reader-1-plants.json`
+- `2026-11-08-load-bounds-readers-early-reader-5-plants.json`
+- `2026-11-24-779-inventory-plants.json`
+- `2026-11-24-779-verdicts-plants.json`
+- `review-scope-plants.json`
+- `review-validity-policy-plants.json`
+
+</details>
+
+Direct replays observed 18 baseline passes, 18 named red passes and 17
+patched green controls. All 35 restored checks passed. Formatting changed
+only the manifest bytes for ten of the 18 replayed manifests. The final
+in-progress replay detected that fingerprint change and exited 1 after
+its phases passed. These are direct observations on the copied inputs,
+with no exact-tree receipt. The remaining manifests were held or unrun.
+
+<details>
+<summary>Direct replay exits and seconds</summary>
+
+| Manifest                                                                        | Baseline exit / seconds |
+| ------------------------------------------------------------------------------- | ----------------------: |
+| `2026-11-07-helper-invocation-setup-find-plants.json`                           |               0 / 0.079 |
+| `2026-11-07-helper-snapshot-backend-identity-plants.json`                       |               0 / 0.876 |
+| `2026-11-07-helper-snapshot-backend-producer-plants.json`                       |               0 / 0.586 |
+| `2026-11-07-helper-snapshot-backend-signal-plants.json`                         |               0 / 0.447 |
+| `2026-11-07-helper-snapshot-backend-status-plants.json`                         |               0 / 0.434 |
+| `2026-11-07-helper-snapshot-backend-verification-plants.json`                   |               0 / 0.442 |
+| `2026-11-07-helper-snapshot-cleanup-status-producer-foreign-plants.json`        |               0 / 6.615 |
+| `2026-11-07-helper-snapshot-cleanup-status-producer-legacy-plants.json`         |               0 / 1.303 |
+| `2026-11-07-helper-snapshot-cleanup-status-producer-missing-plants.json`        |               0 / 4.707 |
+| `2026-11-07-helper-snapshot-conditional-source-plants.json`                     |               0 / 2.208 |
+| `2026-11-07-helper-snapshot-context-producer-hash-plants.json`                  |               0 / 0.492 |
+| `2026-11-07-helper-snapshot-context-producer-path-plants.json`                  |               0 / 0.568 |
+| `2026-11-07-helper-snapshot-context-producer-plants.json`                       |               0 / 0.483 |
+| `2026-11-07-helper-snapshot-fixture-phase-plants.json`                          |               0 / 0.245 |
+| `2026-11-07-helper-snapshot-fresh-invocation-plants.json`                       |               0 / 0.439 |
+| `2026-11-07-helper-snapshot-launcher-deletion-review-anti-patterns-plants.json` |               0 / 3.625 |
+| `2026-11-07-helper-snapshot-launcher-deletion-trim-comments-plants.json`        |               0 / 3.568 |
+| `2026-11-07-helper-snapshot-launcher-deletion-trim-text-plants.json`            |               0 / 3.572 |
+
+| Manifest and declaration                                                                                              | Phase   | Exit / seconds | Restored exit / seconds |
+| --------------------------------------------------------------------------------------------------------------------- | ------- | -------------: | ----------------------: |
+| `2026-11-07-helper-invocation-setup-find-plants` / `ignore-find-status`                                               | red     |      1 / 0.072 |               0 / 0.067 |
+| `2026-11-07-helper-snapshot-backend-identity-plants` / `backend-identity`                                             | red     |      1 / 0.863 |               0 / 0.864 |
+| `2026-11-07-helper-snapshot-backend-identity-plants` / `valid-context`                                                | control |      0 / 0.903 |               0 / 0.875 |
+| `2026-11-07-helper-snapshot-backend-producer-plants` / `backend-producer`                                             | red     |      1 / 0.589 |               0 / 0.574 |
+| `2026-11-07-helper-snapshot-backend-producer-plants` / `valid-context`                                                | control |      0 / 0.579 |               0 / 0.615 |
+| `2026-11-07-helper-snapshot-backend-signal-plants` / `backend-signal`                                                 | red     |      1 / 0.491 |               0 / 0.422 |
+| `2026-11-07-helper-snapshot-backend-signal-plants` / `valid-context`                                                  | control |      0 / 0.411 |               0 / 0.435 |
+| `2026-11-07-helper-snapshot-backend-status-plants` / `backend-status`                                                 | red     |      1 / 0.433 |               0 / 0.434 |
+| `2026-11-07-helper-snapshot-backend-status-plants` / `valid-context`                                                  | control |      0 / 0.441 |               0 / 0.438 |
+| `2026-11-07-helper-snapshot-backend-verification-plants` / `backend-verification`                                     | red     |      1 / 0.390 |               0 / 0.349 |
+| `2026-11-07-helper-snapshot-backend-verification-plants` / `valid-context`                                            | control |      0 / 0.365 |               0 / 0.346 |
+| `2026-11-07-helper-snapshot-cleanup-status-producer-foreign-plants` / `cleanup-status-producer-foreign`               | red     |      1 / 6.999 |               0 / 6.644 |
+| `2026-11-07-helper-snapshot-cleanup-status-producer-foreign-plants` / `valid-context`                                 | control |      0 / 7.142 |               0 / 6.744 |
+| `2026-11-07-helper-snapshot-cleanup-status-producer-legacy-plants` / `cleanup-status-producer-legacy`                 | red     |      1 / 1.190 |               0 / 1.340 |
+| `2026-11-07-helper-snapshot-cleanup-status-producer-legacy-plants` / `valid-context`                                  | control |      0 / 1.326 |               0 / 1.419 |
+| `2026-11-07-helper-snapshot-cleanup-status-producer-missing-plants` / `cleanup-status-producer-missing`               | red     |      1 / 4.625 |               0 / 4.510 |
+| `2026-11-07-helper-snapshot-cleanup-status-producer-missing-plants` / `valid-context`                                 | control |      0 / 4.630 |               0 / 4.529 |
+| `2026-11-07-helper-snapshot-conditional-source-plants` / `conditional-source`                                         | red     |      1 / 1.507 |               0 / 2.251 |
+| `2026-11-07-helper-snapshot-conditional-source-plants` / `valid-context`                                              | control |      0 / 2.248 |               0 / 2.318 |
+| `2026-11-07-helper-snapshot-context-producer-hash-plants` / `context-producer-hash`                                   | red     |      1 / 0.499 |               0 / 0.487 |
+| `2026-11-07-helper-snapshot-context-producer-hash-plants` / `valid-context`                                           | control |      0 / 0.488 |               0 / 0.482 |
+| `2026-11-07-helper-snapshot-context-producer-path-plants` / `context-producer-path`                                   | red     |      1 / 0.586 |               0 / 0.558 |
+| `2026-11-07-helper-snapshot-context-producer-path-plants` / `valid-context`                                           | control |      0 / 0.548 |               0 / 0.545 |
+| `2026-11-07-helper-snapshot-context-producer-plants` / `context-producer`                                             | red     |      1 / 0.479 |               0 / 0.477 |
+| `2026-11-07-helper-snapshot-context-producer-plants` / `valid-context`                                                | control |      0 / 0.474 |               0 / 0.490 |
+| `2026-11-07-helper-snapshot-fixture-phase-plants` / `fixture-phase`                                                   | red     |      1 / 0.235 |               0 / 0.235 |
+| `2026-11-07-helper-snapshot-fixture-phase-plants` / `valid-context`                                                   | control |      0 / 0.228 |               0 / 0.235 |
+| `2026-11-07-helper-snapshot-fresh-invocation-plants` / `fresh-invocation`                                             | red     |      1 / 0.482 |               0 / 0.438 |
+| `2026-11-07-helper-snapshot-fresh-invocation-plants` / `valid-context`                                                | control |      0 / 0.446 |               0 / 0.450 |
+| `2026-11-07-helper-snapshot-launcher-deletion-review-anti-patterns-plants` / `launcher-deletion-review-anti-patterns` | red     |      1 / 3.402 |               0 / 3.412 |
+| `2026-11-07-helper-snapshot-launcher-deletion-review-anti-patterns-plants` / `valid-context`                          | control |      0 / 3.518 |               0 / 3.636 |
+| `2026-11-07-helper-snapshot-launcher-deletion-trim-comments-plants` / `launcher-deletion-trim-comments`               | red     |      1 / 3.386 |               0 / 3.461 |
+| `2026-11-07-helper-snapshot-launcher-deletion-trim-comments-plants` / `valid-context`                                 | control |      0 / 3.492 |               0 / 3.521 |
+| `2026-11-07-helper-snapshot-launcher-deletion-trim-text-plants` / `launcher-deletion-trim-text`                       | red     |      1 / 3.306 |               0 / 3.552 |
+| `2026-11-07-helper-snapshot-launcher-deletion-trim-text-plants` / `valid-context`                                     | control |      0 / 3.470 |               0 / 3.614 |
+
+</details>
+
+### Proposed suite gate and dry run
+
+The [proposed suite gate](2026-11-25-helper-snapshot-gate.json) passed
+manifest, input and execution-plan validation. Its 94 steps have a
+combined deadline of 2,808 s. The tentative runtime is 1,485 s before
+fingerprinting or lock wait. It adds the observed light checks to the
+supplied 1,380 s measurement for `make test-all`.
+
+| Declared check               | Timing basis in seconds | Deadline in seconds | Exact-argv dry-run exit |
+| ---------------------------- | ----------------------: | ------------------: | ----------------------- |
+| `make lint`                  |                  20.777 |                  55 | 2, retry held           |
+| `make validate`              |                  50.678 |                 115 | Held after lint         |
+| `checked-timeout-budgets.md` |                  31.353 |                  85 | Held after lint         |
+| `checked-inventory.md`       |                   0.180 |                   5 | Held after lint         |
+| `build-shared-references.md` |                   1.561 |                  10 | Held after lint         |
+| Traversal check              |                   0.043 |                   5 | Held after lint         |
+| `make test-all`              |                   1,380 |               2,100 | Held by run limits      |
+| `/usr/bin/true`              |              Negligible |                   3 | Held after lint         |
+
+The dry run used the repository root and exact manifest argv. The gate,
+full suite and plant runner were not started. Plant gate proposals and
+remaining named checks are pending at the signal stop. The suite does
+not predict green.

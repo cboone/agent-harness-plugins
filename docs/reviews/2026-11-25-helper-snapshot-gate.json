@@ -1,0 +1,41 @@
+{
+  "checks": [
+    {
+      "argv": ["make", "lint"],
+      "timeout": 55,
+      "inputs": ["tree"]
+    },
+    {
+      "argv": ["make", "validate"],
+      "timeout": 115,
+      "inputs": ["tree"]
+    },
+    {
+      "argv": ["make", "test-scrut", "SCRUT_TEST_DIR=tests/scrut/checked-timeout-budgets.md"],
+      "timeout": 85,
+      "inputs": ["tree"]
+    },
+    {
+      "argv": ["make", "test-scrut", "SCRUT_TEST_DIR=tests/scrut/checked-inventory.md"],
+      "timeout": 5,
+      "inputs": ["tree"]
+    },
+    {
+      "argv": ["make", "test-scrut", "SCRUT_TEST_DIR=tests/scrut/build-shared-references.md"],
+      "timeout": 10,
+      "inputs": ["tree"]
+    },
+    {
+      "argv": ["bash", "-euo", "pipefail", "--", "docs/reviews/2026-11-07-helper-snapshot-plants/invocation-setup-find-check"],
+      "timeout": 5,
+      "inputs": ["tree"]
+    },
+    {
+      "argv": ["make", "test-all"],
+      "timeout": 2100,
+      "inputs": ["tree"]
+    }
+  ],
+  "action": ["/usr/bin/true"],
+  "action_timeout": 3
+}
