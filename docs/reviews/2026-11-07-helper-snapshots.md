@@ -1,5 +1,8 @@
 # Helper snapshot review ledger
 
+The helper snapshot launcher lands separately as #729 piece B on branch
+`fix/729-helper-snapshots`.
+
 Helper snapshot work resumed on the relayed design decision in message `75167f86-3a0b-4652-af52-ab12b12dcfea`. Implementation starts from frozen `00e115d6`, retaining the stopped records and review counts. Worker: `729-helper-snapshots`; conductor: TOOLING; profile: Codex `normal-max-default`. Verification and the remaining local order are pending.
 
 ## Evidence and launch history
@@ -222,7 +225,7 @@ Receipt `worker/focused-critical1/validation-gate/receipt.json` verifies complet
 
 ## Comment and prose trims
 
-Both report-only trim runs completed through owned trim-comments 3.0.1 and trim-text 1.3.1 instructions with `gpt-6.1-sol`, low effort, window 872000, read-only sandbox, approval never and web disabled. The completion receipt `worker/trims-1/gate/receipt.json` was verified against clean frozen `92547634` in the same strict call saving the reports and this entry. Exact replies are saved with the trim-comments and trim-text names beside this ledger.
+Both report-only trim runs completed through owned trim-comments 3.0.1 and trim-text 1.3.1 instructions with `gpt-6.1-sol`, low effort, window 872000, read-only sandbox, approval never and web disabled. The completion receipt `worker/trims-1/gate/receipt.json` was verified against clean frozen `92547634` in the same strict call saving the reports and this entry. The trim replies are on `fix/729-helper-snapshots`.
 
 Taken: remove the script count before the invocation examples; delete a README sentence repeating the surrounding permission explanation; rewrite the direct-capture comment; delete the different-producer receipt comment and the restart-selection comment, which repeat the following operations. The overlapping direct-capture proposal uses the comment review's clearer wording. No substantive proposal was declined. Generated shared copies and prose documents were outside the comment profile; shared copies were regenerated from their classified canonical sources. No production behavior changes. Source token preservation and final required checks remain pending.
 
@@ -830,3 +833,269 @@ commands excluded by the run limits. Their paths are in
 `blocked-scrut-paths.txt`. The ordered caller phase is incomplete, so plant
 replays, gate proposals and gate dry runs remain pending. The scoped
 receipt prediction is unverified.
+
+## Piece A verification
+
+The code split is based on `origin/main` at `f855ab29`. The historical
+review and prediction sections above describe the combined work. This
+section records the checks on the Git environment reset.
+
+The tracked-path search used every file in
+`git diff --name-only origin/main...HEAD` and searched separately for
+`make validate`, the Makefile's fixture entry points, and the scripts that
+source the reset. A's standalone fixtures keep the nine shared-reference
+copies present on main. The added shared-reference sources and corresponding
+19-copy expectations belong to the launcher.
+
+### Caller reruns after restoring the reset library
+
+The named documents ran as
+`make test-scrut SCRUT_TEST_DIR=tests/scrut/<file>.md`.
+`run-scrut-documents.md` used an absent lock path. The temporary copy of
+`heavy-suite-lock.md` used private stubs and omitted the aggregate target
+case that invokes `make test-all`.
+
+`checked-gate-plants*.md`, `checked-plant-guards-*.md`,
+`checked-gate.md`, `checked-plant.md` and `checked-python.md` were held
+under the runner exclusions. They have no rerun exits. The load-timeout
+baseline was held for the same reason. The fixture setup probes below ran
+before the review removed `tests/fixtures/helper-invocation-setup` from
+piece A. The snapshot plants that use it belong to piece B.
+
+| Scrut document                        | Exit | Seconds |
+| ------------------------------------- | ---- | ------- |
+| `anti-pattern-edit-worktree.md`       | 0    | 2.19    |
+| `backlog-gather.md`                   | 0    | 5.41    |
+| `base-resolution.md`                  | 0    | 4.97    |
+| `bash-empty-lists.md`                 | 0    | 0.49    |
+| `bugs-gather.md`                      | 0    | 38.62   |
+| `build-codex-marketplace.md`          | 0    | 1.17    |
+| `build-review-checklists.md`          | 0    | 2.68    |
+| `build-shared-references.md`          | 0    | 0.81    |
+| `chain-adapters.md`                   | 0    | 2.17    |
+| `check-cross-references.md`           | 0    | 3.43    |
+| `checked-inventory.md`                | 0    | 0.18    |
+| `checked-timeout-budgets.md`          | 0    | 29.42   |
+| `claude-validation.md`                | 0    | 4.69    |
+| `codex-aspects.md`                    | 0    | 69.73   |
+| `codex-cleanup.md`                    | 0    | 5.09    |
+| `codex-failure-rollouts.md`           | 0    | 31.43   |
+| `combined-worktrees.md`               | 0    | 4.11    |
+| `copilot-fix-ancestry.md`             | 0    | 3.00    |
+| `copilot-summary-contract.md`         | 0    | 2.79    |
+| `default-branch-fallback.md`          | 0    | 0.29    |
+| `environment-isolation.md`            | 0    | 278.97  |
+| `error-output-guard.md`               | 0    | 120.08  |
+| `git-worktree-stub.md`                | 0    | 0.46    |
+| `launch-workmux-options.md`           | 0    | 3.23    |
+| `launch-workmux-remote.md`            | 0    | 3.16    |
+| `launch-workmux-sockets.md`           | 0    | 2.96    |
+| `launch-workmux.md`                   | 0    | 32.10   |
+| `manage-resource-claims.md`           | 0    | 61.62   |
+| `merge-flow.md`                       | 0    | 5.30    |
+| `monitor-client-policy.md`            | 0    | 11.64   |
+| `monitor-dispatch.md`                 | 0    | 5.44    |
+| `notification-failures.md`            | 0    | 3.74    |
+| `notification-hooks.md`               | 0    | 0.33    |
+| `notification-load.md`                | 0    | 15.65   |
+| `notification-sounds.md`              | 0    | 18.49   |
+| `notification-tiers.md`               | 0    | 10.25   |
+| `notifications.md`                    | 0    | 44.80   |
+| `owner-call-contract.md`              | 0    | 0.63    |
+| `progress-model.md`                   | 0    | 0.98    |
+| `refusal-classifier-contract.md`      | 0    | 5.42    |
+| `repo-tooling.md`                     | 0    | 4.66    |
+| `report-board-bugs.md`                | 0    | 2.43    |
+| `report-board-head-freeing.md`        | 0    | 1.44    |
+| `report-board.md`                     | 0    | 14.85   |
+| `resolve-copilot-threads.md`          | 0    | 3.81    |
+| `review-corpus.md`                    | 0    | 18.63   |
+| `review-scope-disk-metadata.md`       | 0    | 3.60    |
+| `review-scope-raw.md`                 | 0    | 12.23   |
+| `review-scope-sparse.md`              | 0    | 4.30    |
+| `review-scope-submodule-consumers.md` | 0    | 104.59  |
+| `review-scope-submodules.md`          | 0    | 107.92  |
+| `review-scope-validity.md`            | 0    | 7.45    |
+| `review-scope.md`                     | 0    | 18.06   |
+| `run-scrut-documents.md`              | 0    | 8.88    |
+| `rust-toolchain-audit.md`             | 0    | 1.82    |
+| `validate-plugins-catalog.md`         | 0    | 214.63  |
+| `validate-plugins-codex-exec.md`      | 0    | 74.89   |
+| `validate-plugins-skills.md`          | 0    | 343.78  |
+| `watch-changes.md`                    | 0    | 12.32   |
+| `workmux-sandbox.md`                  | 0    | 81.17   |
+| `heavy-suite-lock.md` (stub cases)    | 0    | 3.438   |
+
+| Direct caller or probe  | Exit | Seconds |
+| ----------------------- | ---- | ------- |
+| `reset-probe`           | 0    | 0.039   |
+| `helper-fixture-setup`  | 0    | 0.016   |
+| `helper-fixture-repeat` | 0    | 0.016   |
+| `shell-inventory`       | 0    | 0.125   |
+| `ci-scrut-inventory`    | 0    | 0.043   |
+| `fixture-environments`  | 0    | 11.525  |
+| `fixture-review-paths`  | 0    | 0.98    |
+| `inventory-unit`        | 0    | 0.068   |
+| `ci-mirrors`            | 0    | 2.819   |
+
+The CI mirror probe generated the checklists and mirrors in a disposable
+Git checkout and checked for drift. The reset probe confirmed that Git and
+budget inputs are cleared and the three inherited helper variables persist.
+
+The following baseline checks ran directly in copies of their declared
+inputs. All declared output assertions matched.
+
+| Manifest baseline                                                                 | Exit | Seconds |
+| --------------------------------------------------------------------------------- | ---- | ------- |
+| `2026-11-07-installed-checklist-drift-plants.json`                                | 0    | 0.267   |
+| `2026-11-07-repourl-stated-check-plants.json`                                     | 0    | 2.589   |
+| `2026-11-07-reviewer-confirmation-plants.json`                                    | 0    | 0.267   |
+| `2026-11-08-load-bounds-clock-real-grace-clock-plants.json`                       | 0    | 5.116   |
+| `2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json`           | 0    | 6.62    |
+| `2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json` | 0    | 6.66    |
+| `2026-11-08-load-bounds-readers-early-reader-1-plants.json`                       | 0    | 0.208   |
+| `2026-11-08-load-bounds-readers-early-reader-5-plants.json`                       | 0    | 0.213   |
+| `review-scope-plants.json`                                                        | 0    | 6.902   |
+| `review-validity-policy-plants.json`                                              | 0    | 0.338   |
+
+### Plant scope and direct replay results
+
+The content-based inventory found 13 runnable manifests. Scope is the
+intersection of the working tree diff against `origin/main` and each
+manifest's declared inputs or the manifest path itself. One manifest is
+claimed. `2026-11-07-installed-checklist-drift-plants.json` is edited and
+declares the changed `bin/build-review-checklists` as an input.
+
+`bin/lib/git-environment.bash` matches `origin/main`. The other mentions of
+the three helper variables are in historical review records.
+
+The 12 unclaimed runnable manifests are:
+
+- `2026-11-05-733-load-timeouts-plants.json`
+- `2026-11-07-repourl-stated-check-plants.json`
+- `2026-11-07-reviewer-confirmation-plants.json`
+- `2026-11-08-load-bounds-clock-real-grace-clock-plants.json`
+- `2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json`
+- `2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json`
+- `2026-11-08-load-bounds-readers-early-reader-1-plants.json`
+- `2026-11-08-load-bounds-readers-early-reader-5-plants.json`
+- `2026-11-24-779-inventory-plants.json`
+- `2026-11-24-779-verdicts-plants.json`
+- `review-scope-plants.json`
+- `review-validity-policy-plants.json`
+
+There are no new manifests in piece A. The compatibility inventory
+therefore kept its current rows. The inventory unit and Scrut checks
+both passed.
+
+The replay tables below record the checks before restoring the reset library.
+Each completed replay ran the declared check in a copy of only the
+manifest inputs, checked and applied the patch against a private Git
+directory, then rematerialized the original bytes and modes and repeated
+the check. The expected assertion matched for each recorded red exit.
+An exit 0 for the middle phase marks a declared green control.
+
+| Manifest baseline                                                                 | Exit | Seconds |
+| --------------------------------------------------------------------------------- | ---- | ------- |
+| `2026-11-07-installed-checklist-drift-plants.json`                                | 0    | 0.419   |
+| `2026-11-07-repourl-stated-check-plants.json`                                     | 0    | 3.097   |
+| `2026-11-07-reviewer-confirmation-plants.json`                                    | 0    | 0.35    |
+| `2026-11-08-load-bounds-clock-real-grace-clock-plants.json`                       | 0    | 5.931   |
+| `2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json`           | 0    | 7.085   |
+| `2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json` | 0    | 6.843   |
+| `2026-11-08-load-bounds-readers-early-reader-1-plants.json`                       | 0    | 0.513   |
+| `2026-11-08-load-bounds-readers-early-reader-5-plants.json`                       | 0    | 0.505   |
+| `review-scope-plants.json`                                                        | 0    | 8.41    |
+| `review-validity-policy-plants.json`                                              | 0    | 0.552   |
+
+| Declaration                          | Patch check | Planted exit | Seconds | Restored exit | Seconds |
+| ------------------------------------ | ----------- | ------------ | ------- | ------------- | ------- |
+| `body-comparison-removed`            | 0           | 1            | 0.41    | 0             | 0.411   |
+| `ignore-explicit-url`                | 0           | 1            | 0.864   | 0             | 2.685   |
+| `keep-trailing-slash`                | 0           | 1            | 3.619   | 0             | 3.322   |
+| `old-alternative-suppression`        | 0           | 1            | 0.547   | 0             | 2.783   |
+| `absent-workflow-disabled`           | 0           | 50           | 0.325   | 0             | 0.337   |
+| `bootstrap-review-promise`           | 0           | 50           | 0.295   | 0             | 0.322   |
+| `codex-activation-overclaim`         | 0           | 50           | 0.33    | 0             | 0.365   |
+| `copilot-activation-overclaim`       | 0           | 50           | 0.314   | 0             | 0.314   |
+| `instruction-files-overclaim`        | 0           | 50           | 0.328   | 0             | 0.359   |
+| `old-codex-wording`                  | 0           | 50           | 0.322   | 0             | 0.302   |
+| `old-copilot-wording`                | 0           | 50           | 0.312   | 0             | 0.298   |
+| `readme-review-promise`              | 0           | 50           | 0.317   | 0             | 0.295   |
+| `report-partitions-omitted`          | 0           | 50           | 0.311   | 0             | 0.33    |
+| `wording-control`                    | 0           | 0            | 0.309   | 0             | 0.297   |
+| `workflow-inspection-omitted`        | 0           | 50           | 0.31    | 0             | 0.317   |
+| `real-grace-clock`                   | 0           | 1            | 33.915  | 0             | 5.245   |
+| `owner-finalizer-disabled`           | 0           | 1            | 6.04    | 0             | 7.003   |
+| `registration-diagnostic-suppressed` | 0           | 1            | 7.514   | 0             | 6.387   |
+| `early-reader-1`                     | 0           | 1            | 0.5     | 0             | 0.51    |
+| `early-reader-5`                     | 0           | 1            | 0.52    | 0             | 0.594   |
+| `base-message`                       | 0           | 0            | 7.148   | 0             | 9.186   |
+| `base-tip`                           | 0           | 1            | 0.982   | 0             | 8.005   |
+| `head`                               | 0           | 1            | 3.046   | 0             | 6.953   |
+| `head-judge`                         | 0           | 1            | 2.761   | 0             | 8.391   |
+| `membership`                         | 0           | 1            | 5.961   | 0             | 7.741   |
+| `merge-base`                         | 0           | 1            | 4.426   | 0             | 7.455   |
+| `differing-copy`                     | 0           | 1            | 0.242   | 0             | 0.601   |
+| `duplicate-wording`                  | 0           | 1            | 0.241   | 0             | 0.557   |
+| `encoding-error`                     | 0           | 1            | 0.647   | 0             | 0.509   |
+| `helper-quoted-test`                 | 0           | 1            | 0.234   | 0             | 0.576   |
+| `helper-ref`                         | 0           | 1            | 0.229   | 0             | 0.559   |
+| `negated-policy`                     | 0           | 0            | 0.576   | 0             | 0.605   |
+| `terminal-status`                    | 0           | 1            | 0.237   | 0             | 0.617   |
+| `traversal-error`                    | 0           | 1            | 0.507   | 0             | 0.524   |
+
+The `2026-11-05-733-load-timeouts-plants.json` check calls both restricted
+runners through its unit tests. All 44 assertion patches and its one
+control patch passed `git apply --check` in copied inputs. The baseline,
+red and restored phases remain unverified.
+
+### Piece A review round
+
+Applied one Important finding and two Nits from the review of `81f91498`.
+The branch search exited 1 with zero fixture references in the searched
+paths. The `find` status finding follows the fixture to piece B.
+
+Replayed the claimed checklist drift manifest in copies of its declared
+inputs. Its check exited 0 on the baseline, 1
+with `body-comparison-removed` applied and 0 after restoring
+the original inputs. All declared assertions matched. Git initialization,
+patch check and patch application each exited 0.
+
+### Proposed gate
+
+[The gate manifest](2026-11-24-git-environment-reset/gate.json) retains the
+existing deadlines. The schema, execution plan, input paths, plant
+declarations and wrapper syntax validated with exit 0. The light checks
+used the exact manifest argv from the repository root. The plant wrapper
+used an inert `uv` stub to check dispatch to the declared manifest and its
+variant names.
+
+| Gate check                         | Dry-run exit | Seconds                   | Deadline seconds |
+| ---------------------------------- | ------------ | ------------------------- | ---------------- |
+| `make lint`                        | 0            | 20.450                    | 52               |
+| `make validate`                    | 0            | 49.872                    | 110              |
+| Checklist drift dispatch (stubbed) | 0            | 0.205                     | 121              |
+| `make test-all`                    | Held         | 1,380 (prior measurement) | 2100             |
+| `/usr/bin/true`                    | 0            | 0.003                     | 3                |
+
+The predicted total is **1,455.2 s** before lock wait. It uses
+0.869 s for the direct checklist drift replay in place of
+stubbed dispatch time, and 3.956 s from the prior
+isolated fingerprint probe. The deadline total is **2,666 s**,
+including 56 fixed fingerprint steps. The full suite and gate verdict
+remain unverified.
+
+Historical caller and timing logs are in `/tmp/729a-trim-work`. The review
+round logs, exact argv and measurements are in `/tmp/729a-review.IMrBemc3`.
+
+## Piece B integration
+
+Merged `origin/main` at `f720e2f8` into `0b180b51`. The two conflicts
+were resolved as follows.
+
+- `docs/reviews/2026-11-07-helper-snapshots.md` takes main's shared
+  history and appended piece A verification. It retains the piece B stop
+  and updates where the historical trim replies are stored.
+- `tests/scrut/build-review-checklists.md` takes main's multiline form
+  of the same checklist fixture invocation and assertions.
