@@ -1,0 +1,21 @@
+{
+  "inputs": ["bin/lib/git-environment.bash", "docs/reviews/2026-11-07-helper-snapshot-plants/ignore-find-status.patch", "docs/reviews/2026-11-07-helper-snapshot-plants/invocation-setup-find-check", "tests/fixtures/helper-invocation-setup"],
+  "check": "docs/reviews/2026-11-07-helper-snapshot-plants/invocation-setup-find-check",
+  "timeout": 10,
+  "green": {
+    "exit_code": 0,
+    "contains": ["ASSERT: fixture restores instruction aliases\n", "ASSERT: fixture refuses partial traversal\n"],
+    "excludes": ["FAIL:"]
+  },
+  "variants": [
+    {
+      "name": "ignore-find-status",
+      "patch": "docs/reviews/2026-11-07-helper-snapshot-plants/ignore-find-status.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["ASSERT: fixture restores instruction aliases\n", "FAIL: fixture accepted a partial traversal\n"],
+        "excludes": ["ASSERT: fixture refuses partial traversal"]
+      }
+    }
+  ]
+}

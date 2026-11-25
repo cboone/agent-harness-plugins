@@ -48,6 +48,51 @@
       "legacy_verdict": true
     },
     {
+      "manifest": "2026-11-07-helper-invocation-setup-find-plants.json",
+      "phase": "baseline",
+      "wanted": {
+        "exit_code": 0,
+        "contains": ["ASSERT: fixture restores instruction aliases\n", "ASSERT: fixture refuses partial traversal\n"],
+        "excludes": ["FAIL:"]
+      },
+      "result": {
+        "exit_code": 0,
+        "stdout": "ASSERT: fixture restores instruction aliases\nASSERT: fixture refuses partial traversal\n",
+        "stderr": "find: injected traversal failure\n"
+      },
+      "legacy_verdict": true
+    },
+    {
+      "manifest": "2026-11-07-helper-invocation-setup-find-plants.json",
+      "phase": "red",
+      "wanted": {
+        "exit_code": 1,
+        "contains": ["ASSERT: fixture restores instruction aliases\n", "FAIL: fixture accepted a partial traversal\n"],
+        "excludes": ["ASSERT: fixture refuses partial traversal"]
+      },
+      "result": {
+        "exit_code": 1,
+        "stdout": "ASSERT: fixture restores instruction aliases\nFAIL: fixture accepted a partial traversal\n",
+        "stderr": "find: injected traversal failure\n"
+      },
+      "legacy_verdict": true
+    },
+    {
+      "manifest": "2026-11-07-helper-invocation-setup-find-plants.json",
+      "phase": "green",
+      "wanted": {
+        "exit_code": 0,
+        "contains": ["ASSERT: fixture restores instruction aliases\n", "ASSERT: fixture refuses partial traversal\n"],
+        "excludes": ["FAIL:"]
+      },
+      "result": {
+        "exit_code": 0,
+        "stdout": "ASSERT: fixture restores instruction aliases\nASSERT: fixture refuses partial traversal\n",
+        "stderr": "find: injected traversal failure\n"
+      },
+      "legacy_verdict": true
+    },
+    {
       "manifest": "review-scope-plants.json",
       "phase": "baseline",
       "wanted": {

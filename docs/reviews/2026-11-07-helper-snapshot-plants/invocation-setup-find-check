@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+fixture="$(pwd -P)/tests/fixtures/helper-invocation-setup"
+root="$(mktemp -d "${TMPDIR:-/tmp}/helper-invocation-find.XXXXXX")"
+trap 'rm -r -- "${root}"' EXIT
+mkdir -p "${root}"/{plugins,bin/lib,docs}
+cp bin/lib/git-environment.bash "${root}/bin/lib/"
+cd "${root}"
+touch plugins/AGENTS.md
+
+bash "${fixture}"
+[[ -L plugins/CLAUDE.md && "$(readlink plugins/CLAUDE.md)" == AGENTS.md ]]
+rm -- plugins/CLAUDE.md
+printf '%s\n' 'ASSERT: fixture restores instruction aliases'
+
+function find() {
+  printf '%s\n' plugins/AGENTS.md
+  printf '%s\n' 'find: injected traversal failure' >&2
+  return 37
+}
+export -f find
+status=0
+bash "${fixture}" || status=$?
+if [[ "${status}" != 37 || -L plugins/CLAUDE.md ]]; then
+  printf '%s\n' 'FAIL: fixture accepted a partial traversal'
+  exit 1
+fi
+printf '%s\n' 'ASSERT: fixture refuses partial traversal'

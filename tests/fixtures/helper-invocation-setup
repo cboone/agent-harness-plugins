@@ -6,6 +6,8 @@ source bin/lib/git-environment.bash
 
 # The plant runner copies regular files; restore repository instruction aliases.
 [[ ! -e .git ]]
+instructions="$(find plugins bin docs -type f -name AGENTS.md -print)"
+[[ -n "${instructions}" ]] || exit 0
 while IFS= read -r instruction; do
   alias_path="${instruction%/*}/CLAUDE.md"
   if [[ -e "${alias_path}" || -L "${alias_path}" ]]; then
@@ -13,4 +15,4 @@ while IFS= read -r instruction; do
   else
     ln -s AGENTS.md "${alias_path}"
   fi
-done < <(find plugins bin docs -type f -name AGENTS.md -print)
+done <<< "${instructions}"

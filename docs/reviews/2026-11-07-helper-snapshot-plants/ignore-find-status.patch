@@ -1,0 +1,10 @@
+diff --git a/tests/fixtures/helper-invocation-setup b/tests/fixtures/helper-invocation-setup
+--- a/tests/fixtures/helper-invocation-setup
++++ b/tests/fixtures/helper-invocation-setup
+@@ -7,5 +7,5 @@
+ # The plant runner copies regular files; restore repository instruction aliases.
+ [[ ! -e .git ]]
+-instructions="$(find plugins bin docs -type f -name AGENTS.md -print)"
++instructions="$(find plugins bin docs -type f -name AGENTS.md -print)" || true
+ [[ -n "${instructions}" ]] || exit 0
+ while IFS= read -r instruction; do
