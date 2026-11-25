@@ -653,3 +653,180 @@ its original inputs from the merge.
 | `unknown-final-state-accepted`     | `FAIL: test_inspection_failure_retains_subprocess_diagnostics`       | 1 (2.224 s)        | 0 (40.922 s)            |
 | `kill-reserve-consumed`            | `FAIL: test_inspection_failure_retains_subprocess_diagnostics`       | 1 (2.201 s)        | 0 (40.765 s)            |
 | `reconciliation-accepts-live-work` | `FAIL: test_reconciliation_refuses_survivors_and_unknown_identities` | 1 (38.895 s)       | 0 (40.613 s)            |
+
+## Merge of the split compatibility checks on November 24
+
+Signed merge `62ef99af` joined `b650952a` and `origin/main` at `f855ab29`.
+Git merged the compatibility data automatically. The existing branch rows and
+the incoming inventory and verdict rows passed the inventory unit test and
+`tests/scrut/checked-inventory.md` with exit 0. No fixture rows needed editing.
+The marketplace and versions matched for all 61 plugins.
+
+### Scoped manifest inventory
+
+The comparison used `git diff --name-only origin/main...HEAD`. The claimed
+set includes every committed runnable manifest that the branch adds or
+changes, and any manifest with a changed declared input or patch target.
+Patch targets were read with Git's patch parser. The per-manifest reasons
+and concrete paths are in the worker mailbox's
+`predict-2026-11-24c/manifest-scope.json`.
+
+There are 82 claimed manifests and zero unclaimed runnable manifests.
+Historical JSON records do not meet the runnable manifest shape.
+
+<details>
+<summary>Claimed manifests</summary>
+
+- `2026-11-05-733-load-timeouts-plants.json`
+- `2026-11-07-helper-invocation-direct-library-plants.json`
+- `2026-11-07-helper-invocation-evidence-guard-plants.json`
+- `2026-11-07-helper-invocation-guard-presence-plants.json`
+- `2026-11-07-helper-invocation-library-guard-plants.json`
+- `2026-11-07-helper-invocation-load-stop-plants.json`
+- `2026-11-07-helper-invocation-plants.json`
+- `2026-11-07-helper-invocation-script-guard-plants.json`
+- `2026-11-07-helper-invocation-wrapped-settings-plants.json`
+- `2026-11-07-helper-snapshot-backend-identity-plants.json`
+- `2026-11-07-helper-snapshot-backend-producer-plants.json`
+- `2026-11-07-helper-snapshot-backend-signal-plants.json`
+- `2026-11-07-helper-snapshot-backend-status-plants.json`
+- `2026-11-07-helper-snapshot-backend-verification-plants.json`
+- `2026-11-07-helper-snapshot-cache-path-plants.json`
+- `2026-11-07-helper-snapshot-cleanup-status-producer-foreign-plants.json`
+- `2026-11-07-helper-snapshot-cleanup-status-producer-legacy-plants.json`
+- `2026-11-07-helper-snapshot-cleanup-status-producer-missing-plants.json`
+- `2026-11-07-helper-snapshot-conditional-source-plants.json`
+- `2026-11-07-helper-snapshot-context-producer-hash-plants.json`
+- `2026-11-07-helper-snapshot-context-producer-path-plants.json`
+- `2026-11-07-helper-snapshot-context-producer-plants.json`
+- `2026-11-07-helper-snapshot-core-producer-predicate-plants.json`
+- `2026-11-07-helper-snapshot-fixture-phase-plants.json`
+- `2026-11-07-helper-snapshot-fresh-invocation-plants.json`
+- `2026-11-07-helper-snapshot-gate-render-producer-plants.json`
+- `2026-11-07-helper-snapshot-gate-verify-producer-plants.json`
+- `2026-11-07-helper-snapshot-launcher-deletion-review-anti-patterns-plants.json`
+- `2026-11-07-helper-snapshot-launcher-deletion-trim-comments-plants.json`
+- `2026-11-07-helper-snapshot-launcher-deletion-trim-text-plants.json`
+- `2026-11-07-helper-snapshot-launcher-invalidity-review-anti-patterns-plants.json`
+- `2026-11-07-helper-snapshot-launcher-invalidity-trim-comments-plants.json`
+- `2026-11-07-helper-snapshot-launcher-invalidity-trim-text-plants.json`
+- `2026-11-07-helper-snapshot-launcher-transient-review-anti-patterns-plants.json`
+- `2026-11-07-helper-snapshot-launcher-transient-trim-comments-plants.json`
+- `2026-11-07-helper-snapshot-launcher-transient-trim-text-plants.json`
+- `2026-11-07-helper-snapshot-loaded-library-plants.json`
+- `2026-11-07-helper-snapshot-marker-shape-plants.json`
+- `2026-11-07-helper-snapshot-missing-backend-plants.json`
+- `2026-11-07-helper-snapshot-missing-marker-plants.json`
+- `2026-11-07-helper-snapshot-nonce-format-plants.json`
+- `2026-11-07-helper-snapshot-plant-producer-plants.json`
+- `2026-11-07-helper-snapshot-plants.json`
+- `2026-11-07-helper-snapshot-private-directory-plants.json`
+- `2026-11-07-helper-snapshot-private-record-plants.json`
+- `2026-11-07-helper-snapshot-reply-backend-status-plants.json`
+- `2026-11-07-helper-snapshot-reply-record-plants.json`
+- `2026-11-07-helper-snapshot-reply-record-shape-plants.json`
+- `2026-11-07-helper-snapshot-reserved-status-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-changes-after-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-changes-before-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-finish-after-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-finish-before-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-gate-after-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-gate-before-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-predicate-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-prompt-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-run-plants.json`
+- `2026-11-07-helper-snapshot-scope-producer-validate-plants.json`
+- `2026-11-07-helper-snapshot-snapshot-bytes-plants.json`
+- `2026-11-07-helper-snapshot-snapshot-modes-plants.json`
+- `2026-11-07-helper-snapshot-snapshot-producer-hash-plants.json`
+- `2026-11-07-helper-snapshot-snapshot-producer-version-plants.json`
+- `2026-11-07-helper-snapshot-stale-marker-plants.json`
+- `2026-11-07-helper-snapshot-status-producer-emission-plants.json`
+- `2026-11-07-helper-snapshot-status-producer-foreign-plants.json`
+- `2026-11-07-helper-snapshot-status-producer-legacy-plants.json`
+- `2026-11-07-helper-snapshot-status-producer-missing-plants.json`
+- `2026-11-07-helper-snapshot-terminal-refusal-plants.json`
+- `2026-11-07-helper-snapshot-write-private-plants.json`
+- `2026-11-07-installed-checklist-drift-plants.json`
+- `2026-11-07-repourl-stated-check-plants.json`
+- `2026-11-07-reviewer-confirmation-plants.json`
+- `2026-11-08-load-bounds-clock-real-grace-clock-plants.json`
+- `2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json`
+- `2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json`
+- `2026-11-08-load-bounds-readers-early-reader-1-plants.json`
+- `2026-11-08-load-bounds-readers-early-reader-5-plants.json`
+- `2026-11-24-779-inventory-plants.json`
+- `2026-11-24-779-verdicts-plants.json`
+- `review-scope-plants.json`
+- `review-validity-policy-plants.json`
+
+</details>
+
+### Caller results and stop
+
+Each listed Scrut document ran as `make test-scrut SCRUT_TEST_DIR=tests/scrut/<file>`.
+The numbers are process exits. The expanded tracked-file caller search,
+blocked path list, individual logs and direct-command exits are in the
+worker mailbox's `predict-2026-11-24c/` directory.
+
+| Scrut document                |      Exit |
+| ----------------------------- | --------: |
+| `base-resolution.md`          |         0 |
+| `bugs-gather.md`              |         0 |
+| `build-codex-marketplace.md`  |         0 |
+| `build-review-checklists.md`  |         0 |
+| `build-shared-references.md`  | 2, then 0 |
+| `check-cross-references.md`   |         0 |
+| `checked-inventory.md`        |         0 |
+| `checked-timeout-budgets.md`  |         2 |
+| `codex-aspects.md`            |         0 |
+| `environment-isolation.md`    |         0 |
+| `helper-invocations.md`       |         0 |
+| `repo-tooling.md`             |         0 |
+| `review-scope-validity.md`    |         0 |
+| `validate-plugins-catalog.md` |         0 |
+| `validate-plugins-skills.md`  |       143 |
+
+The shared-reference fixture initially missed the two canonical snapshot
+sources. Adding them and asserting all 19 copies restored all 11 tests.
+
+| Direct check                                   | Exit |
+| ---------------------------------------------- | ---: |
+| Inventory unit test                            |    0 |
+| Snapshot judge unit test                       |    0 |
+| Split inventory fixture in the full checkout   |    1 |
+| Split inventory copy setup, first attempt      |  127 |
+| Split inventory fixture in its declared copy   |    0 |
+| Split verdict fixture                          |    0 |
+| CI Scrut document inventory                    |    0 |
+| CI generated-mirror check in a disposable copy |    0 |
+| `bin/validate-json`                            |    0 |
+| `bin/check-fixture-environments`               |    0 |
+| `uv run --script bin/check-review-validity.py` |    0 |
+| `bin/validate-plugins` with the CI environment |    0 |
+| `bin/validate-claude-plugins`                  |    0 |
+| `make lint`                                    |    0 |
+| `make validate`                                |    0 |
+| Launch boundary assertion on `origin/main`     |    0 |
+| Launch boundary assertion on the merged tree   |    1 |
+
+The inventory fixture assumes its manifest's copied inputs. The full checkout
+contains additional manifests that the fixture deliberately filters out of its
+expected rows. The first copy attempt shadowed zsh's path variable and failed
+before running the fixture. The declared-input retry passed.
+
+The timeout-budget caller found a cross-issue contract conflict. The existing
+audit requires one guarded process launch boundary in the plant scripts.
+The snapshot launcher's verified helper invocation and plain `exec` replace the
+launcher process, while `exec-recorded` waits for the backend to record its
+status. The audit flags lines 148, 226 and 309 in `helper-snapshot`.
+The focused assertion passed on `f855ab29` and failed on the merged tree.
+Changing the deadline or process semantics, or narrowing the guard to exclude
+the snapshot launcher, requires a decision on the existing supervision contract.
+
+The caller run stopped at that failure and interrupted the in-flight
+`validate-plugins-skills.md` run. Some other caller documents also execute
+commands excluded by the run limits. Their paths are in
+`blocked-scrut-paths.txt`. The ordered caller phase is incomplete, so plant
+replays, gate proposals and gate dry runs remain pending. The scoped
+receipt prediction is unverified.
