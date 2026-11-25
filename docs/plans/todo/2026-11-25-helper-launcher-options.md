@@ -105,8 +105,8 @@ rollout to process-group changes. Keep 0 until rollout covers affected tasks.
 | 7   | Accepted and changed. Five-caller migration under every option.       |
 
 [issue]: https://github.com/cboone/agent-harness-plugins/issues/729
-[ledger]: ../reviews/2026-11-07-helper-snapshots.md
+[ledger]: ../../reviews/2026-11-07-helper-snapshots.md
 [prs]: https://github.com/cboone/agent-harness-plugins/pulls?q=is%3Apr+updated%3A%3E%3D2026-11-04
-[gate]: ../reviews/2026-11-07-helper-snapshots.md#proposed-suite-gate
-[live]: todo/2026-11-05-live-release-tag.md
+[gate]: ../../reviews/2026-11-07-helper-snapshots.md#proposed-suite-gate
+[live]: 2026-11-05-live-release-tag.md
 [runner]: https://github.com/cboone/agent-harness-plugins/issues/738
