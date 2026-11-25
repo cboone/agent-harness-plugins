@@ -293,7 +293,6 @@ def main():
         ("write-private", 'os.fchmod(stream.fileno(), 0o600)', 'os.fchmod(stream.fileno(), 0o644)', "test_invocation_records_are_private", "private-invocation-record"),
         ("backend-verification", 'value = verify(snapshot, expected)\n    require(argv and argv[0]', 'value = json.loads((snapshot / "manifest.json").read_bytes())\n    require(argv and argv[0]', "test_recorded_backend_requires_verification", "recorded-backend-verification"),
         ("nonce-format", 'len(nonce) == 64 and all(char in "0123456789abcdef" for char in nonce)', 'True', "test_invalid_invocation_nonce_is_refused", "invalid-invocation-nonce"),
-        ("backend-signal", '0 <= status <= 255', 'True', "test_signalled_backend_is_terminal", "signalled-backend-refusal"),
     ]
     for name, old, new, judge, marker in protocol_mutations:
         if original.count(old) != 1:
@@ -301,6 +300,15 @@ def main():
         changed = original.replace(old, new)
         extra.append((name, "".join(difflib.unified_diff(original.splitlines(keepends=True), changed.splitlines(keepends=True), fromfile="a/"+source, tofile="b/"+source)), judge, marker))
         lifecycle_judges[name] = judge
+    core_source = (ROOT / core).read_text()
+    reraise = "os.kill(os.getpid(), signum)"
+    if core_source.count(reraise) != 1:
+        raise ValueError("backend signal mutation anchor changed")
+    exit_one = core_source.replace(reraise, "raise SystemExit(1)")
+    patch = difflib.unified_diff(core_source.splitlines(keepends=True), exit_one.splitlines(keepends=True),
+                                 fromfile="a/" + core, tofile="b/" + core)
+    extra.append(("backend-signal", "".join(patch), "test_signalled_backend_is_terminal", "signalled-backend-status"))
+    lifecycle_judges["backend-signal"] = "test_signalled_backend_is_terminal"
     if original.count('require(not any(directory.iterdir()),') != 1 or original.count('.open("xb") as stream:') != 2:
         raise ValueError("fresh invocation mutation anchor changed")
     changed = original.replace('require(not any(directory.iterdir()),', 'require(True,')

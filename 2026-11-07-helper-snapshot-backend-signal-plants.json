@@ -159,7 +159,7 @@
       "patch": "docs/reviews/2026-11-07-helper-snapshot-plants/backend-signal.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["FAIL: test_signalled_backend_is_terminal", "AssertionError", "signalled-backend-refusal"]
+        "contains": ["FAIL: test_signalled_backend_is_terminal", "AssertionError", "signalled-backend-status"]
       }
     }
   ],

@@ -170,13 +170,45 @@ def terminate_group(pid, requested_signal=signal.SIGKILL):
         pass
 
 
-def launch(argv, *, deadline=None, synchronous=False, replace=False, **options):
+def launch(argv, *, deadline=None, synchronous=False, replace=False, forward_signals=False, **options):
     active = ACTIVE_DEADLINE.get()
     if active is not None:
         deadline = active if deadline is None else min(deadline, active)
     require(deadline is not None, "process launch requires an active deadline")
     token = ACTIVE_DEADLINE.set(deadline)
     try:
+        if forward_signals:
+            child = None
+            pending = []
+            handlers = {}
+
+            def forward(signum, _frame):
+                if child is None:
+                    pending.append(signum)
+                elif child.returncode is None:
+                    terminate_group(child.pid, signum)
+
+            try:
+                # Buffer signals during spawn without passing a blocked mask to the backend.
+                for signum in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
+                    previous = signal.getsignal(signum)
+                    signal.signal(signum, forward)
+                    handlers[signum] = previous
+                remaining(deadline, "process launch")
+                with subprocess.Popen(argv, start_new_session=True, **options) as child:
+                    for signum in pending:
+                        forward(signum, None)
+                    status = child.wait()
+                if status < 0:
+                    signum = -status
+                    if signum != signal.SIGKILL:
+                        signal.signal(signum, signal.SIG_DFL)
+                    signal.pthread_sigmask(signal.SIG_UNBLOCK, {signum})
+                    os.kill(os.getpid(), signum)
+                return status
+            finally:
+                for signum, previous in handlers.items():
+                    signal.signal(signum, previous)
         operation = subprocess.run if synchronous else subprocess.Popen
         if synchronous:
             options.update(timeout=remaining(deadline, "process inspection"))

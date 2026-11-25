@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -543,7 +544,7 @@ checker(str(caller))
         result = self.command("exec-recorded", self.snapshot, self.hash, directory, "a" * 64,
                               sys.executable, "-B", "-c", "import os,signal; os.kill(os.getpid(),signal.SIGTERM)",
                               launcher=self.launcher)
-        self.assertEqual(result.returncode, 78, "signalled-backend-refusal")
+        self.assertEqual(result.returncode, -signal.SIGTERM, "signalled-backend-status")
         self.assertFalse((directory / "backend.json").exists(), "signalled-backend-record")
 
     def test_invalid_reply_record_is_refused(self):

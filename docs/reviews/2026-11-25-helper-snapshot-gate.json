@@ -2,17 +2,22 @@
   "checks": [
     {
       "argv": ["make", "lint"],
-      "timeout": 55,
+      "timeout": 60,
       "inputs": ["tree"]
     },
     {
       "argv": ["make", "validate"],
-      "timeout": 115,
+      "timeout": 125,
+      "inputs": ["tree"]
+    },
+    {
+      "argv": ["make", "test-scrut", "SCRUT_TEST_DIR=tests/scrut/checked-launch-signals.md"],
+      "timeout": 5,
       "inputs": ["tree"]
     },
     {
       "argv": ["make", "test-scrut", "SCRUT_TEST_DIR=tests/scrut/checked-timeout-budgets.md"],
-      "timeout": 85,
+      "timeout": 75,
       "inputs": ["tree"]
     },
     {

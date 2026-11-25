@@ -142,7 +142,8 @@ def launch_verified(snapshot, value, argv, env, *, replace=False):
             "snapshot launch boundary changed while reading")
     core = dict(__file__=str(path), __name__="checked_core")
     exec(compile(data, str(path), "exec"), core)
-    return core["launch"](argv, deadline=core["deadline_after"](core["IO_LIMIT"]), replace=replace, env=env)
+    return core["launch"](argv, deadline=core["deadline_after"](core["IO_LIMIT"]), replace=replace,
+                          forward_signals=not replace, env=env)
 
 
 def invoke(snapshot, expected, entry, args):
@@ -235,8 +236,7 @@ def recorded_exec(snapshot, expected, directory, nonce, argv):
     value = verify(snapshot, expected)
     require(argv and argv[0], "missing command")
     env = environment(snapshot, expected, value)
-    with launch_verified(snapshot, value, argv, env) as backend:
-        status = backend.wait()
+    status = launch_verified(snapshot, value, argv, env)
     require(0 <= status <= 255, "backend did not exit normally")
     write_invocation(directory, "backend.json", dict(nonce=nonce,
                      helper_bundle=bundle_identity(value), exit_code=status))

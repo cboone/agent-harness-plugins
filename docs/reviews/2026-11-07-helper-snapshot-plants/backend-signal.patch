@@ -1,11 +1,11 @@
---- a/plugins/plant-defects/scripts/helper-snapshot
-+++ b/plugins/plant-defects/scripts/helper-snapshot
-@@ -237,7 +237,7 @@
-     env = environment(snapshot, expected, value)
-     with launch_verified(snapshot, value, argv, env) as backend:
-         status = backend.wait()
--    require(0 <= status <= 255, "backend did not exit normally")
-+    require(True, "backend did not exit normally")
-     write_invocation(directory, "backend.json", dict(nonce=nonce,
-                      helper_bundle=bundle_identity(value), exit_code=status))
-     return status
+--- a/plugins/plant-defects/scripts/checked_core.py
++++ b/plugins/plant-defects/scripts/checked_core.py
+@@ -204,7 +204,7 @@
+                     if signum != signal.SIGKILL:
+                         signal.signal(signum, signal.SIG_DFL)
+                     signal.pthread_sigmask(signal.SIG_UNBLOCK, {signum})
+-                    os.kill(os.getpid(), signum)
++                    raise SystemExit(1)
+                 return status
+             finally:
+                 for signum, previous in handlers.items():
