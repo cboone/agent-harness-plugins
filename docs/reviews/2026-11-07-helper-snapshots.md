@@ -1572,3 +1572,46 @@ root.
 
 The overall prediction is red because the containment probe found a
 live backend after the enclosing supervisor reached SIGKILL.
+
+## Piece B option (a) parity stop
+
+On macOS 26.7.3, a disposable copy of `f7422e4a` used the old `exec`
+entry as the parity reference. It replaced the launcher PID with the
+backend. The carried `exec-recorded` candidate launched a separate
+backend group. A disposable variant kept the backend in the launcher
+group and forwarded to the backend PID. The backend counted each
+handler entry, then restored the default disposition and raised the
+signal to report its termination status. An unsignalled backend
+exited 90 on release.
+
+| Signal  | Target        | Old exec count / status | Carried count / status | Same group count / status | Forwarding suppressed count / status |
+| ------- | ------------- | ----------------------: | ---------------------: | ------------------------: | -----------------------------------: |
+| SIGHUP  | Launcher PID  |                  1 / -1 |                 1 / -1 |                    1 / -1 |                               0 / 90 |
+| SIGHUP  | Process group |                  1 / -1 |                 1 / -1 |                    2 / -1 |                               1 / -1 |
+| SIGINT  | Launcher PID  |                  1 / -2 |                 1 / -2 |                    1 / -2 |                               0 / 90 |
+| SIGINT  | Process group |                  1 / -2 |                 1 / -2 |                    2 / -2 |                               1 / -2 |
+| SIGTERM | Launcher PID  |                 1 / -15 |                1 / -15 |                   1 / -15 |                               0 / 90 |
+| SIGTERM | Process group |                 1 / -15 |                1 / -15 |                   2 / -15 |                              1 / -15 |
+
+The probe stopped the launcher during same-group delivery and resumed
+it after the backend counted the first signal. This exercises the
+schedule where the backend handles the original before the launcher
+can forward. The count-and-status assertion exited 1 for the
+same-group duplicate and 0 for the old exec and suppression controls.
+The suppression control's launcher-only assertion exited 1. The
+`exec-recorded` entry on `f7422e4a` was also measured. Its backend
+counts were 0 for launcher-only and 1 for group delivery, with the
+launcher's expected signal status in both cases.
+
+The `SA_SIGINFO` probe saw the same signal number, code, sender PID
+and sender UID from `kill(pid, sig)` and `killpg(pgid, sig)` for
+each signal. The launcher has no delivery-scope field to decide
+whether to forward. [Apple XNU signal implementation](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/kern/kern_sig.c).
+
+Raw observations and the probe sources are in
+`/tmp/729b-parity.6GRfo0/`. The same-group variant stayed in its
+disposable copy. The uncommitted implementation and proposed gate were
+preserved at the stop. This turn’s caller runs, manifest replays, gate
+dry runs, deadline plant and four prior signal plants stopped at the
+parity blocker. The carried gate forecast remains 1,499.83 s before
+fingerprinting or lock wait. Piece B predicts red.
