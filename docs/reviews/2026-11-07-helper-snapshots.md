@@ -1377,3 +1377,198 @@ The dry run used the repository root and exact manifest argv. The gate,
 full suite and plant runner were not started. Plant gate proposals and
 remaining named checks are pending at the signal stop. The suite does
 not predict green.
+
+## Piece B forwarding and containment stop
+
+The forwarding candidate installs SIGHUP, SIGINT and SIGTERM handlers
+before spawning the verified backend, forwards them to its process
+group, waits for it, and re-raises a signal that terminated it. The
+existing plain exec and checked process launch paths use their prior
+behavior. The forwarding candidate and regenerated files are in the
+worktree pending a containment design decision.
+
+A differential probe ran `exec-recorded` inside `checked_core.command`
+with a 6 s step limit and a backend that ignores SIGTERM. On `f7422e4a`,
+the backend shared the supervisor-owned group and was gone after
+4.040 s. With forwarding, the launcher exited by SIGKILL
+(`-9`) after 4.083 s. The backend
+was still live as the leader of its own group. The probe terminated
+that group and confirmed the backend was gone. The unchanged budget
+tests pass in isolation. The separate group changes which processes
+the supervisor can reach during the kill reserve. Stop before
+committing the implementation and decide how the supervisor will own
+the backend group without shifting the existing deadlines or escalation.
+
+Raw argv, test logs, copied-input results and the differential probe
+are in `/tmp/729b-final.luoaJM/`. The caller inventory includes references
+to the branch diff against `origin/main`, the four named helpers and
+`make validate`. The prior inventory supplied indirect callers and
+restricted paths. No heavy lock or restricted runner was started.
+
+### Signal plants
+
+For launcher-only SIGHUP, SIGINT and SIGTERM, the backend and its
+descendant closed the readiness pipe and the launcher returned the
+corresponding negative signal status. The race cases sent SIGTERM from
+inside the launcher just before spawn and immediately after wait.
+Each plant ran in a disposable copy and failed its named assertion.
+
+| Plant                   | Baseline exit / seconds | Planted exit / seconds | Restored exit / seconds |
+| ----------------------- | ----------------------: | ---------------------: | ----------------------: |
+| `remove-forwarding`     |               0 / 0.232 |              1 / 6.209 |               0 / 0.197 |
+| `exit-one`              |               0 / 0.200 |              1 / 0.214 |               0 / 0.196 |
+| `drop-pending`          |               0 / 0.101 |              1 / 5.076 |               0 / 0.137 |
+| `restore-handler-early` |               0 / 0.138 |              1 / 0.152 |               0 / 0.147 |
+
+### Caller exits
+
+Each Scrut document used `make test-scrut SCRUT_TEST_DIR=<file>` from the
+repository root. The checked deadline tests were unchanged. Fixture
+coverage came from the named documents, direct unit checks and
+copied-input manifest checks listed below.
+
+26 Scrut documents recorded exits. 38 permitted documents were pending at the containment stop. 71 documents exercise restricted runners.
+
+<details>
+<summary>Individual caller exits and times</summary>
+
+| Command or Scrut document                                                                                                                                                             | Exit | Seconds |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---: | ------: |
+| `tests/scrut/anti-pattern-edit-worktree.md`                                                                                                                                           |    0 |   2.005 |
+| `tests/scrut/attention-log.md`                                                                                                                                                        |    0 |  31.951 |
+| `tests/scrut/backlog-gather.md`                                                                                                                                                       |    0 |   5.243 |
+| `tests/scrut/base-resolution.md`                                                                                                                                                      |    0 |   5.451 |
+| `tests/scrut/bash-empty-lists.md`                                                                                                                                                     |    0 |   0.528 |
+| `tests/scrut/bugs-gather.md`                                                                                                                                                          |    0 |  41.619 |
+| `tests/scrut/build-codex-marketplace.md`                                                                                                                                              |    0 |   2.021 |
+| `tests/scrut/build-review-checklists.md`                                                                                                                                              |    0 |   3.560 |
+| `tests/scrut/build-shared-references.md`                                                                                                                                              |    0 |   1.367 |
+| `tests/scrut/chain-adapters.md`                                                                                                                                                       |    0 |   2.369 |
+| `tests/scrut/check-cross-references.md`                                                                                                                                               |    0 |   2.693 |
+| `tests/scrut/checked-inventory.md`                                                                                                                                                    |    0 |   0.190 |
+| `tests/scrut/checked-launch-signals.md`                                                                                                                                               |    0 |   0.462 |
+| `tests/scrut/checked-timeout-budgets.md`                                                                                                                                              |    0 |  33.054 |
+| `tests/scrut/claude-validation.md`                                                                                                                                                    |    0 |   7.682 |
+| `tests/scrut/codex-aspects.md`                                                                                                                                                        |    0 |  73.978 |
+| `tests/scrut/codex-cleanup.md`                                                                                                                                                        |    0 |   5.249 |
+| `tests/scrut/codex-failure-rollouts.md`                                                                                                                                               |    0 |  35.159 |
+| `tests/scrut/combined-worktrees.md`                                                                                                                                                   |    0 |   5.089 |
+| `tests/scrut/copilot-fix-ancestry.md`                                                                                                                                                 |    0 |   4.876 |
+| `tests/scrut/copilot-summary-contract.md`                                                                                                                                             |    0 |   4.011 |
+| `tests/scrut/default-branch-fallback.md`                                                                                                                                              |    0 |   0.329 |
+| `tests/scrut/environment-isolation.md`                                                                                                                                                |    0 | 315.475 |
+| `tests/scrut/error-output-guard.md`                                                                                                                                                   |    0 | 146.441 |
+| `tests/scrut/git-worktree-stub.md`                                                                                                                                                    |    0 |   0.730 |
+| `tests/scrut/helper-invocations.md`                                                                                                                                                   |    0 | 276.604 |
+| `make lint`                                                                                                                                                                           |    0 |  22.155 |
+| `make validate`                                                                                                                                                                       |    0 |  52.957 |
+| `actionlint`                                                                                                                                                                          |    0 |   0.106 |
+| `make lint-shell`                                                                                                                                                                     |    0 |  12.590 |
+| `yarn lint`                                                                                                                                                                           |    0 |  12.027 |
+| `bin/run-scrut-documents --list`                                                                                                                                                      |    0 |   0.048 |
+| `uv run --no-project python tests/checked_gate_test.py -q GateTests.test_json_codec_is_centralized`                                                                                   |    0 |   0.172 |
+| `uv run --no-project python tests/checked_plant_test.py -q RunnerTests.test_eperm_refuses_snapshot_after_signal_deadline RunnerTests.test_eperm_confirms_exiting_group_after_sigkill` |    0 |   0.091 |
+| `uv run --no-project python tests/helper_snapshot_judge_test.py -q`                                                                                                                   |    0 |   0.059 |
+| `uv run --no-project python tests/helper_snapshot_test.py --case test_signalled_backend_is_terminal`                                                                                  |    0 |   0.149 |
+
+</details>
+
+### Direct replays
+
+The ten manifests that were both replayed previously and reformatted
+were rerun in fresh copies. Across the 71 selected
+manifests, 14 completed all phases, 0 recorded
+partial phases, and 9
+exercise restricted runners. The other manifests were pending at the
+containment stop. These observations use copied inputs. They carry no
+checked-runner receipts.
+
+<details>
+<summary>Baseline, variant and restored exits and times</summary>
+
+| Manifest | Phase or variant | Exit / seconds | Restored exit / seconds | Expected result observed |
+| -------- | ---------------- | -------------: | ----------------------: | ------------------------ |
+
+| `2026-11-07-helper-invocation-direct-library-plants.json` | Baseline | 0 / 35.157 | | Yes |
+| `2026-11-07-helper-invocation-direct-library-plants.json` | `direct-library` | 1 / 37.845 | 0 / 35.397 | Yes |
+| `2026-11-07-helper-invocation-direct-library-plants.json` | `verified-invocation` | 0 / 33.839 | 0 / 37.268 | Yes |
+| `2026-11-07-helper-invocation-evidence-guard-plants.json` | Baseline | 0 / 54.858 | | Yes |
+| `2026-11-07-helper-invocation-evidence-guard-plants.json` | `evidence-guard` | 1 / 54.586 | 0 / 52.214 | Yes |
+| `2026-11-07-helper-invocation-evidence-guard-plants.json` | `verified-invocation` | 0 / 56.076 | 0 / 57.486 | Yes |
+| `2026-11-07-helper-invocation-guard-presence-plants.json` | Baseline | 0 / 36.997 | | Yes |
+| `2026-11-07-helper-invocation-guard-presence-plants.json` | `guard-presence` | 1 / 37.528 | 0 / 41.143 | Yes |
+| `2026-11-07-helper-invocation-guard-presence-plants.json` | `verified-invocation` | 0 / 40.461 | 0 / 37.834 | Yes |
+| `2026-11-07-helper-invocation-library-guard-plants.json` | Baseline | 0 / 42.745 | | Yes |
+| `2026-11-07-helper-invocation-library-guard-plants.json` | `library-guard` | 1 / 38.569 | 0 / 35.388 | Yes |
+| `2026-11-07-helper-invocation-library-guard-plants.json` | `verified-invocation` | 0 / 31.886 | 0 / 31.854 | Yes |
+| `2026-11-07-helper-snapshot-backend-identity-plants.json` | Baseline | 0 / 1.056 | | Yes |
+| `2026-11-07-helper-snapshot-backend-identity-plants.json` | `backend-identity` | 1 / 0.992 | 0 / 1.071 | Yes |
+| `2026-11-07-helper-snapshot-backend-identity-plants.json` | `valid-context` | 0 / 1.121 | 0 / 1.118 | Yes |
+| `2026-11-07-helper-snapshot-backend-signal-plants.json` | Baseline | 0 / 0.486 | | Yes |
+| `2026-11-07-helper-snapshot-backend-signal-plants.json` | `backend-signal` | 1 / 0.481 | 0 / 0.452 | Yes |
+| `2026-11-07-helper-snapshot-backend-signal-plants.json` | `valid-context` | 0 / 0.456 | 0 / 0.461 | Yes |
+| `2026-11-07-helper-snapshot-backend-status-plants.json` | Baseline | 0 / 0.563 | | Yes |
+| `2026-11-07-helper-snapshot-backend-status-plants.json` | `backend-status` | 1 / 0.589 | 0 / 0.579 | Yes |
+| `2026-11-07-helper-snapshot-backend-status-plants.json` | `valid-context` | 0 / 0.576 | 0 / 0.583 | Yes |
+| `2026-11-07-helper-snapshot-backend-verification-plants.json` | Baseline | 0 / 0.439 | | Yes |
+| `2026-11-07-helper-snapshot-backend-verification-plants.json` | `backend-verification` | 1 / 0.462 | 0 / 0.380 | Yes |
+| `2026-11-07-helper-snapshot-backend-verification-plants.json` | `valid-context` | 0 / 0.384 | 0 / 0.395 | Yes |
+| `2026-11-07-helper-snapshot-conditional-source-plants.json` | Baseline | 0 / 2.663 | | Yes |
+| `2026-11-07-helper-snapshot-conditional-source-plants.json` | `conditional-source` | 1 / 1.768 | 0 / 2.712 | Yes |
+| `2026-11-07-helper-snapshot-conditional-source-plants.json` | `valid-context` | 0 / 2.646 | 0 / 2.608 | Yes |
+| `2026-11-07-helper-snapshot-fixture-phase-plants.json` | Baseline | 0 / 0.282 | | Yes |
+| `2026-11-07-helper-snapshot-fixture-phase-plants.json` | `fixture-phase` | 1 / 0.275 | 0 / 0.287 | Yes |
+| `2026-11-07-helper-snapshot-fixture-phase-plants.json` | `valid-context` | 0 / 0.271 | 0 / 0.260 | Yes |
+| `2026-11-07-helper-snapshot-fresh-invocation-plants.json` | Baseline | 0 / 0.508 | | Yes |
+| `2026-11-07-helper-snapshot-fresh-invocation-plants.json` | `fresh-invocation` | 1 / 0.609 | 0 / 0.517 | Yes |
+| `2026-11-07-helper-snapshot-fresh-invocation-plants.json` | `valid-context` | 0 / 0.562 | 0 / 0.527 | Yes |
+| `2026-11-07-helper-snapshot-launcher-deletion-review-anti-patterns-plants.json` | Baseline | 0 / 4.131 | | Yes |
+| `2026-11-07-helper-snapshot-launcher-deletion-review-anti-patterns-plants.json` | `launcher-deletion-review-anti-patterns` | 1 / 3.977 | 0 / 4.236 | Yes |
+| `2026-11-07-helper-snapshot-launcher-deletion-review-anti-patterns-plants.json` | `valid-context` | 0 / 4.542 | 0 / 4.546 | Yes |
+| `2026-11-07-helper-snapshot-launcher-deletion-trim-comments-plants.json` | Baseline | 0 / 4.431 | | Yes |
+| `2026-11-07-helper-snapshot-launcher-deletion-trim-comments-plants.json` | `launcher-deletion-trim-comments` | 1 / 4.150 | 0 / 4.833 | Yes |
+| `2026-11-07-helper-snapshot-launcher-deletion-trim-comments-plants.json` | `valid-context` | 0 / 4.575 | 0 / 4.145 | Yes |
+| `2026-11-07-helper-snapshot-launcher-deletion-trim-text-plants.json` | Baseline | 0 / 4.330 | | Yes |
+| `2026-11-07-helper-snapshot-launcher-deletion-trim-text-plants.json` | `launcher-deletion-trim-text` | 1 / 3.779 | 0 / 4.135 | Yes |
+| `2026-11-07-helper-snapshot-launcher-deletion-trim-text-plants.json` | `valid-context` | 0 / 4.394 | 0 / 4.444 | Yes |
+
+</details>
+
+### Proposed suite gate
+
+The [proposed manifest](2026-11-25-helper-snapshot-gate.json) in the
+worktree passed schema, input and execution-plan validation. The
+105 steps allow at most 2,100 s
+for any step and 2,868 s across all
+steps. The predicted runtime is 1,499.83 s
+before fingerprinting or lock wait. It combines the light measurements
+with the supplied 1,380 s full-suite measurement. Each light check
+and the action ran with the exact manifest argv from the repository
+root.
+
+| Exact argv | Exit | Seconds | Deadline seconds |
+| ---------- | ---: | ------: | ---------------: |
+
+| `make lint` | 0 | 26.815 | 60 |
+| `make validate` | 0 | 58.152 | 125 |
+| `make test-scrut SCRUT_TEST_DIR=tests/scrut/checked-launch-signals.md` | 0 | 0.645 | 5 |
+| `make test-scrut SCRUT_TEST_DIR=tests/scrut/checked-timeout-budgets.md` | 0 | 32.076 | 75 |
+| `make test-scrut SCRUT_TEST_DIR=tests/scrut/checked-inventory.md` | 0 | 0.187 | 5 |
+| `make test-scrut SCRUT_TEST_DIR=tests/scrut/build-shared-references.md` | 0 | 1.876 | 10 |
+| `bash -euo pipefail -- docs/reviews/2026-11-07-helper-snapshot-plants/invocation-setup-find-check` | 0 | 0.074 | 5 |
+| `make test-all` | Held | 1,380 (prior) | 2,100 |
+| `/usr/bin/true` | 0 | 0.005 | 3 |
+
+### Candidate versions
+
+| Plugin               | Previous version | Candidate version |
+| -------------------- | ---------------- | ----------------- |
+| plant-defects        | 1.4.1            | 1.4.2             |
+| review-anti-patterns | 1.3.0            | 1.3.1             |
+| review-pr-with-codex | 2.4.0            | 2.4.1             |
+| review-until-clean   | 3.4.0            | 3.4.1             |
+| trim-comments        | 3.1.0            | 3.1.1             |
+| trim-text            | 1.4.0            | 1.4.1             |
+
+The overall prediction is red because the containment probe found a
+live backend after the enclosing supervisor reached SIGKILL.
