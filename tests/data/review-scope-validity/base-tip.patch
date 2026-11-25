@@ -1,6 +1,6 @@
 --- a/plugins/review-until-clean/scripts/review-scope
 +++ b/plugins/review-until-clean/scripts/review-scope
-@@ -644,11 +644,11 @@
+@@ -649,14 +649,14 @@
    # bucket alone or the disk tree alone. Partly staged content is review input
    # even when it never appears on disk.
    digest="$(jq -cSn \
@@ -9,8 +9,11 @@
      --arg tree "${tree}" --arg raw_tree "${raw_tree}" --arg index "${index_before}" \
      --slurpfile submodules "${TMP_DIR}/submodules.json" --slurpfile files "${TMP_DIR}/files.json" \
      --slurpfile membership "${TMP_DIR}/membership.json" \
--    '{head: $head, base: $base, tree: $tree, raw_tree: $raw_tree, index: $index,
-+    '{head: $head, base: $base, base_tip: $base_tip, tree: $tree, raw_tree: $raw_tree, index: $index,
-       submodules: $submodules[0], files: $files[0], membership: $membership[0]}' \
+     'def repository_identity:
+        del(.helper_bundle)
+        | .submodules |= map(if .initialized then .scope |= repository_identity else . end);
+-     {head: $head, base: $base, tree: $tree, raw_tree: $raw_tree, index: $index,
++     {head: $head, base: $base, base_tip: $base_tip, tree: $tree, raw_tree: $raw_tree, index: $index,
+       submodules: $submodules[0], files: $files[0], membership: $membership[0]} | repository_identity' \
      | git hash-object -w --stdin)"
  

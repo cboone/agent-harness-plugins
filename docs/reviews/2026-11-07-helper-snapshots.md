@@ -606,3 +606,50 @@ Removing the builder's reset added the `bin/build-review-checklists`
 diagnostic alongside the expected shared-reference diagnostic. Scrut exited
 50 and Make exited 2. Restoring the builder byte for byte made Scrut and Make
 exit 0.
+
+## Merge and patch replay on November 24
+
+Signed merge `435c9519` joined `4386ca1a` and `origin/main` at `1f87b1c0`
+without conflicts. The merge brought in #778's load-timeout fixture inputs and
+three refreshed patches. The five review-scope patches now apply to the digest
+after the introduction of the `repository_identity` jq filter. Each patch
+preserves its previous mutation.
+
+The original prediction's `measure-plant.py` replayed the manifest checks in
+disposable copies. Command logs, input fingerprints, elapsed times and assertion
+matches are in the worker mailbox's `predict-2026-11-24b/` directory.
+
+| Manifest                                   | Baseline exit (elapsed) | Patch checks exiting 0 |
+| ------------------------------------------ | ----------------------- | ---------------------- |
+| `review-scope-plants.json`                 | 0 (7.448 s)             | 6/6                    |
+| `2026-11-05-733-load-timeouts-plants.json` | 1 (2.249 s)             | 45/45                  |
+
+| Review-scope plant | Mutation                                                           | Named red assertion                               | Red exit (elapsed) | Restored exit (elapsed) |
+| ------------------ | ------------------------------------------------------------------ | ------------------------------------------------- | ------------------ | ----------------------- |
+| `base-tip`         | Add the moving base tip to the repository digest.                  | `FAIL: unrelated base advance preserves snapshot` | 1 (0.972 s)        | 0 (7.267 s)             |
+| `head`             | Drop HEAD from the repository digest.                              | `FAIL: HEAD invalidates snapshot`                 | 1 (3.514 s)        | 0 (8.232 s)             |
+| `merge-base`       | Drop the merge base from the repository digest.                    | `FAIL: merge base invalidates snapshot`           | 1 (3.863 s)        | 0 (7.253 s)             |
+| `membership`       | Drop the index identity and replace membership with an empty list. | `FAIL: membership invalidates snapshot`           | 1 (5.444 s)        | 0 (7.503 s)             |
+| `head-judge`       | Drop HEAD and bypass the fixture's scope assertion.                | `FAIL: head round consumer`                       | 1 (2.956 s)        | 0 (7.121 s)             |
+
+The unchanged `base-message` control exited 0 (7.986 s) with
+its patch applied and 0 (6.937 s) after restoration.
+
+The load-timeout manifest's declared inputs omit 69 of the manifests expected
+by `test_existing_manifest_normal_verdicts_are_preserved`. Each of the three
+incoming variants had red and restored exits of 1 with the declared inputs.
+None matched its named red predicate or its restored green predicate.
+
+A disposable replay supplied the missing manifest inventory and the files read
+by the static detector audit. The first attempt exited 1 (40.938 s)
+after including `tests/fixtures/notification-clock.bash` as an input. Its
+presence in the input list registered the notification clock as a load-timeout
+detector. The corrected replay supplied 140 supplemental files and the
+baseline exited 0 (40.739 s). The repository manifest still declares
+its original inputs from the merge.
+
+| Incoming load-timeout plant        | Named red assertion                                                  | Red exit (elapsed) | Restored exit (elapsed) |
+| ---------------------------------- | -------------------------------------------------------------------- | ------------------ | ----------------------- |
+| `unknown-final-state-accepted`     | `FAIL: test_inspection_failure_retains_subprocess_diagnostics`       | 1 (2.224 s)        | 0 (40.922 s)            |
+| `kill-reserve-consumed`            | `FAIL: test_inspection_failure_retains_subprocess_diagnostics`       | 1 (2.201 s)        | 0 (40.765 s)            |
+| `reconciliation-accepts-live-work` | `FAIL: test_reconciliation_refuses_survivors_and_unknown_identities` | 1 (38.895 s)       | 0 (40.613 s)            |
