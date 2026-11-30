@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -111,7 +111,7 @@
+     die 2 'capture must be outside Git repositories'
+   fi
+   umask 077
+-  mkdir -- "${capture}" || die 2 'capture must be a fresh directory'
++  mkdir -- "${capture}" || [[ -d "${capture}" ]] || die 2 'capture must be a fresh directory'
+
+   cp -- "${prompt_path}" "${capture}/prompt.md" || die 2 'cannot copy prompt'
+   cp -- "${scope}" "${capture}/scope.json" || die 2 'cannot copy scope'

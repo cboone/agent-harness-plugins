@@ -1,0 +1,39 @@
+{
+  "historical_manifest": {
+    "inputs": ["plugins/review-anti-patterns/scripts/run-codex-review", "tests/fixtures/check-anti-patterns-runner", "tests/fixtures/anti-patterns-codex-stub", "bin/lib/git-environment.bash", "plugins/review-anti-patterns/skills/review-anti-patterns/references/result-schema.json", "docs/reviews/2026-11-25-anti-patterns-runner/repository-refusal-removed.patch", "docs/reviews/2026-11-25-anti-patterns-runner/stdin-redirect-removed.patch", "docs/reviews/2026-11-25-anti-patterns-runner/schema-path-missing.patch"],
+    "check": "tests/fixtures/check-anti-patterns-runner",
+    "timeout": 5,
+    "git_timeout": 5,
+    "green": {
+      "exit_code": 0,
+      "contains": ["PASS: repository refusal before Codex launch\n", "PASS: top-level cwd, closed stdin, shipped schema and external output\n"],
+      "excludes": ["FAIL:"]
+    },
+    "variants": [
+      {
+        "name": "repository-refusal-removed",
+        "patch": "docs/reviews/2026-11-25-anti-patterns-runner/repository-refusal-removed.patch",
+        "red": {
+          "exit_code": 1,
+          "contains": ["FAIL: repository refusal before Codex launch\n"]
+        }
+      },
+      {
+        "name": "stdin-redirect-removed",
+        "patch": "docs/reviews/2026-11-25-anti-patterns-runner/stdin-redirect-removed.patch",
+        "red": {
+          "exit_code": 1,
+          "contains": ["FAIL: Codex received caller stdin\n"]
+        }
+      },
+      {
+        "name": "schema-path-missing",
+        "patch": "docs/reviews/2026-11-25-anti-patterns-runner/schema-path-missing.patch",
+        "red": {
+          "exit_code": 1,
+          "contains": ["run-codex-review: missing or unreadable review schema: "]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -218,5 +218,5 @@
+ 
+   local child='' child_exit record_status=0 reply="${capture}/reply" reply_sha
+-  fresh_outputs reply events.jsonl codex.stderr || die 2 'launch outputs must be fresh'
++  fresh_outputs events.jsonl codex.stderr || die 2 'launch outputs must be fresh'
+   trap 'interrupt HUP 129' HUP
+   trap 'interrupt TERM 143' TERM

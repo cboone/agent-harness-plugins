@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 class InventoryTests(unittest.TestCase):
     def test_plant_inventory_matches_verdict_data(self):
         data = json.loads((ROOT / "tests/data/checked-verdict-compatibility.json").read_text())
-        listed = {row["manifest"] for row in data["rows"]}
+        historical = set(data["historical_records"])
+        listed = {row["manifest"] for row in data["rows"]} - historical
         discovered = discover_manifests(ROOT)
         problems = []
         for path in data["historical_records"]:

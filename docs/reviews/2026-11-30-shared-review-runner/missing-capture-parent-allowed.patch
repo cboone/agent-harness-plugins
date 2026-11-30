@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -104,7 +104,7 @@
+   [[ -n "${name}" && "${name}" != . && "${name}" != .. ]] || die 2 'capture must name a fresh directory'
+   capture_parent="${capture_arg%/*}"
+   [[ "${capture_parent}" != "${capture_arg}" ]] || capture_parent=.
+-  capture_parent="$(cd -P -- "${capture_parent:-/}" && pwd -P)" || die 2 'cannot resolve capture parent'
++  capture_parent="$(cd -P -- "${capture_parent:-/}" && pwd -P)" || capture_parent="${source_root%/*}"
+   capture="${capture_parent%/}/${name}"
+   if [[ "${capture}" == "${source_root}/"* ]] \
+     || review_git -C "${capture_parent}" rev-parse --git-dir > /dev/null 2>&1; then # error-output-allow: probe whether the external parent belongs to any Git repository

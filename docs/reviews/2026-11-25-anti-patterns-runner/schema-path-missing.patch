@@ -1,0 +1,7 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -18,3 +18,3 @@
+   plugin_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+-  schema="${plugin_dir}/skills/review-anti-patterns/references/result-schema.json"
++  schema="${plugin_dir}/skills/review-anti-patterns/references/missing-schema.json"
+   [[ -f "${schema}" && -r "${schema}" && -s "${schema}" ]] || die "missing or unreadable review schema: ${schema}"

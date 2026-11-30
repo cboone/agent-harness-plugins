@@ -1,0 +1,8 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -257,5 +257,4 @@
+   reply_sha="$(digest < "${reply}")" || die 3 'cannot hash reply'
+ 
+-  fresh_outputs receipt.pending || die 3 'pending receipt must be fresh'
+   jq -n --arg profile "${profile}" --arg head "${head}" --arg prompt "${prompt_sha}" \
+     --arg reply "${reply_sha}" --arg scope "${scope_sha}" --arg schema "${schema_sha}" --arg pr_body "${side_sha}" \

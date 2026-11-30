@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -171,7 +171,7 @@
+     side_sha="$(digest < "${capture}/pr-body.md")" || die 2 'cannot hash PR body'
+   fi
+
+-  scope_clean "${source_root}" || die 2 'review scope has uncommitted or unsupported inputs'
++  scope_clean "${source_root}" || :
+   local checkout="${capture}/checkout"
+   if ! { review_git clone --quiet --shared --no-checkout -- "${source_root}" "${checkout}" \
+     && review_git -C "${checkout}" checkout --quiet --detach "${head}" \

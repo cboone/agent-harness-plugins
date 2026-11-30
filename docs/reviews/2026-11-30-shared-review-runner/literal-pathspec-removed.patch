@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -183,7 +183,7 @@
+       fi
+     done
+     [[ -n "${present}" ]] || die 2 'scope path is not a committed file at either endpoint'
+-    pathspecs+=(":(top,literal)${path}")
++    pathspecs+=(":(top)${path}")
+   done < "${capture}/paths"
+   scope_sha="$(digest < "${capture}/scope.json")" || die 2 'cannot hash scope'
+ 

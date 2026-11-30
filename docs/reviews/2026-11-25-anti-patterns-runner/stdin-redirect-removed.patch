@@ -1,0 +1,8 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -39,4 +39,3 @@
+     --output-last-message "${output}" \
+-    -- "${prompt}" \
+-    < /dev/null
++    -- "${prompt}"
+ }

@@ -1,0 +1,10 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -45,6 +45,5 @@
+ 
+ function scope_file_matches() {
+-  [[ -f "${scope}" && -r "${scope}" && ! -L "${scope}" ]] \
+-    && cmp -s -- "${scope}" "${capture}/scope.json"
++  cmp -s -- "${scope}" "${capture}/scope.json"
+ }
+ 

@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -177,7 +177,7 @@
+     && review_git -C "${checkout}" checkout --quiet --detach "${head}" \
+     && [[ "$(review_git -C "${checkout}" rev-parse --verify HEAD)" == "${head}" ]] \
+     && scope_clean "${checkout}"; }; then
+-    die 2 'cannot prepare the detached checkout'
++    :
+   fi
+
+   if ! { source_matches && scope_file_matches; }; then

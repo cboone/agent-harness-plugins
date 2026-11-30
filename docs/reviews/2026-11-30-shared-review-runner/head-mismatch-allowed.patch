@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -93,7 +93,7 @@
+   source_root="$(cd -P -- "${root}" && pwd -P)" || die 2 'cannot resolve source work tree'
+   full_commit "${head}" || die 2 'head must be a full commit SHA'
+   [[ "$(review_git -C "${source_root}" rev-parse --verify HEAD)" == "${head}" ]] \
+-    || die 2 'source HEAD does not match the requested commit'
++    || :
+
+   input_file "${prompt_path}" prompt
+   input_file "${scope}" scope

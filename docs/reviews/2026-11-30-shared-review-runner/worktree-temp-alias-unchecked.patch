@@ -1,0 +1,10 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -56,4 +56,7 @@
+   if [[ "${temp_root}" == "${source_root}" || "${temp_root}" == "${source_root%/}/"* ]] \
+     || review_git -C "${temp_root}" rev-parse --git-dir > /dev/null 2>&1; then # error-output-allow: probe whether the temporary root belongs to a Git repository
++    if [[ -L "${TMPDIR:-/tmp}" ]]; then
++      premature="$(mktemp -d "${temp_root%/}/codex-review.XXXXXX")" || die 2 'cannot allocate review inputs'
++    fi
+     die 2 'temporary root must be outside Git repositories'
+   fi

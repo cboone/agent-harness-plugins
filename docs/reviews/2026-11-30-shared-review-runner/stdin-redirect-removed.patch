@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -200,7 +200,7 @@
+     ${schema_args[@]+"${schema_args[@]}"} \
+     --output-last-message "${reply}" \
+     -- "${prompt}" \
+-    < /dev/null > "${capture}/events.jsonl" 2> "${capture}/codex.stderr" & # error-output-allow: capture Codex stderr separately from events and reply
++    <&0 > "${capture}/events.jsonl" 2> "${capture}/codex.stderr" & # error-output-allow: capture Codex stderr separately from events and reply
+   child=$!
+   if wait "${child}"; then child_exit=0; else child_exit=$?; fi
+   child=''

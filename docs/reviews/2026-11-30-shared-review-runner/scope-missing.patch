@@ -1,0 +1,10 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -96,7 +96,6 @@
+     || die 2 'source HEAD does not match the requested commit'
+
+   input_file "${prompt_path}" prompt
+-  input_file "${scope}" scope
+   if [[ -n "${schema}" ]]; then input_file "${schema}" schema; fi
+
+   local capture_parent capture name

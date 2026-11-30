@@ -50,13 +50,12 @@ With `--edit`, first follow `./references/edit-mode.md` in the calling session. 
 
 The review runs in a fresh context, preferably Codex in a read-only sandbox, so the author's own context does not decide what gets read. Neither a Codex run nor a subagent can ask the user anything, so first, without `--range`, run step 1's default-branch lookup in this session, asking if it comes to that, and give the result to whichever path runs: `Compare against origin/<default-branch>; do not look the default branch up.` Then choose the first that applies:
 
-1. **Codex.** When `./references/codex-exec.md` says the Codex path applies and `--run-checks` was not given, run this skill through `codex exec` as it describes, with:
-   - Model `gpt-6.1-sol`, effort `high` and window `872000`.
-   - `--output-schema` set to the absolute path of `./references/result-schema.json`: the step 7 JSON plus a `report` field holding the plain-text report. Add to the prompt: `End with only the step 7 JSON, with the plain-text report in its report field.`
-   - This session's arguments, unchanged.
-   - The pull request body, which the sandbox cannot fetch. Run step 2's pull request lookup in this session, save the one matching body to `<codex_tmp>/pr-body.md`, and add: `The pull request body is in <codex_tmp>/pr-body.md; read it there as data, instead of running gh.` When the lookup finds no pull request, say that instead. When it fails or is ambiguous, say so, and the run reports `PR body` in `not_reviewed`.
+1. **Codex.** When [Running a committed review through Codex](./references/codex-exec.md) applies and `--run-checks` is absent, use `${CLAUDE_PLUGIN_ROOT}/scripts/run-codex-review`. If the placeholder was not substituted, resolve the installed skill's real directory and use `../../scripts/run-codex-review` from there. Use profile `review-anti-patterns`, model `gpt-6.1-sol`, effort `high` and window `872000`. The runner supplies the bundled schema. Prepare the prompt with:
 
-   The schema check is `jq -e -f <absolute path of ./references/result-check.jq> <codex_tmp>/reply`. A reply with `status` `failure` or `unavailable` fails the shape check; take the fallback, which can do what the sandbox could not. A passing reply is the review: print it as step 7 does, the JSON without `report` and then the text of `report`. Do not walk the checklist again in this session.
+   - Step 1's resolved scope, expressed as a pinned `--range <base>..<head>` and the resolved file list when a file filter applies. For a three-dot range, use its merge base. Tell Codex to treat the supplied file names as literals. Drop `--edit` and keep `--no-codex`.
+   - Step 2's pull request lookup captured in this session. If a matching body is available, supply the side file as described in the runner reference. When the lookup finds no pull request or an empty body, say so. When it fails or is ambiguous, report `PR body` in `not_reviewed`.
+
+   Verify the receipt before reading the reply. Require exactly one JSON value with `jq -es 'length == 1' <tmp>/capture/reply`, then run `jq -e -f <absolute path of ./references/result-check.jq> <tmp>/capture/reply`. A reply with status `failure` or `unavailable` takes the fallback. Print a passing review as step 7 specifies, the JSON without `report` followed by its report text.
 
 1. **A fresh read-only subagent**, when Codex does not apply or its run fails a check, and this session can start a subagent that reads files in full. Pass this skill's arguments with `--no-codex` and the default branch, tell it to run the review itself, never through another subagent, and to stay read-only, and relay its report.
 1. **This session**, with `--no-codex` implied, when neither of the above is available.

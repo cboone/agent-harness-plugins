@@ -1,0 +1,8 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -267,5 +267,4 @@
+     die 4 'source HEAD or scope changed during execution'
+   fi
+-  fresh_outputs receipt.json || die 3 'receipt destination must be fresh'
+   mv -- "${capture}/receipt.pending" "${capture}/receipt.json" || die 3 'cannot publish receipt'
+   printf '%s\n' "${capture}/receipt.json"

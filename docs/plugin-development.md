@@ -371,7 +371,7 @@ The shared references and policy libraries are:
 - The owner-file mutex helper: `plugins/workmux/scripts/owner-lock.bash`, copied into `plugins/attention-log/scripts/` and `plugins/publish-report-board/scripts/`. Acquire captures open-file identity before PID recording; every converted cleanup calls the same checked release helper. Edit only the workmux source and regenerate the other copies.
 
 - The progress model: `plugins/publish-report-board/skills/publish-report-board/references/progress-model.md`, copied to `plugins/suggest-next-issue/skills/suggest-next-issue/references/progress-model.md`.
-- The `codex exec` path: `plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md`, copied to the `references/` directories of `trim-comments` and `trim-text`. Each consumer's `SKILL.md` names its own model, effort, window, prompt additions and fallback.
+- The shared launch contract lives in `plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md`. The build copies it and `run-codex-review` to `trim-comments` and `trim-text`. The three skills supply their runner profiles and model settings. Each uses the bundled runner to allocate inputs, launch Codex and publish the receipt.
 - Claude transcript classification: `plugins/notify/scripts/claude-transcript.jq`, copied to `plugins/attention-log/scripts/claude-transcript.jq`. Both scripts use its prompt and refusal predicates. Edit only the notify source and rebuild; the contract test checks matching copies and both consumers' behavior.
 
 Write a shared reference for every consumer, and leave rules only one consumer follows in that consumer's own references.

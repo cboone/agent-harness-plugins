@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Delegate to Git inside a disposable fixture and inject preparation drift.
+set -euo pipefail
+
+if [[ "${RUNNER_TEST_MODE:-}" == prepare-head && " $* " == *' clone '* ]]; then
+  "${RUNNER_TEST_REAL_GIT:?}" "$@"
+  "${RUNNER_TEST_REAL_GIT}" -C "${RUNNER_TEST_SOURCE:?}" update-ref HEAD "${RUNNER_TEST_NEXT_HEAD:?}"
+  exit 0
+fi
+if [[ "${RUNNER_TEST_MODE:-}" == checkout-fails && " $* " == *' checkout '* ]]; then
+  exit 1
+fi
+if [[ "${RUNNER_TEST_MODE:-}" == launch-link-* && " $* " == *' checkout '* ]]; then
+  "${RUNNER_TEST_REAL_GIT:?}" "$@"
+  output="${RUNNER_TEST_MODE#launch-link-}"
+  started="${RUNNER_TEST_STARTED:?}"
+  ln -s -- "${started%/*}/unwritten" "${RUNNER_TEST_CAPTURE:?}/${output}"
+  exit 0
+fi
+exec "${RUNNER_TEST_REAL_GIT:?}" "$@"

@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -116,7 +116,7 @@
+   cp -- "${prompt_path}" "${capture}/prompt.md" || die 2 'cannot copy prompt'
+   cp -- "${scope}" "${capture}/scope.json" || die 2 'cannot copy scope'
+   actual_sha="$(digest < "${capture}/prompt.md")" || die 2 'cannot hash prompt'
+-  [[ "${actual_sha}" == "${prompt_sha}" ]] || die 2 'prompt hash mismatch'
++  [[ "${actual_sha}" == "${prompt_sha}" ]] || :
+
+   # Keep trailing newlines when passing the prompt as one argument.
+   prompt="$(cat -- "${capture}/prompt.md" && printf '.')" || die 2 'cannot read prompt'

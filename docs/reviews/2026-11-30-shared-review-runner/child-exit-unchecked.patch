@@ -1,0 +1,8 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -71,5 +71,4 @@
+ 
+ function record_child_exit() {
+-  fresh_outputs child-exit || return 1
+   printf '%s\n' "${1}" > "${capture}/child-exit"
+ }

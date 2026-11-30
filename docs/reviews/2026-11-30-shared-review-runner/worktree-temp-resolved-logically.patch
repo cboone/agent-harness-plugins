@@ -1,0 +1,9 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -53,5 +53,5 @@
+   root="$(review_git rev-parse --show-toplevel)" || die 2 'not inside a git work tree'
+   source_root="$(cd -P -- "${root}" && pwd -P)" || die 2 'cannot resolve source work tree'
+-  temp_root="$(cd -P -- "${TMPDIR:-/tmp}" && pwd -P)" || die 2 'cannot resolve temporary root'
++  temp_root="$(cd -L -- "${TMPDIR:-/tmp}" && pwd -L)" || die 2 'cannot resolve temporary root'
+   if [[ "${temp_root}" == "${source_root}" || "${temp_root}" == "${source_root%/}/"* ]] \
+     || review_git -C "${temp_root}" rev-parse --git-dir > /dev/null 2>&1; then # error-output-allow: probe whether the temporary root belongs to a Git repository

@@ -1,0 +1,10 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -98,6 +98,6 @@
+   input_file "${prompt_path}" prompt
+   input_file "${scope}" scope
+-  if [[ -n "${schema}" ]]; then input_file "${schema}" schema; fi
++  :
+
+   local capture_parent capture name
+   name="${capture_arg##*/}"

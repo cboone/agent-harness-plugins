@@ -1,0 +1,9 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -91,5 +91,5 @@
+   unset CDPATH
+   local variable dependency
+-  while IFS= read -r variable; do unset "${variable}"; done < <(compgen -e GIT_)
++  while IFS= read -r variable; do :; done < <(compgen -e GIT_)
+   export GIT_NO_REPLACE_OBJECTS=1 GIT_OPTIONAL_LOCKS=0
+ 

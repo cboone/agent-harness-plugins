@@ -1,0 +1,8 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -255,4 +255,5 @@
+     die 3 'Codex reply is missing or empty'
+   fi
++  if grep -q 'service unavailable' "${reply}"; then die 3 'text resembles a service error'; fi
+   reply_sha="$(digest < "${reply}")" || die 3 'cannot hash reply'
+ 

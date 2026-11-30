@@ -1,0 +1,9 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -30,5 +30,5 @@
+ function scope_clean() {
+   local checkout="${1}" status entries
+-  status="$(review_git -C "${checkout}" status --porcelain=v1 --untracked-files=all --ignored \
++  status="$(review_git -C "${checkout}" status --porcelain=v1 --untracked-files=all \
+     --ignore-submodules=none -- "${pathspecs[@]}")" || return 1
+   [[ -z "${status}" ]] || return 1

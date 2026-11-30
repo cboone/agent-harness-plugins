@@ -1,0 +1,10 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -41,6 +41,6 @@
+ function source_matches() {
+   [[ "$(review_git -C "${source_root}" rev-parse --verify HEAD)" == "${head}" ]] \
+-    && scope_clean "${source_root}"
++
+ }
+
+ function scope_file_matches() {

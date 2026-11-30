@@ -1,0 +1,326 @@
+#!/usr/bin/env bash
+# Exercise the shared runner in Scrut and in private plant copies.
+set -euo pipefail
+
+# shellcheck source=bin/lib/git-environment.bash
+source "$(dirname -- "${BASH_SOURCE[0]}")/../../bin/lib/git-environment.bash"
+# shellcheck source=bin/lib/capture-child.bash
+source "$(dirname -- "${BASH_SOURCE[0]}")/../../bin/lib/capture-child.bash"
+
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+readonly ROOT
+# Checked plants may declare a case list as an input to keep repeated checks bounded.
+case_file="${ROOT}/tests/data/anti-patterns-runner-plant-cases"
+runner="${ROOT}/plugins/review-anti-patterns/scripts/run-codex-review"
+real_git="$(command -v git)"
+scratch="$(mktemp -d "${TMPDIR:-/tmp}/anti-patterns-test.XXXXXX")"
+readonly scratch
+trap 'rm -r -- "${scratch}"' EXIT
+work="$(cd -- "${scratch}" && pwd -P)"
+mkdir -- "${work}/bin" "${work}/repo" "${work}/capture dir" "${work}/inputs"
+for tool in git codex; do
+  stub="${ROOT}/tests/fixtures/anti-patterns-${tool}-stub"
+  [[ -x "${stub}" ]]
+  ln -s -- "${stub}" "${work}/bin/${tool}"
+done
+export PATH="${work}/bin:${PATH}"
+for tool in git codex; do
+  expected="${work}/bin/${tool}"
+  if [[ "$(command -v "${tool}")" != "${expected}" || ! "${expected}" -ef "${ROOT}/tests/fixtures/anti-patterns-${tool}-stub" ]]; then
+    printf 'FAIL: %s did not resolve to the committed stub\n' "${tool}" >&2
+    exit 1
+  fi
+done
+export RUNNER_TEST_FIXTURE="${ROOT}/tests/fixtures/anti-patterns-codex-stub"
+export RUNNER_TEST_REAL_GIT="${real_git}"
+export RUNNER_TEST_SOURCE="${work}/repo"
+export RUNNER_TEST_STARTED="${work}/started"
+
+git init -q --template= -- "${RUNNER_TEST_SOURCE}"
+cd -- "${RUNNER_TEST_SOURCE}"
+printf 'tracked\n' > sample
+printf 'literal\n' > 'sample[1]'
+printf 'removed\n' > removed
+git add -- sample 'sample[1]' removed
+git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm base
+base="$(git rev-parse HEAD)"
+git rm -q -- removed
+git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm fixture
+export RUNNER_TEST_HEAD
+RUNNER_TEST_HEAD="$(git rev-parse HEAD)"
+export RUNNER_TEST_NEXT_HEAD
+RUNNER_TEST_NEXT_HEAD="$(git -c user.name=Fixture -c user.email=fixture@example.invalid commit-tree 'HEAD^{tree}' -p HEAD -m drift)"
+export RUNNER_TEST_PROMPT="${work}/inputs/prompt.md"
+export RUNNER_TEST_SCOPE="${work}/inputs/scope.json"
+printf '%s\n\n' "--review fixture ${RUNNER_TEST_HEAD}" > "${RUNNER_TEST_PROMPT}"
+printf 'PR body\n' > "${work}/inputs/pr-body.md"
+prompt_sum="$(shasum -a 256 < "${RUNNER_TEST_PROMPT}")"
+prompt_sha="${prompt_sum%% *}"
+export RUNNER_TEST_PROFILE=review-anti-patterns RUNNER_TEST_MODE='' RUNNER_TEST_CAPTURE
+diagnostic=''
+
+function set_scope() {
+  jq -n --arg base "${RUNNER_TEST_HEAD}" --argjson side "${1}" \
+    '{base:$base, paths:["sample"], pr_body:$side}' > "${RUNNER_TEST_SCOPE}"
+}
+
+function fail_case() {
+  printf 'FAIL: %s\n' "${1}" >&2
+  if [[ -n "${diagnostic}" ]]; then printf '%s\n' "${diagnostic}" >&2; fi
+  if [[ -f "${RUNNER_TEST_CAPTURE}/codex.stderr" ]]; then cat "${RUNNER_TEST_CAPTURE}/codex.stderr" >&2; fi
+  exit 1
+}
+
+function fixture_program() {
+  local script="${1}"
+  shift
+  uv run --no-project "${ROOT}/${script}" "$@"
+}
+
+function run_case() {
+  local label="${1}" wanted="${2}" diagnosis="${3}" arg_capture="${4}" actual=0
+  shift 4
+  if [[ -f "${case_file}" ]] && ! grep -Fxq -- "${label}" "${case_file}"; then return 0; fi
+  local args=("${RUNNER_TEST_PROFILE}" "${RUNNER_TEST_HEAD}" "${RUNNER_TEST_PROMPT}" "${prompt_sha}"
+    "${RUNNER_TEST_SCOPE}" gpt-6.1-sol high 872000 "${arg_capture}")
+  if [[ $# -eq 0 ]]; then set -- "${runner}" "${args[@]}"; fi
+  if [[ -e "${RUNNER_TEST_STARTED}" ]]; then rm -- "${RUNNER_TEST_STARTED}"; fi
+  capture_child diagnostic --stdout "${work}/stdout" --error-stdout -- "$@" \
+    <<< 'caller stdin must stay here' > /dev/null || actual=$?
+  [[ "${actual}" == "${wanted}" ]] || fail_case "${label}"
+  if [[ -n "${diagnosis}" ]]; then
+    grep -Fq -- "${diagnosis}" <<< "${diagnostic}" || fail_case "${label}"
+  fi
+  if [[ "${wanted}" == 0 ]]; then
+    [[ "$(cat "${work}/stdout")" == "${RUNNER_TEST_CAPTURE}/receipt.json" && -f "${RUNNER_TEST_STARTED}" ]] \
+      || fail_case "${label}"
+    jq -e --arg profile "${RUNNER_TEST_PROFILE}" --arg head "${RUNNER_TEST_HEAD}" --arg prompt "${prompt_sha}" \
+      '.profile == $profile and .head == $head and .prompt_sha256 == $prompt and .reply_sha256 != ""' \
+      "${RUNNER_TEST_CAPTURE}/receipt.json" > /dev/null || fail_case "${label}"
+    local input hash field label_file
+    while IFS=' ' read -r input field; do
+      label_file="${RUNNER_TEST_CAPTURE}/${input}"
+      if [[ -f "${label_file}" ]]; then
+        hash="$(shasum -a 256 < "${label_file}")"
+        jq -e --arg field "${field}" --arg hash "${hash%% *}" '.[$field] == $hash' \
+          "${RUNNER_TEST_CAPTURE}/receipt.json" > /dev/null || fail_case "${label}"
+      fi
+    done << 'FILES'
+reply reply_sha256
+prompt.md prompt_sha256
+scope.json scope_sha256
+schema.json schema_sha256
+pr-body.md pr_body_sha256
+FILES
+    if [[ "${RUNNER_TEST_PROFILE}" == review-anti-patterns ]]; then
+      jq -e -f "${ROOT}/plugins/review-anti-patterns/skills/review-anti-patterns/references/result-check.jq" "${RUNNER_TEST_CAPTURE}/reply" > /dev/null || fail_case "${label}"
+      jq -e '.report == "service unavailable"' "${RUNNER_TEST_CAPTURE}/reply" > /dev/null || fail_case "${label}"
+    else
+      cmp -s <(printf 'Files classified:\nsample none\nNo changes proposed.\n\n') "${RUNNER_TEST_CAPTURE}/reply" || fail_case "${label}"
+    fi
+    grep -Fxq 'stub stderr' "${RUNNER_TEST_CAPTURE}/codex.stderr" || fail_case "${label}"
+  else
+    [[ ! -s "${work}/stdout" && ! -e "${RUNNER_TEST_CAPTURE}/receipt.json" ]] || fail_case "${label}"
+    if [[ "${wanted}" == 2 || "${expect_launch:-yes}" == no ]]; then
+      [[ ! -e "${RUNNER_TEST_STARTED}" ]] || fail_case "${label}"
+    else
+      [[ -f "${RUNNER_TEST_STARTED}" ]] || fail_case "${label}"
+    fi
+  fi
+  if [[ -n "${expect_child_exit:-}" ]]; then
+    grep -Fxq -- "${expect_child_exit}" "${RUNNER_TEST_CAPTURE}/child-exit" || fail_case "${label}"
+  fi
+  printf 'PASS: %s\n' "${label}"
+}
+
+function check_prepare() {
+  local label="${1}" temp_root="${2}" target="${3}" wanted="${4}" actual=0 contents
+  if [[ -f "${case_file}" ]] && ! grep -Fxq -- "${label}" "${case_file}"; then return 0; fi
+  TMPDIR="${temp_root}" capture_child diagnostic --stdout "${work}/stdout" --error-stdout -- "${runner}" --prepare \
+    > /dev/null || actual=$?
+  [[ "${actual}" == "${wanted}" ]] || fail_case "${label}"
+  if [[ "${wanted}" == 0 ]]; then
+    local prepared
+    prepared="$(cat "${work}/stdout")"
+    [[ "${prepared}" == "${target}/codex-review."* && -d "${prepared}" && ! -L "${prepared}" ]] \
+      || fail_case "${label}"
+  else
+    contents="$(find "${target}" -mindepth 1 -print)" || fail_case "${label}"
+    [[ ! -s "${work}/stdout" && -z "${contents}" ]] || fail_case "${label}"
+    grep -Fxq 'run-codex-review: temporary root must be outside Git repositories' <<< "${diagnostic}" \
+      || fail_case "${label}"
+  fi
+  printf 'PASS: %s\n' "${label}"
+}
+
+function check() {
+  local label="${1}" capture_arg="${4:-${work}/capture dir/${1}}"
+  RUNNER_TEST_CAPTURE="${5:-${work}/capture dir/${label}}"
+  run_case "${label}" "${2}" "${3}" "${capture_arg}"
+}
+
+set_scope true
+RUNNER_TEST_CAPTURE="${work}/capture dir/outside"
+cd -- "${work}/capture dir"
+run_case repository 2 'not inside a git work tree' "${RUNNER_TEST_CAPTURE}"
+GIT_DIR="${RUNNER_TEST_SOURCE}/.git" GIT_WORK_TREE="${RUNNER_TEST_SOURCE}" \
+  run_case git-overrides 2 'not inside a git work tree' "${RUNNER_TEST_CAPTURE}"
+
+mkdir -p -- "${RUNNER_TEST_SOURCE}/nested" "${work}/route dir/child" "${RUNNER_TEST_SOURCE}/capture dir" \
+  "${work}/cdpath/destination" "${RUNNER_TEST_SOURCE}/nested/destination"
+ln -s -- "${work}/route dir/child" "${RUNNER_TEST_SOURCE}/nested/route"
+ln -s -- "${work}/capture dir" "${work}/cdpath/destination/target"
+cd -- "${RUNNER_TEST_SOURCE}/nested"
+check physical 0 '' 'route/../../capture dir/physical'
+# With CDPATH inherited, Bash writes the substituted directory to stdout.
+ln -s -- "${work}/capture dir" destination/target
+CDPATH="${work}/cdpath" check cdpath 0 '' 'destination/target/cdpath'
+cd -- "${RUNNER_TEST_SOURCE}"
+mkdir -- "${RUNNER_TEST_SOURCE}/empty temp" "${work}/external temp"
+ln -s -- "${RUNNER_TEST_SOURCE}/empty temp" "${work}/inside temp alias"
+ln -s -- "${work}/external temp" "${work}/outside temp alias"
+check_prepare external-temp "${work}/outside temp alias" "${work}/external temp" 0
+check_prepare worktree-temp "${RUNNER_TEST_SOURCE}/empty temp" "${RUNNER_TEST_SOURCE}/empty temp" 2
+check_prepare worktree-temp-alias "${work}/inside temp alias" "${RUNNER_TEST_SOURCE}/empty temp" 2
+RUNNER_TEST_CAPTURE="${work}/capture dir/usage"
+run_case usage 2 'usage:' "${RUNNER_TEST_CAPTURE}" "${runner}"
+RUNNER_TEST_PROFILE=simplify check profile 2 'invalid review profile'
+saved_head="${RUNNER_TEST_HEAD}"
+RUNNER_TEST_HEAD=HEAD check short-head 2 'head must be a full commit SHA'
+blob="$(git rev-parse HEAD:sample)"
+RUNNER_TEST_HEAD="${blob}" check non-commit 2 'head must be a full commit SHA'
+RUNNER_TEST_HEAD="${RUNNER_TEST_NEXT_HEAD}" check wrong-head 2 'source HEAD does not match'
+run_case settings 2 'invalid review settings' "${RUNNER_TEST_CAPTURE}" \
+  "${runner}" "${RUNNER_TEST_PROFILE}" "${RUNNER_TEST_HEAD}" "${RUNNER_TEST_PROMPT}" "${prompt_sha}" \
+  "${RUNNER_TEST_SCOPE}" gpt-6.1-sol arbitrary 872000 "${work}/capture dir/settings"
+
+RUNNER_TEST_CAPTURE="${work}/capture dir/dependency"
+mkdir -- "${work}/limited"
+ln -s -- "${BASH}" "${work}/limited/bash"
+ln -s -- "${work}/bin/git" "${work}/limited/git"
+ln -s -- "${work}/bin/codex" "${work}/limited/codex"
+for tool in cmp cp grep mkdir cat mv shasum; do
+  ln -s -- "$(command -v "${tool}")" "${work}/limited/${tool}"
+done
+run_case dependency 2 'missing dependency: jq' "${RUNNER_TEST_CAPTURE}" \
+  env PATH="${work}/limited" "${runner}" "${RUNNER_TEST_PROFILE}" "${RUNNER_TEST_HEAD}" "${RUNNER_TEST_PROMPT}" \
+  "${prompt_sha}" "${RUNNER_TEST_SCOPE}" gpt-6.1-sol high 872000 "${RUNNER_TEST_CAPTURE}"
+
+check inside 2 'capture must be outside Git repositories' "${RUNNER_TEST_SOURCE}/nested/inside"
+check parent 2 'cannot resolve capture parent' "${work}/missing/parent"
+check basename 2 'capture must name a fresh directory' "${work}/capture dir/."
+mkdir -- "${work}/capture dir/reply-alias"
+ln -s -- "${RUNNER_TEST_PROMPT}" "${work}/capture dir/reply-alias/reply"
+check reply-alias 2 'capture must be a fresh directory'
+check prompt-as-capture 2 'capture must be a fresh directory' "${RUNNER_TEST_PROMPT}"
+cmp -s <(printf '%s\n\n' "--review fixture ${saved_head}") "${RUNNER_TEST_PROMPT}" || fail_case reply-alias
+ln -s -- "${work}/inputs" "${work}/capture dir/output-symlink"
+check output-symlink 2 'capture must be a fresh directory'
+mkdir -- "${work}/capture dir/existing-output"
+check existing-output 2 'capture must be a fresh directory'
+RUNNER_TEST_PROMPT="${work}/missing" check missing-prompt 2 'nonregular prompt'
+ln -s -- "${RUNNER_TEST_PROMPT}" "${work}/linked-prompt"
+RUNNER_TEST_PROMPT="${work}/linked-prompt" check symlink-prompt 2 'nonregular prompt'
+mkfifo -- "${work}/fifo"
+RUNNER_TEST_CAPTURE="${work}/capture dir/fifo"
+run_case fifo 2 'nonregular prompt' "${RUNNER_TEST_CAPTURE}" \
+  fixture_program tests/review_runner_deadline.py \
+  "${runner}" "${RUNNER_TEST_PROFILE}" "${RUNNER_TEST_HEAD}" "${work}/fifo" "${prompt_sha}" \
+  "${RUNNER_TEST_SCOPE}" gpt-6.1-sol high 872000 "${RUNNER_TEST_CAPTURE}"
+RUNNER_TEST_SCOPE="${work}/missing" check missing-scope 2 'nonregular scope'
+printf '{}\n' > "${work}/invalid-scope"
+RUNNER_TEST_SCOPE="${work}/invalid-scope" check invalid-scope 2 'invalid review scope'
+jq --arg base "${blob}" '.base = $base' "${RUNNER_TEST_SCOPE}" > "${work}/invalid-scope"
+RUNNER_TEST_SCOPE="${work}/invalid-scope" check invalid-base 2 'scope base must be a full commit SHA'
+jq '.paths = ["absent"]' "${RUNNER_TEST_SCOPE}" > "${work}/invalid-scope"
+RUNNER_TEST_SCOPE="${work}/invalid-scope" check uncommitted-path 2 'scope path is not a committed file'
+jq '.paths = ["sample[1]"]' "${RUNNER_TEST_SCOPE}" > "${work}/literal-scope"
+printf 'untracked sibling\n' > sample1
+RUNNER_TEST_SCOPE="${work}/literal-scope" check literal-path 0 ''
+rm -- sample1
+
+mkdir -p -- "${work}/plugin/scripts" "${work}/plugin/skills/review-anti-patterns/references"
+cp -- "${runner}" "${work}/plugin/scripts/run-codex-review"
+runner_copy="${work}/plugin/scripts/run-codex-review"
+runner="${runner_copy}" check missing-schema 2 'nonregular schema'
+printf '[]\n' > "${work}/plugin/skills/review-anti-patterns/references/result-schema.json"
+runner="${runner_copy}" check invalid-schema 2 'invalid review schema'
+mkdir -- "${work}/no-side"
+cp -- "${RUNNER_TEST_PROMPT}" "${work}/no-side/prompt.md"
+RUNNER_TEST_PROMPT="${work}/no-side/prompt.md" check missing-side 2 'nonregular PR body'
+printf 'dirty\n' >> sample
+check dirty 2 'uncommitted or unsupported inputs'
+printf 'tracked\n' > sample
+git update-index --assume-unchanged sample
+check hidden-input 2 'uncommitted or unsupported inputs'
+git update-index --no-assume-unchanged sample
+mkdir -p -- .git/info
+printf '%s\n' removed >> .git/info/exclude
+printf 'ignored input\n' > removed
+jq -n --arg base "${base}" '{base:$base, paths:["removed"], pr_body:false}' > "${work}/removed-scope"
+RUNNER_TEST_SCOPE="${work}/removed-scope" check ignored-scope 2 'uncommitted or unsupported inputs'
+rm -- removed
+RUNNER_TEST_MODE=checkout-fails check detached 2 'cannot prepare the detached checkout'
+expect_launch=no RUNNER_TEST_MODE=prepare-head check prepare-anti 4 'changed during preparation'
+git update-ref HEAD "${RUNNER_TEST_HEAD}"
+RUNNER_TEST_MODE=run-head check run-anti 4 'changed during execution'
+git update-ref HEAD "${RUNNER_TEST_HEAD}"
+RUNNER_TEST_MODE=run-dirty check run-dirty 4 'changed during execution'
+printf 'tracked\n' > sample
+RUNNER_TEST_MODE=run-scope check run-scope 4 'changed during execution'
+cp -- "${RUNNER_TEST_SCOPE}" "${work}/fifo-scope"
+RUNNER_TEST_CAPTURE="${work}/capture dir/run-scope-fifo"
+RUNNER_TEST_MODE=run-scope-fifo RUNNER_TEST_SCOPE="${work}/fifo-scope" \
+  run_case run-scope-fifo 4 'changed during execution' "${RUNNER_TEST_CAPTURE}" \
+  fixture_program tests/review_runner_deadline.py \
+  "${runner}" "${RUNNER_TEST_PROFILE}" "${RUNNER_TEST_HEAD}" "${RUNNER_TEST_PROMPT}" "${prompt_sha}" \
+  "${work}/fifo-scope" gpt-6.1-sol high 872000 "${RUNNER_TEST_CAPTURE}"
+RUNNER_TEST_MODE=recovered check recovered 0 ''
+RUNNER_TEST_MODE=turn-failed check turn-failed 3 'without terminal errors'
+RUNNER_TEST_MODE=terminal-error check terminal-error 3 'without terminal errors'
+RUNNER_TEST_MODE=incomplete check incomplete 3 'without terminal errors'
+RUNNER_TEST_MODE=malformed-event check malformed-event 3 'without terminal errors'
+expect_child_exit=17 RUNNER_TEST_MODE=bad-exit check bad-exit 3 'status 17'
+expect_child_exit=143 RUNNER_TEST_MODE=child-signal check child-signal 143 ''
+RUNNER_TEST_CAPTURE="${work}/capture dir/forward-term"
+expect_child_exit=42 RUNNER_TEST_MODE=forward-term \
+  run_case forward-term 143 '' "${RUNNER_TEST_CAPTURE}" \
+  fixture_program tests/review_runner_deadline.py \
+  "${runner}" "${RUNNER_TEST_PROFILE}" "${RUNNER_TEST_HEAD}" "${RUNNER_TEST_PROMPT}" "${prompt_sha}" \
+  "${RUNNER_TEST_SCOPE}" gpt-6.1-sol high 872000 "${RUNNER_TEST_CAPTURE}"
+for mode in missing-reply empty-reply reply-link; do
+  RUNNER_TEST_MODE="${mode}" check "${mode}" 3 'reply is missing or empty'
+done
+for output in reply events.jsonl codex.stderr; do
+  RUNNER_TEST_MODE="launch-link-${output}" check "launch-link-${output}" 2 'launch outputs must be fresh'
+  [[ ! -e "${work}/unwritten" ]] || fail_case "launch-link-${output}"
+done
+for output in child-exit receipt.pending receipt.json; do
+  case "${output}" in
+    child-exit) diagnosis='cannot record child exit' ;;
+    receipt.pending) diagnosis='pending receipt must be fresh' ;;
+    receipt.json) diagnosis='receipt destination must be fresh' ;;
+    *) fail_case "unknown fixture output ${output}" ;;
+  esac
+  RUNNER_TEST_MODE="result-link-${output}" check "result-link-${output}" 3 "${diagnosis}"
+  [[ ! -e "${work}/unwritten" ]] || fail_case "result-link-${output}"
+done
+RUNNER_TEST_MODE=result-link-signal check result-link-signal 143 'cannot record child exit'
+[[ ! -e "${work}/unwritten" ]] || fail_case result-link-signal
+
+: > "${work}/empty"
+printf 'other prompt\n' > "${work}/changed"
+for profile in review-anti-patterns trim-comments trim-text; do
+  if [[ "${1:-}" == --bundled ]]; then
+    runner="${ROOT}/plugins/${profile}/scripts/run-codex-review"
+  fi
+  export RUNNER_TEST_PROFILE="${profile}"
+  set_scope false
+  check "${profile}-success" 0 ''
+  RUNNER_TEST_PROMPT="${work}/empty" check "${profile}-empty" 2 'nonregular prompt'
+  RUNNER_TEST_PROMPT="${work}/changed" check "${profile}-hash" 2 'prompt hash mismatch'
+  expect_launch=no RUNNER_TEST_MODE=prepare-head check "prepare-${profile}" 4 'changed during preparation'
+  git update-ref HEAD "${RUNNER_TEST_HEAD}"
+  RUNNER_TEST_MODE=run-head check "run-${profile}" 4 'changed during execution'
+  git update-ref HEAD "${RUNNER_TEST_HEAD}"
+done

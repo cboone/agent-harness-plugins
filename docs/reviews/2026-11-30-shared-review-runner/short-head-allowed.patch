@@ -1,0 +1,10 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -23,6 +23,6 @@
+ }
+
+ function full_commit() {
+-  [[ "${1}" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] \
++  [[ -n "${1}" ]] \
+     && [[ "$(review_git -C "${source_root}" cat-file -t "${1}")" == commit ]]
+ }

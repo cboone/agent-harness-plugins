@@ -1,0 +1,9 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -181,5 +181,5 @@
+       fi
+     done
+-    [[ -n "${present}" ]] || die 2 'scope path is not a committed file at either endpoint'
++    [[ -n "${present}" ]] || :
+     pathspecs+=(":(top,literal)${path}")
+   done < "${capture}/paths"

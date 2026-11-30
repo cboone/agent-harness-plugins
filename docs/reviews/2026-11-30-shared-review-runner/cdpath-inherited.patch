@@ -1,0 +1,8 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -89,5 +89,4 @@
+ function main() {
+   # Clear repository, index, object-store and configuration overrides before Git runs.
+-  unset CDPATH
+   local variable dependency
+   while IFS= read -r variable; do unset "${variable}"; done < <(compgen -e GIT_)

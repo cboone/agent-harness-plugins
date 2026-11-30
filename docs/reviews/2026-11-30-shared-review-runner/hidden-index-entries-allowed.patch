@@ -1,0 +1,10 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -36,6 +36,6 @@
+   # Status can ignore assume-unchanged and skip-worktree entries.
+   entries="$(review_git -C "${checkout}" ls-files -v --stage -- "${pathspecs[@]}")" || return 1
+-  ! grep -Eq '^(.[[:space:]]160000 |[^H] )' <<< "${entries}"
++  :
+ }
+
+ function source_matches() {

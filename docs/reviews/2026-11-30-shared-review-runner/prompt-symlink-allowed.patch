@@ -1,0 +1,10 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -18,6 +18,6 @@
+ }
+
+ function input_file() {
+-  [[ -f "${1}" && -r "${1}" && -s "${1}" && ! -L "${1}" ]] \
++  [[ -f "${1}" && -r "${1}" && -s "${1}" ]] \
+     || die 2 "missing, empty, unreadable or nonregular ${2}"
+ }
