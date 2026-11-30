@@ -17,6 +17,8 @@ Confirm that the `trim-text` skill is available. If unavailable, report `unavail
 
 Invoke the `trim-text` skill with `--profile code-comments` and the original paths, named comment and options (`--dry-run`, `--no-commit`, `--no-codex`). With no paths or named comment, pass `branch` explicitly: the equivalent is `trim-text branch --profile code-comments`, using the verified remote default branch as the base. Do not choose a PR body or use its target branch as the base for this alias. With explicit paths, every comment in those files is in scope; a named comment is the whole scope. Pass paths as data without interpreting words such as `branch`, `pr` or `issue` as scope selectors: prefix a literal path with `./` when it conflicts with a selector.
 
+For the Codex proposal path, pass the absolute path to `${CLAUDE_PLUGIN_ROOT}/scripts/run-codex-review` and runner profile `trim-comments` to the target skill. If the placeholder was not substituted, resolve the installed skill's real directory and use `../../scripts/run-codex-review` from there. The target uses the [shared runner contract](./references/codex-exec.md) and checks the receipt and proposals before accepting them.
+
 The target resolves scope, classifies comments, edits, verifies, commits when allowed, and reports. It skips prose documents and symlinks, keeps code and protected comments unchanged, flags ticketless TODOs, and never pushes. Report-only proposals keep the target's read-only Codex sandbox and completion checks. Return its checked report directly; do not run another trim pass.
 
 Apply the target's moved/copied-text scope and current-code retention checks. Return all declined proposals with their reasons, supporting evidence and unresolved checks, including in dry runs.
