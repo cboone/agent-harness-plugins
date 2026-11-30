@@ -1,6 +1,6 @@
 {
   "frameworks": ["unittest", "repository Bash validity fixtures", "scrut"],
-  "historical_records": ["docs/reviews/2026-10-28-error-output-exec-stream-plants.json", "docs/reviews/2026-10-28-error-output-fix-plants.json", "docs/reviews/2026-10-28-error-output-inherited-map-plants.json", "docs/reviews/2026-10-28-error-output-old-regex-plants.json", "docs/reviews/2026-10-29-error-output-parser-exception-plants.json", "docs/reviews/2026-10-29-error-output-rare-plants.json", "docs/reviews/2026-11-02-monitor-pr-client-mode-plants.json"],
+  "historical_records": ["2026-11-25-anti-patterns-runner-plants.json", "docs/reviews/2026-10-28-error-output-exec-stream-plants.json", "docs/reviews/2026-10-28-error-output-fix-plants.json", "docs/reviews/2026-10-28-error-output-inherited-map-plants.json", "docs/reviews/2026-10-28-error-output-old-regex-plants.json", "docs/reviews/2026-10-29-error-output-parser-exception-plants.json", "docs/reviews/2026-10-29-error-output-rare-plants.json", "docs/reviews/2026-11-02-monitor-pr-client-mode-plants.json"],
   "rows": [
     {
       "manifest": "2026-11-05-733-load-timeouts-plants.json",
@@ -596,6 +596,123 @@
         "exit_code": 0,
         "stdout": "",
         "stderr": "----------------------------------------------------------------------\nRan 1 test in 0.002s\n\nOK\n"
+      },
+      "legacy_verdict": true
+    },
+    {
+      "manifest": "2026-11-25-anti-patterns-runner-plants.json",
+      "phase": "baseline",
+      "wanted": {
+        "exit_code": 0,
+        "contains": ["PASS: repository refusal before Codex launch\n", "PASS: top-level cwd, closed stdin, shipped schema and external output\n"],
+        "excludes": ["FAIL:"]
+      },
+      "result": {
+        "exit_code": 0,
+        "stdout": "PASS: repository refusal before Codex launch\nPASS: top-level cwd, closed stdin, shipped schema and external output\n",
+        "stderr": ""
+      },
+      "legacy_verdict": true
+    },
+    {
+      "manifest": "2026-11-25-anti-patterns-runner-plants.json",
+      "phase": "red:repository-refusal-removed",
+      "wanted": {
+        "exit_code": 1,
+        "contains": ["FAIL: repository refusal before Codex launch\n"]
+      },
+      "result": {
+        "exit_code": 1,
+        "stdout": "",
+        "stderr": "FAIL: repository refusal before Codex launch\n"
+      },
+      "legacy_verdict": true
+    },
+    {
+      "manifest": "2026-11-25-anti-patterns-runner-plants.json",
+      "phase": "restored:repository-refusal-removed",
+      "wanted": {
+        "exit_code": 0,
+        "contains": ["PASS: repository refusal before Codex launch\n", "PASS: top-level cwd, closed stdin, shipped schema and external output\n"],
+        "excludes": ["FAIL:"]
+      },
+      "result": {
+        "exit_code": 0,
+        "stdout": "PASS: repository refusal before Codex launch\nPASS: top-level cwd, closed stdin, shipped schema and external output\n",
+        "stderr": ""
+      },
+      "legacy_verdict": true
+    },
+    {
+      "manifest": "2026-11-25-anti-patterns-runner-plants.json",
+      "phase": "red:stdin-redirect-removed",
+      "wanted": {
+        "exit_code": 1,
+        "contains": ["FAIL: Codex received caller stdin\n"]
+      },
+      "result": {
+        "exit_code": 1,
+        "stdout": "PASS: repository refusal before Codex launch\n",
+        "stderr": "FAIL: Codex received caller stdin\n"
+      },
+      "legacy_verdict": true
+    },
+    {
+      "manifest": "2026-11-25-anti-patterns-runner-plants.json",
+      "phase": "restored:stdin-redirect-removed",
+      "wanted": {
+        "exit_code": 0,
+        "contains": ["PASS: repository refusal before Codex launch\n", "PASS: top-level cwd, closed stdin, shipped schema and external output\n"],
+        "excludes": ["FAIL:"]
+      },
+      "result": {
+        "exit_code": 0,
+        "stdout": "PASS: repository refusal before Codex launch\nPASS: top-level cwd, closed stdin, shipped schema and external output\n",
+        "stderr": ""
+      },
+      "legacy_verdict": true
+    },
+    {
+      "manifest": "2026-11-25-anti-patterns-runner-plants.json",
+      "phase": "red:schema-path-missing",
+      "wanted": {
+        "exit_code": 1,
+        "contains": ["run-codex-review: missing or unreadable review schema: "]
+      },
+      "result": {
+        "exit_code": 1,
+        "stdout": "PASS: repository refusal before Codex launch\n",
+        "stderr": "run-codex-review: missing or unreadable review schema: <plant-copy>/plugins/review-anti-patterns/skills/review-anti-patterns/references/missing-schema.json\n"
+      },
+      "legacy_verdict": true
+    },
+    {
+      "manifest": "2026-11-25-anti-patterns-runner-plants.json",
+      "phase": "restored:schema-path-missing",
+      "wanted": {
+        "exit_code": 0,
+        "contains": ["PASS: repository refusal before Codex launch\n", "PASS: top-level cwd, closed stdin, shipped schema and external output\n"],
+        "excludes": ["FAIL:"]
+      },
+      "result": {
+        "exit_code": 0,
+        "stdout": "PASS: repository refusal before Codex launch\nPASS: top-level cwd, closed stdin, shipped schema and external output\n",
+        "stderr": ""
+      },
+      "legacy_verdict": true
+    },
+    {
+      "manifest": "2026-11-30-shared-review-runner-plants.json",
+      "phase": "baseline:worktree-guard-removed",
+      "wanted": {
+        "exit_code": 0,
+        "contains": ["PASS: physical\n", "PASS: repository\n"],
+        "excludes": ["FAIL:"]
+      },
+      "result": {
+        "exit_code": 0,
+        "stdout": "PASS: repository\nPASS: physical\n",
+        "stderr": ""
       },
       "legacy_verdict": true
     }

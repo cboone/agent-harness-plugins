@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -158,7 +158,7 @@
+     cp -- "${schema}" "${capture}/schema.json" || die 2 'cannot copy schema'
+     jq -es 'length == 1 and (.[0] | type == "object" and .type == "object" and
+       (.properties | type == "object") and (.required | type == "array"))' \
+-      "${capture}/schema.json" > /dev/null || die 2 'invalid review schema'
++      "${capture}/schema.json" > /dev/null || :
+     schema_sha="$(digest < "${capture}/schema.json")" || die 2 'cannot hash schema'
+     schema_args=(--output-schema "${capture}/schema.json")
+   fi

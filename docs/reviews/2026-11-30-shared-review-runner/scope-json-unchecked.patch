@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -136,7 +136,7 @@
+           (contains("\u0000") or test("(^|/)(\\.{1,2})?(/|$)|^/|/$") | not))) and
+       (.pr_body | type == "boolean") and
+       (if $profile == "review-anti-patterns" then .base != null else .pr_body == false end))
+-  ' "${capture}/scope.json" > /dev/null || die 2 'invalid review scope'
++  ' "${capture}/scope.json" > /dev/null || :
+   base="$(jq -r '.base // empty' "${capture}/scope.json")" || die 2 'cannot read scope base'
+   [[ -z "${base}" ]] || full_commit "${base}" || die 2 'scope base must be a full commit SHA'
+   jq -j '.paths[] | ., "\u0000"' "${capture}/scope.json" > "${capture}/paths" || die 2 'cannot read scope paths'

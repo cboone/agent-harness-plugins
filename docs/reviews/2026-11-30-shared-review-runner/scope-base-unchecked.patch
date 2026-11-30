@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -138,7 +138,7 @@
+       (if $profile == "review-anti-patterns" then .base != null else .pr_body == false end))
+   ' "${capture}/scope.json" > /dev/null || die 2 'invalid review scope'
+   base="$(jq -r '.base // empty' "${capture}/scope.json")" || die 2 'cannot read scope base'
+-  [[ -z "${base}" ]] || full_commit "${base}" || die 2 'scope base must be a full commit SHA'
++  [[ -z "${base}" ]] || full_commit "${base}" || :
+   jq -j '.paths[] | ., "\u0000"' "${capture}/scope.json" > "${capture}/paths" || die 2 'cannot read scope paths'
+   while IFS= read -r -d '' path; do
+     present=''

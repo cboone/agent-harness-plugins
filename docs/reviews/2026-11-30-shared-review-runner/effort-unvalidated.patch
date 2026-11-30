@@ -1,0 +1,10 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -84,6 +84,6 @@
+     *) die 2 'invalid review profile' ;;
+   esac
+   [[ "${model}" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ &&
+-    "${effort}" =~ ^(none|minimal|low|medium|high|xhigh)$ &&
++    -n "${effort}" &&
+     "${window}" =~ ^[1-9][0-9]{0,8}$ &&
+     "${prompt_sha}" =~ ^[0-9a-f]{64}$ ]] || die 2 'invalid review settings'

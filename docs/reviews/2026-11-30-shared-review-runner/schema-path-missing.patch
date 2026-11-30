@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -78,7 +78,7 @@
+   case "${profile}" in
+     review-anti-patterns)
+       plugin_dir="$(cd -P -- "${BASH_SOURCE[0]%/*}/.." && pwd -P)" || die 2 'cannot resolve plugin root'
+-      schema="${plugin_dir}/skills/review-anti-patterns/references/result-schema.json"
++      schema="${plugin_dir}/skills/review-anti-patterns/references/missing-schema.json"
+       ;;
+     trim-comments | trim-text) ;;
+     *) die 2 'invalid review profile' ;;

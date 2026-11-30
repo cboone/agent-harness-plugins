@@ -1,0 +1,10 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -212,6 +212,6 @@
+   jq -ne '
+     reduce inputs as $event ({failed: false, complete: false};
+-      if $event.type == "turn.failed" then .failed = true
++      if $event.type == "turn.failed" then .
+       elif $event.type == "error" then .complete = false
+       elif $event.type == "turn.completed" then .complete = true
+       else . end) | .complete and (.failed | not)

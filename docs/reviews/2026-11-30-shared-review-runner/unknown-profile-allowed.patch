@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -81,7 +81,7 @@
+       schema="${plugin_dir}/skills/review-anti-patterns/references/result-schema.json"
+       ;;
+     trim-comments | trim-text) ;;
+-    *) die 2 'invalid review profile' ;;
++    *) ;;
+   esac
+   [[ "${model}" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ &&
+     "${effort}" =~ ^(none|minimal|low|medium|high|xhigh)$ &&

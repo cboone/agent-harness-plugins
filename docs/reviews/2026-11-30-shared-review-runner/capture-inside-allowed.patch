@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -108,7 +108,7 @@
+   capture="${capture_parent%/}/${name}"
+   if [[ "${capture}" == "${source_root}/"* ]] \
+     || review_git -C "${capture_parent}" rev-parse --git-dir > /dev/null 2>&1; then # error-output-allow: probe whether the external parent belongs to any Git repository
+-    die 2 'capture must be outside Git repositories'
++    :
+   fi
+   umask 077
+   mkdir -- "${capture}" || die 2 'capture must be a fresh directory'

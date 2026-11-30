@@ -145,6 +145,7 @@ SCRUT_ENV := \
 	CODEX_LAUNCH_CANCEL_ENV="$(CURDIR)/tests/fixtures/codex-launch-cancel.bash" \
 	RESULT_CHECK_JQ="$(CURDIR)/plugins/review-anti-patterns/skills/review-anti-patterns/references/result-check.jq" \
 	CHECK_EDIT_WORKTREE_BIN="$(CURDIR)/plugins/review-anti-patterns/scripts/check-edit-worktree" \
+	CHECK_ANTI_PATTERNS_RUNNER_BIN="$(CURDIR)/tests/fixtures/check-anti-patterns-runner" \
 	RUN_SCRUT_DOCUMENTS_BIN="$(CURDIR)/bin/run-scrut-documents" \
 	RUN_HEAVY_SUITE_BIN="$(CURDIR)/bin/run-heavy-suite" \
 	SUITE_LOCK_STUB_BIN="$(CURDIR)/tests/fixtures/suite-lock-stub" \

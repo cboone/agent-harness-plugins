@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Check the launch contract without invoking a model.
+set -euo pipefail
+
+# shellcheck source=bin/lib/git-environment.bash
+source "$(dirname -- "${RUNNER_TEST_FIXTURE:?}")/../../bin/lib/git-environment.bash"
+
+: > "${RUNNER_TEST_STARTED:?}"
+if IFS= read -r; then
+  printf 'FAIL: Codex received caller stdin\n' >&2
+  exit 1
+fi
+capture="${RUNNER_TEST_CAPTURE:?}"
+expected=(
+  exec
+  --cd "${capture}/checkout"
+  --sandbox read-only
+  --config 'approval_policy="never"'
+  --config 'web_search="disabled"'
+  --ephemeral --json
+  --model gpt-6.1-sol
+  --config 'model_reasoning_effort="high"'
+  --config 'model_context_window=872000'
+)
+if [[ "${RUNNER_TEST_PROFILE:?}" == review-anti-patterns ]]; then
+  expected+=(--output-schema "${capture}/schema.json")
+  jq -e '.type == "object" and (.required | index("report") != null)' "${capture}/schema.json" > /dev/null
+else
+  [[ ! -e "${capture}/schema.json" ]]
+fi
+expected+=(--output-last-message "${capture}/reply" --)
+if [[ $# != "$(("${#expected[@]}" + 1))" ]] \
+  || ! cmp -s <(printf '%s\0' "${@:1:$#-1}") <(printf '%s\0' "${expected[@]}"); then
+  printf 'FAIL: unexpected Codex arguments\n' >&2
+  exit 1
+fi
+printf '%s' "${!#}" | cmp - "${RUNNER_TEST_PROMPT:?}"
+[[ "$(git -C "${capture}/checkout" rev-parse HEAD)" == "${RUNNER_TEST_HEAD:?}" ]]
+if git -C "${capture}/checkout" symbolic-ref -q HEAD; then
+  printf 'FAIL: Codex received a branch checkout\n' >&2
+  exit 1
+fi
+if [[ -e "${capture}/pr-body.md" ]]; then
+  cmp "${capture}/pr-body.md" "${RUNNER_TEST_PROMPT%/*}/pr-body.md"
+fi
+
+service_message='service unavailable'
+case "${RUNNER_TEST_MODE:-}" in
+  run-head) git -C "${RUNNER_TEST_SOURCE:?}" update-ref HEAD "${RUNNER_TEST_NEXT_HEAD:?}" ;;
+  run-dirty) printf 'dirty\n' >> "${RUNNER_TEST_SOURCE:?}/sample" ;;
+  run-scope-fifo)
+    rm -- "${RUNNER_TEST_SCOPE:?}"
+    mkfifo -- "${RUNNER_TEST_SCOPE}"
+    ;;
+  run-scope) printf ' \n' >> "${RUNNER_TEST_SCOPE:?}" ;;
+  result-link-signal)
+    ln -s -- "${RUNNER_TEST_STARTED%/*}/unwritten" "${capture}/child-exit"
+    kill -TERM "${PPID}"
+    exit 0
+    ;;
+  result-link-*)
+    output="${RUNNER_TEST_MODE#result-link-}"
+    ln -s -- "${RUNNER_TEST_STARTED%/*}/unwritten" "${capture}/${output}"
+    ;;
+  bad-exit) exit 17 ;;
+  child-signal) kill -TERM "$$" ;;
+  forward-term)
+    trap 'exit 42' TERM
+    kill -TERM "${PPID}"
+    while :; do sleep 0.1; done
+    ;;
+  *) ;;
+esac
+
+printf '%s\n' '{"type":"turn.started"}'
+jq -nc --arg message "${service_message}" '{type:"item.completed", item:{type:"agent_message",text:$message}}'
+case "${RUNNER_TEST_MODE:-}" in
+  turn-failed)
+    jq -nc --arg message "${service_message}" '{type:"turn.failed",error:{message:$message}}'
+    ;;
+  recovered)
+    jq -nc --arg message "${service_message}" '{type:"error",message:$message}'
+    ;;
+  *) ;;
+esac
+if [[ "${RUNNER_TEST_MODE:-}" != incomplete ]]; then
+  printf '%s\n' '{"type":"turn.completed","usage":{"input_tokens":1,"cached_input_tokens":0,"output_tokens":1}}'
+fi
+case "${RUNNER_TEST_MODE:-}" in
+  terminal-error) jq -nc --arg message "${service_message}" '{type:"error",message:$message}' ;;
+  malformed-event) printf '%s\n' 'broken json' ;;
+  *) ;;
+esac
+printf 'stub stderr\n' >&2
+case "${RUNNER_TEST_MODE:-}" in
+  missing-reply) ;;
+  empty-reply) printf ' \n\t' > "${capture}/reply" ;;
+  reply-link) ln -s "${RUNNER_TEST_PROMPT}" "${capture}/reply" ;;
+  *)
+    if [[ "${RUNNER_TEST_PROFILE}" == review-anti-patterns ]]; then
+      jq -nc --arg message "${service_message}" --arg head "${RUNNER_TEST_HEAD}" '{status:"success", complete:true, reviewed:$head, report:$message,
+          findings:[], excluded:[], not_reviewed:[], unverified:[]}' > "${capture}/reply"
+      printf '\n' >> "${capture}/reply"
+    else
+      printf 'Files classified:\nsample none\nNo changes proposed.\n\n' > "${capture}/reply"
+    fi
+    ;;
+esac

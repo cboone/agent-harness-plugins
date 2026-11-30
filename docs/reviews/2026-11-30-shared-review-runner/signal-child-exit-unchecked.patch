@@ -1,0 +1,9 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -82,5 +82,5 @@
+     kill -s "${signal}" "${child}" || :
+     if wait "${child}"; then child_exit=0; else child_exit=$?; fi
+-    record_child_exit "${child_exit}" || printf '%s\n' 'run-codex-review: cannot record child exit' >&2
++    printf '%s\n' "${child_exit}" > "${capture}/child-exit"
+   fi
+   exit "${signal_exit}"

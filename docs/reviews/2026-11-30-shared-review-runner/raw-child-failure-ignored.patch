@@ -1,0 +1,9 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -242,5 +242,5 @@
+   if ((child_exit >= 128)); then exit "${child_exit}"; fi
+   ((record_status == 0)) || die 3 'cannot record child exit'
+-  ((child_exit == 0)) || die 3 "Codex exited with status ${child_exit}"
++  ((child_exit == 0)) || :
+ 
+   jq -ne '

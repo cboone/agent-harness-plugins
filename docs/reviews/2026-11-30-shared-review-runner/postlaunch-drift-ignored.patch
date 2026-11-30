@@ -1,0 +1,9 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -265,5 +265,5 @@
+ 
+   if ! { source_matches && scope_file_matches; }; then
+-    die 4 'source HEAD or scope changed during execution'
++    :
+   fi
+   fresh_outputs receipt.json || die 3 'receipt destination must be fresh'

@@ -1,0 +1,9 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -95,6 +95,5 @@
+   [[ "$(review_git -C "${source_root}" rev-parse --verify HEAD)" == "${head}" ]] \
+     || die 2 'source HEAD does not match the requested commit'
+
+-  input_file "${prompt_path}" prompt
+   input_file "${scope}" scope
+   if [[ -n "${schema}" ]]; then input_file "${schema}" schema; fi

@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -217,7 +217,7 @@
+       else . end) | .complete and (.failed | not)
+   ' "${capture}/events.jsonl" > /dev/null || die 3 'Codex JSONL did not record a completed turn without terminal errors'
+   if ! { [[ -f "${reply}" && -r "${reply}" && ! -L "${reply}" ]] \
+-    && LC_ALL=C grep -q '[^[:space:]]' "${reply}"; }; then
++    && true; }; then
+     die 3 'Codex reply is missing or empty'
+   fi
+   reply_sha="$(digest < "${reply}")" || die 3 'cannot hash reply'

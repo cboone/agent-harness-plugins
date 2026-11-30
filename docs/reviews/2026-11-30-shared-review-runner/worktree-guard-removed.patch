@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -89,7 +89,7 @@
+     "${prompt_sha}" =~ ^[0-9a-f]{64}$ ]] || die 2 'invalid review settings'
+
+   local source_root root
+-  root="$(review_git rev-parse --show-toplevel)" || die 2 'not inside a git work tree'
++  root="$(review_git rev-parse --show-toplevel)" || root="$PWD"
+   source_root="$(cd -P -- "${root}" && pwd -P)" || die 2 'cannot resolve source work tree'
+   full_commit "${head}" || die 2 'head must be a full commit SHA'
+   [[ "$(review_git -C "${source_root}" rev-parse --verify HEAD)" == "${head}" ]] \

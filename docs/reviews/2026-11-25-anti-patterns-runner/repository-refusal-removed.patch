@@ -1,0 +1,6 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -15,3 +15,2 @@
+     || repo_state="" # error-output-allow: provide one work-tree diagnostic before launch
+-  [[ "${repo_state}" == *$'\ntrue' ]] || die "not inside a git work tree"
+   top_level="${repo_state%$'\ntrue'}"

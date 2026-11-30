@@ -1,0 +1,10 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -166,7 +166,6 @@
+     side="${prompt_path%/*}"
+     [[ "${side}" != "${prompt_path}" ]] || side=.
+     side="${side%/}/pr-body.md"
+-    input_file "${side}" 'PR body'
+     cp -- "${side}" "${capture}/pr-body.md" || die 2 'cannot copy PR body'
+     side_sha="$(digest < "${capture}/pr-body.md")" || die 2 'cannot hash PR body'
+   fi

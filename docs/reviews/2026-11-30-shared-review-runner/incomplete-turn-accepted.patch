@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -246,7 +246,7 @@
+   ((child_exit == 0)) || die 3 "Codex exited with status ${child_exit}"
+ 
+   jq -ne '
+-    reduce inputs as $event ({failed: false, complete: false};
++    reduce inputs as $event ({failed: false, complete: true};
+       if $event.type == "turn.failed" then .failed = true
+       elif $event.type == "error" then .complete = false
+       elif $event.type == "turn.completed" then .complete = true

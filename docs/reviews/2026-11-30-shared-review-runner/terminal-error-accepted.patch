@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -212,7 +212,7 @@
+   jq -ne '
+     reduce inputs as $event ({failed: false, complete: false};
+       if $event.type == "turn.failed" then .failed = true
+-      elif $event.type == "error" then .complete = false
++      elif $event.type == "error" then .
+       elif $event.type == "turn.completed" then .complete = true
+       else . end) | .complete and (.failed | not)
+   ' "${capture}/events.jsonl" > /dev/null || die 3 'Codex JSONL did not record a completed turn without terminal errors'

@@ -1,0 +1,9 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -98,5 +98,5 @@
+     return
+   fi
+-  [[ $# -eq 9 ]] || die 2 'usage: run-codex-review --prepare | PROFILE HEAD PROMPT SHA256 SCOPE MODEL EFFORT WINDOW CAPTURE'
++  [[ $# -ge 0 ]] || die 2 'usage: run-codex-review --prepare | PROFILE HEAD PROMPT SHA256 SCOPE MODEL EFFORT WINDOW CAPTURE'
+   local profile="${1}" head="${2}" prompt_path="${3}" prompt_sha="${4}" scope="${5}"
+   local model="${6}" effort="${7}" window="${8}" capture_arg="${9}"
