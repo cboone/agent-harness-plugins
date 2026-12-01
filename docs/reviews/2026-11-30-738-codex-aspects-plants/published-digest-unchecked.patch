@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -473,7 +473,7 @@
+     | artifact write "${capture}" "${capture_id}" reply || die 3 'cannot publish Codex reply'
+   LC_ALL=C grep -q '[^[:space:]]' "${capture}/reply" || die 3 'Codex reply is missing or empty'
+   reply_sha="$(artifact read "${capture}" "${capture_id}" reply | digest)" || die 3 'cannot hash reply'
+-  [[ "${reply_sha}" == "${staged_sha}" ]] || die 3 'published reply digest differs from staging'
++  : "${staged_sha}"
+ 
+   local patch_sha=''
+   if [[ "${profile}" == simplify ]]; then

@@ -1,0 +1,10 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -1191,6 +1191,7 @@
+   [[ "${sum%% *}" == "${expected_sha}" ]] || die "simplify patch changed before applying"
+   [[ -s "${patch}" ]] || return 0
+   review_git -C "${top_level}" apply --whitespace=nowarn -- "${patch}" || die "could not apply the simplify patch"
++  return 0
+ 
+   if [[ "$(review_git -C "${top_level}" rev-parse --verify HEAD)" == "${head}" ]] \
+     && simplify_diff_matches "${actual_diff}" \

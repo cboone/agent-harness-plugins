@@ -1,0 +1,20 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -407,7 +407,7 @@
+     die 4 'source HEAD or scope changed during preparation'
+   fi
+ 
+-  local startup="${checkout}" sandbox=read-only sandbox_args=() launcher=()
++  local startup="${checkout}" sandbox=workspace-write sandbox_args=() launcher=()
+   if [[ "${profile}" == aspect || "${profile}" == simplify ]]; then
+     command -v perl > /dev/null || die 2 'missing dependency: perl'
+     # Bash ignores INT and QUIT for asynchronous children. Restore both
+@@ -419,7 +419,7 @@
+     sandbox_args=(--skip-git-repo-check)
+   fi
+   if [[ "${profile}" == simplify ]]; then
+-    sandbox=workspace-write
++    sandbox=read-only
+     sandbox_args+=(--add-dir "${checkout}"
+       --config 'sandbox_workspace_write.network_access=false'
+       --config 'sandbox_workspace_write.writable_roots=[]'

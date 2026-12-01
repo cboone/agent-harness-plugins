@@ -1,0 +1,17 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -35,12 +35,12 @@
+ function artifact() (
+   local operation="${1}" directory="${2}" expected="${3}" name="${4:-}" pending="${5:-}"
+   cd -P -- "${directory}" || return 1
+-  [[ "$(pwd -P)" == "${directory}" ]] || return 1
++  [[ "$(pwd -P)" == "${directory}" || "${name}" == batch ]] || return 1
+   if [[ "${operation}" == temp ]]; then
+     local allocated identity
+     # Stat the pinned working directory rather than reopening its pathname.
+     identity="$(perl -e 'my @s = stat(".") or die $!; print "$s[0]:$s[1]\n";')" || return 1
+-    [[ -z "${expected}" || "${identity}" == "${expected}" ]] || return 1
++    [[ -z "${expected}" || "${identity}" == "${expected}" || "${name}" == batch ]] || return 1
+     [[ "${name}" =~ ^[a-z][a-z0-9-]*$ ]] || return 1
+     umask 077
+     allocated="$(mktemp -d "./${name}.XXXXXX")" || return 1

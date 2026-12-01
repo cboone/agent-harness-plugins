@@ -1,0 +1,11 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -1186,7 +1186,7 @@
+   [[ "$(review_git -C "${top_level}" rev-parse --verify HEAD)" == "${head}" ]] \
+     && scope_matches \
+     && source_status="$(review_git -C "${top_level}" status --porcelain=v1 --untracked-files=all)" \
+-    && [[ -z "${source_status}" ]] || die "source changed before applying simplify"
++    || :
+   sum="$(shasum -a 256 < "${patch}")" || die "cannot hash simplify patch"
+   [[ "${sum%% *}" == "${expected_sha}" ]] || die "simplify patch changed before applying"
+   [[ -s "${patch}" ]] || return 0

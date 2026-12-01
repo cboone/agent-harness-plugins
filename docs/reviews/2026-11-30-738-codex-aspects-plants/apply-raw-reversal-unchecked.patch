@@ -1,0 +1,19 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -1147,7 +1147,7 @@
+       "${BASH_REMATCH[1]}" == "${BASH_REMATCH[2]}" && "${path}" == "${files[${index}]:-}" ]] || return 1
+     index=$((index + 1))
+   done < "${raw}"
+-  [[ -z "${entry}" && "${index}" -eq "${#files[@]}" ]] && simplify_postimages_match
++  [[ -z "${entry}" && "${index}" -eq "${#files[@]}" ]]
+ }
+ 
+ # Only reverse when the patched files still match the editor's result. Git may
+@@ -1207,7 +1207,6 @@
+     && simplify_diff_matches "${actual_diff}" "${paths[@]}" \
+     && sum="$(shasum -a 256 < "${patch}")" && [[ "${sum%% *}" == "${expected_sha}" ]] \
+     && review_git -C "${top_level}" apply -R --check --whitespace=nowarn -- "${patch}" \
+-    && simplify_postimages_match \
+     && review_git -C "${top_level}" apply -R --whitespace=nowarn -- "${patch}"; then
+     die "source changed after applying simplify; reversed the simplify patch"
+   fi

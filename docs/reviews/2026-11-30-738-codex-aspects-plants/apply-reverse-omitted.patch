@@ -1,0 +1,11 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -1208,7 +1208,7 @@
+     && sum="$(shasum -a 256 < "${patch}")" && [[ "${sum%% *}" == "${expected_sha}" ]] \
+     && review_git -C "${top_level}" apply -R --check --whitespace=nowarn -- "${patch}" \
+     && simplify_postimages_match \
+-    && review_git -C "${top_level}" apply -R --whitespace=nowarn -- "${patch}"; then
++    ; then
+     die "source changed after applying simplify; reversed the simplify patch"
+   fi
+   die "source changed after applying simplify; stopped without reversing the patch"

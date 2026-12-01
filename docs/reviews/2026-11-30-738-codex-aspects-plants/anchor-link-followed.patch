@@ -1,0 +1,11 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -126,7 +126,7 @@
+   perl -MFcntl=:flock -MFcntl=:DEFAULT -e '
+     my $path = shift;
+     my $anchor;
+-    sysopen($anchor, $path, O_RDWR | O_NOFOLLOW | O_NONBLOCK) or do {
++    sysopen($anchor, $path, O_RDWR | O_NONBLOCK) or do {
+       exit 1 if $!{ENOENT};
+       warn "codex-aspects: open anchor $path: $!\n";
+       exit 2;

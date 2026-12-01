@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -90,7 +90,7 @@
+     }
+     my ($from, $to);
+     if ($operation eq "read") {
+-      sysopen($from, $name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
++      sysopen($from, $name, O_RDONLY | O_NONBLOCK)
+         or die "open $name: $!\n";
+       die "artifact $name is not regular\n" unless -f $from;
+       $to = *STDOUT;

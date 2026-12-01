@@ -1,0 +1,11 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -1432,7 +1432,7 @@
+       if [[ -f "${capture}/codex.stderr" && ! -L "${capture}/codex.stderr" ]]; then
+         cat -- "${capture}/codex.stderr" || exit 1
+       fi
+-    } | "${RUNNER}" --artifact write "${out_physical}" "${out_id}" "${aspect}.log" \
++    } > "${out_physical}/${aspect}.log" \
+       || die "could not publish the ${aspect} log"
+     status="$(aspect_status "${aspect}" "${reply}" "${snapshot}" \
+       "${exit_code}" "${out_physical}/${aspect}.log" "${members}" "${capture}")"

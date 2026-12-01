@@ -1,0 +1,11 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -1147,7 +1147,7 @@
+       "${BASH_REMATCH[1]}" == "${BASH_REMATCH[2]}" && "${path}" == "${files[${index}]:-}" ]] || return 1
+     index=$((index + 1))
+   done < "${raw}"
+-  [[ -z "${entry}" && "${index}" -eq "${#files[@]}" ]] && simplify_postimages_match
++  [[ -z "${entry}" && "${index}" -eq "${#files[@]}" ]]
+ }
+ 
+ # Only reverse when the patched files still match the editor's result. Git may

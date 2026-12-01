@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -66,7 +66,7 @@
+     }
+     if ($operation eq "private") {
+       die "directory must be owned by the current user and mode 0700\n"
+-        unless $dir[4] == $> && S_IMODE($dir[2]) == 0700;
++        unless $dir[4] == $>;
+       exit;
+     }
+     die "invalid artifact name\n" unless length($name) && $name !~ m{/|^\.{1,2}$};
