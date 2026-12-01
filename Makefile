@@ -141,6 +141,7 @@ SCRUT_ENV := \
 	REVIEW_SCOPE_BIN="$(CURDIR)/plugins/review-until-clean/scripts/review-scope" \
 	REVIEW_PR_WITH_CODEX_REVIEW_SCOPE_BIN="$(CURDIR)/plugins/review-pr-with-codex/scripts/review-scope" \
 	CODEX_ASPECTS_BIN="$(CURDIR)/plugins/review-pr-with-codex/scripts/codex-aspects" \
+	CHECK_ASPECT_BOUNDARIES_BIN="$(CURDIR)/tests/fixtures/check-aspect-boundaries" \
 	CODEX_STUB_BIN="$(CURDIR)/tests/fixtures/codex-stub" \
 	CODEX_LAUNCH_CANCEL_ENV="$(CURDIR)/tests/fixtures/codex-launch-cancel.bash" \
 	RESULT_CHECK_JQ="$(CURDIR)/plugins/review-anti-patterns/skills/review-anti-patterns/references/result-check.jq" \

@@ -37,10 +37,13 @@
 # prompt, and the kind of stdin it was given in <dir>/<aspect>.args.
 set -euo pipefail
 
+# shellcheck source=bin/lib/git-environment.bash
+source "${REPO_ROOT:?}/bin/lib/git-environment.bash"
+
 SCRIPT_NAME="$(basename "$0")"
 readonly SCRIPT_NAME
 
-# Record the exec-preserved leader PID and group for launch isolation tests.
+# Record the Codex child PID and its supervisor group for launch isolation tests.
 if [[ -n "${CODEX_STUB_GROUP_DIR:-}" ]]; then
   ps -p "$$" -o pid=,pgid= > "${CODEX_STUB_GROUP_DIR}/$$"
 fi
@@ -108,7 +111,7 @@ function main() {
   [[ "${1:-}" == "exec" ]] || die "only exec is stubbed"
   shift
 
-  local output="" prompt="" work_dir="" recorded=()
+  local output="" prompt="" work_dir="" checkout="" recorded=()
   while [[ $# -gt 0 ]]; do
     case "${1}" in
       --output-last-message)
@@ -123,6 +126,11 @@ function main() {
         ;;
       --output-schema)
         recorded+=("${1}" "<path>")
+        shift 2
+        ;;
+      --add-dir)
+        checkout="${2}"
+        recorded+=("${1}" "<checkout>")
         shift 2
         ;;
       --sandbox | --model | --config)
@@ -176,8 +184,22 @@ function main() {
       ;;
     wrong-aspect) print_output "types" "${snapshot}" "" > "${output}" ;;
     wrong-snapshot) print_output "${aspect}" "0000000" "" > "${output}" ;;
-    write)
-      echo "# simplified" >> "${CODEX_STUB_WRITE:?CODEX_STUB_WRITE is required for write mode}"
+    source-drift)
+      printf 'outside the review membership\n' >> "${CODEX_STUB_SOURCE_DRIFT:?}"
+      print_output "${aspect}" "${snapshot}" "" > "${output}"
+      ;;
+    publish-link)
+      ln -s -- "${CODEX_STUB_PUBLISH_TARGET:?}" "${CODEX_STUB_PUBLISH_PATH:?}"
+      print_output "${aspect}" "${snapshot}" "" > "${output}"
+      ;;
+    write | stage | mode-change | gate-drift)
+      echo "# simplified" >> "${checkout:?}/${CODEX_STUB_WRITE:?CODEX_STUB_WRITE is required for write mode}"
+      case "${mode}" in
+        stage) git -C "${checkout}" add -- "${CODEX_STUB_WRITE}" ;;
+        mode-change) chmod +x "${checkout}/${CODEX_STUB_WRITE}" ;;
+        gate-drift) printf '[]\n' > "${CODEX_STUB_GATE_FILE:?}" ;;
+        *) ;;
+      esac
       print_output "${aspect}" "${snapshot}" "" > "${output}"
       ;;
     multiple)
@@ -238,6 +260,7 @@ function main() {
       ;;
     *) die "unknown mode for ${aspect}" ;;
   esac
+  printf '%s\n' '{"type":"turn.completed"}'
 }
 
 main "$@"

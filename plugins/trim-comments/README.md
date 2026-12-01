@@ -21,7 +21,7 @@ For one mixed prose/comment pass, use `trim-text branch`. `trim-text branch --pr
 
 - A Git repository. The [GitHub CLI](https://cli.github.com/) finds the base branch when it is available; otherwise the skill falls back to the remote's `HEAD` ref, and asks when neither is set.
 - `realpath`, which the path safety filter uses. It ships with GNU coreutils and with macOS 13 and later.
-- Optional: [`codex`](https://github.com/openai/codex), authenticated, for the Codex dry run.
+- Optional: authenticated [`codex`](https://github.com/openai/codex) and Perl for the Codex dry run.
 
 ## Usage
 
@@ -34,7 +34,7 @@ For one mixed prose/comment pass, use `trim-text branch`. `trim-text branch --pr
 
 `--dry-run` reports the proposed changes without editing or committing. `--no-commit` edits and verifies but leaves the edits uncommitted. `--no-codex` classifies the comments in the current session instead of through Codex. Paths put every comment in those files in scope, changed or not, after the same safety filter drops generated files, prose documents, secret-bearing paths, symlinks, and anything that is not a regular file.
 
-When `codex` is installed, a path or default scope first gets a read-only Codex dry run (`codex exec` in a read-only sandbox with `approval_policy="never"` and `web_search="disabled"`, on `gpt-6.1-sol` at `low` effort with an 872k context window, set on the run so your own Codex settings never apply). The sandbox holds only with `approval_policy="never"`, which stops the run from asking to leave it. `web_search="disabled"` turns off Codex's web search, which the sandbox does not cover. Together they keep the run's commands and web search offline. MCP servers in your Codex configuration are not covered and can still reach the network. Started from a Codex session, the skill runs in that session instead, on that session's model and settings. The current session checks each proposal against the standard before applying it. When Codex is missing or its run fails a completion check, the session classifies the comments itself and says so.
+For Codex proposals, this skill passes the `trim-comments` profile to Trim Text. Trim Text supplies `gpt-6.1-sol`, `low` effort and an 872k context window. The runner maps the profile to `read-only` and sets `approval_policy="never"` and `web_search="disabled"`. Configured MCP servers can still reach the network. The current session checks proposals before applying them. In a Codex session, or if the standalone run is unavailable or fails a completion check, the current session classifies the comments and reports that path.
 
 ## Recommended Permissions
 

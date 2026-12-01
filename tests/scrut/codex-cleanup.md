@@ -15,6 +15,8 @@ $ fixture="$(mktemp -d "${TMPDIR:-/tmp}/scrut.XXXXXX")" \
 >   && mkdir "${fixture}/bin" "${fixture}/out" "${fixture}/log" \
 >   && ln -s "${CODEX_STUB_BIN}" "${fixture}/bin/codex" \
 >   && export PATH="${fixture}/bin:${PATH}" FIXTURE="${fixture}" CODEX_STUB_LOG_DIR="${fixture}/log" \
+>   && test "$(command -v codex)" = "${fixture}/bin/codex" \
+>   && test "${fixture}/bin/codex" -ef "${CODEX_STUB_BIN}" \
 >   && git init -q --template= "${fixture}/repo" && cd "${fixture}/repo" \
 >   && git checkout -q -b base \
 >   && printf 'one\n' > lib.sh && printf 'one\n' > other.sh \
@@ -23,12 +25,9 @@ $ fixture="$(mktemp -d "${TMPDIR:-/tmp}/scrut.XXXXXX")" \
 >   && git checkout -q -b feature \
 >   && printf 'two\n' >> lib.sh \
 >   && git -c commit.gpgsign=false -c user.email=t@t -c user.name=t commit -qam change \
->   && printf 'three\n' >> lib.sh \
->   && printf 'new\n' > fresh.txt \
->   && ln -s /etc/hosts link \
 >   && "${REVIEW_PR_WITH_CODEX_REVIEW_SCOPE_BIN}" --base base > "${fixture}/scope.json" \
 >   && jq -c '{committed, staged, unstaged, untracked}' "${fixture}/scope.json"
-{"committed":["lib.sh"],"staged":[],"unstaged":["lib.sh"],"untracked":["fresh.txt","link"]}
+{"committed":["lib.sh"],"staged":[],"unstaged":[],"untracked":[]}
 ```
 
 ## Four cleanup reviewers run independently with read-only sandboxes

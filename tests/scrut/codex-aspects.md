@@ -8,9 +8,7 @@ directory at the front of `PATH`. The stub reads the aspect and snapshot from
 the prompt and behaves as `CODEX_STUB_MODES` says for each aspect, so every
 failure a real run can have is reproducible without a model.
 
-One fixture repository serves the whole document: a base branch, a feature
-branch with one committed change, one unstaged change, an untracked file and an
-untracked symlink. Cases that change the tree run in a copy of it.
+The document captures a committed snapshot for standalone runs and a dirty snapshot for native prompt and scope checks. Cases that edit the tree run in a copy.
 
 ## Setup
 
@@ -25,6 +23,8 @@ $ fixture="$(mktemp -d "${TMPDIR:-/tmp}/scrut.XXXXXX")" \
 >   && mkdir -- "${fixture}/bin" "${fixture}/out" "${fixture}/log" \
 >   && ln -s -- "${CODEX_STUB_BIN}" "${fixture}/bin/codex" \
 >   && export PATH="${fixture}/bin:${PATH}" FIXTURE="${fixture}" CODEX_STUB_LOG_DIR="${fixture}/log" \
+>   && test "$(command -v codex)" = "${fixture}/bin/codex" \
+>   && test "${fixture}/bin/codex" -ef "${CODEX_STUB_BIN}" \
 >   && git init -q --template= -- "${fixture}/repo" && cd "${fixture}/repo" \
 >   && git checkout -q -b base \
 >   && printf 'one\n' > lib.sh && printf 'one\n' > other.sh \
@@ -33,6 +33,9 @@ $ fixture="$(mktemp -d "${TMPDIR:-/tmp}/scrut.XXXXXX")" \
 >   && git checkout -q -b feature \
 >   && printf 'two\n' >> lib.sh \
 >   && git -c commit.gpgsign=false -c user.email=t@t -c user.name=t commit -qam change \
+>   && git clone -q -- "${fixture}/repo" "${fixture}/committed" \
+>   && (cd "${fixture}/committed" && git update-ref refs/heads/base "$(git rev-parse refs/remotes/origin/base)" \
+>       && "${REVIEW_PR_WITH_CODEX_REVIEW_SCOPE_BIN}" --base base > "${fixture}/committed.json") \
 >   && printf 'three\n' >> lib.sh \
 >   && printf 'new\n' > fresh.txt \
 >   && ln -s -- /etc/hosts link \
@@ -185,17 +188,17 @@ substitution that renders each prompt, so the read is checked explicitly.
 Without that, the run would go ahead with a prompt that has no instructions.
 
 ```scrut
-$ mkdir -- "${FIXTURE}/aspects" "${FIXTURE}/unreadable-out" \
+$ cd "${FIXTURE}/committed" && mkdir -- "${FIXTURE}/aspects" "${FIXTURE}/unreadable-out" \
 >   && cp -- "$(dirname "${CODEX_ASPECTS_BIN}")/../skills/review-pr-with-codex/references/aspects/"*.md "${FIXTURE}/aspects/" \
 >   && chmod 000 "${FIXTURE}/aspects/code.md" \
 >   && { CODEX_ASPECTS_DIR="${FIXTURE}/aspects" "${CODEX_ASPECTS_BIN}" run --aspect code \
->        --scope "${FIXTURE}/scope.json" --out-dir "${FIXTURE}/unreadable-out" > "${FIXTURE}/unreadable.err" 2>&1; echo "exit=$?"; } \
+>        --scope "${FIXTURE}/committed.json" --out-dir "${FIXTURE}/unreadable-out" > "${FIXTURE}/unreadable.err" 2>&1; echo "exit=$?"; } \
 >   && chmod 644 "${FIXTURE}/aspects/code.md" \
 >   && tail -1 "${FIXTURE}/unreadable.err" | sed "s|${FIXTURE}|FIXTURE|" \
 >   && ls "${FIXTURE}/unreadable-out" # error-output-allow: testcase asserts retained diagnostics: An aspect file that cannot be read stops the run before Codex starts
 exit=1
 codex-aspects: could not read the aspect instructions at FIXTURE/aspects/code.md
-schema.json
+batch.* (glob)
 ```
 
 ## A review prompt is read-only and carries the aspect and snapshot
@@ -222,7 +225,8 @@ $ grep -c '<!--' "${FIXTURE}/errors.prompt"
 ## The scope lists each non-empty bucket and gives a symlink as its link text
 
 ```scrut
-$ sed -n '/^## Scope$/,/^## Trusted project/p' "${FIXTURE}/errors.prompt" | sed -e "s/[0-9a-f]\{40\}/SHA/g" -e "s|${FIXTURE}|FIXTURE|g" -e "s|/privateFIXTURE|FIXTURE|g"
+$ cd "${FIXTURE}/repo" && "${CODEX_ASPECTS_BIN}" prompt --aspect errors --scope "${FIXTURE}/scope.json" > "${FIXTURE}/errors.prompt" \
+>   && sed -n '/^## Scope$/,/^## Trusted project/p' "${FIXTURE}/errors.prompt" | sed -e "s/[0-9a-f]\{40\}/SHA/g" -e "s|${FIXTURE}|FIXTURE|g" -e "s|/privateFIXTURE|FIXTURE|g"
 ## Scope
 
 Repository root (JSON string): "FIXTURE/repo" (glob)
@@ -273,15 +277,15 @@ $ for aspect in code errors tests comments types simplify; do "${CODEX_ASPECTS_B
 ## A run reports each aspect, and every failure class is a failure
 
 ```scrut
-$ CODEX_STUB_MODES="errors=exit tests=none comments=empty types=malformed" \
+$ cd "${FIXTURE}/committed" && CODEX_STUB_MODES="errors=exit tests=none comments=empty types=malformed" \
 >   "${CODEX_ASPECTS_BIN}" run --aspect code --aspect errors --aspect tests --aspect comments --aspect types \
->   --scope "${FIXTURE}/scope.json" --out-dir "${FIXTURE}/out" > "${FIXTURE}/run.json"; echo "exit=$?" \
+>   --scope "${FIXTURE}/committed.json" --out-dir "${FIXTURE}/out" > "${FIXTURE}/run.json"; echo "exit=$?" \
 >   && jq -r '.[] | [.aspect, .status, (.reason // "-"), (.exit_code | tostring)] | join(" | ")' "${FIXTURE}/run.json"
 exit=3
 code | ok | - | 0
-errors | failed | codex exited with status 1 | 1
-tests | failed | no output file was written | 0
-comments | failed | the output file is empty | 0
+errors | failed | review runner exited with status 3 | 3
+tests | failed | review runner exited with status 3 | 3
+comments | failed | review runner exited with status 3 | 3
 types | failed | the output is not JSON | 0
 ```
 
@@ -293,12 +297,11 @@ checked first, so that result is never reported as a finished review.
 ```scrut
 $ CODEX_STUB_MODES="code=exit-after-output" \
 >   "${CODEX_ASPECTS_BIN}" run --aspect code \
->   --scope "${FIXTURE}/scope.json" --out-dir "${FIXTURE}/out" > "${FIXTURE}/exit-after.json"; echo "exit=$?" \
+>   --scope "${FIXTURE}/committed.json" --out-dir "${FIXTURE}/out" > "${FIXTURE}/exit-after.json"; echo "exit=$?" \
 >   && jq -r '.[] | "\(.aspect): \(.status), \(.reason)"' "${FIXTURE}/exit-after.json" \
->   && "${CODEX_ASPECTS_BIN}" validate --aspect code --scope "${FIXTURE}/scope.json" "${FIXTURE}/out/code.json" | jq -r .status
+>   && test ! -e "${FIXTURE}/out/code.json"
 exit=3
-code: failed, codex exited with status 1
-ok
+code: failed, review runner exited with status 3
 ```
 
 ## Output that misses the schema, or names another aspect or snapshot, fails
@@ -306,7 +309,7 @@ ok
 ```scrut
 $ CODEX_STUB_MODES="code=schema errors=wrong-aspect tests=wrong-snapshot" \
 >   "${CODEX_ASPECTS_BIN}" run --aspect code --aspect errors --aspect tests \
->   --scope "${FIXTURE}/scope.json" --out-dir "${FIXTURE}/out" > "${FIXTURE}/mismatch.json"; echo "exit=$?" \
+>   --scope "${FIXTURE}/committed.json" --out-dir "${FIXTURE}/out" > "${FIXTURE}/mismatch.json"; echo "exit=$?" \
 >   && jq -r '.[] | "\(.aspect): \(.reason)"' "${FIXTURE}/mismatch.json"
 exit=3
 code: the output does not match the schema
@@ -322,7 +325,7 @@ without a count every later check would see only the valid object.
 ```scrut
 $ CODEX_STUB_MODES="code=multiple" \
 >   "${CODEX_ASPECTS_BIN}" run --aspect code \
->   --scope "${FIXTURE}/scope.json" --out-dir "${FIXTURE}/out" > "${FIXTURE}/multiple.json"; echo "exit=$?" \
+>   --scope "${FIXTURE}/committed.json" --out-dir "${FIXTURE}/out" > "${FIXTURE}/multiple.json"; echo "exit=$?" \
 >   && jq -r '.[] | "\(.aspect): \(.reason)"' "${FIXTURE}/multiple.json"
 exit=3
 code: the output holds 2 JSON values, not one
@@ -335,13 +338,13 @@ the helper did not remove the old file before starting, the second run would
 read it and report success for a review that never happened.
 
 ```scrut
-$ "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/scope.json" --out-dir "${FIXTURE}/out" | jq -r '.[0].status' \
+$ "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/committed.json" --out-dir "${FIXTURE}/out" | jq -r '.[0].status' \
 >   && { CODEX_STUB_MODES="code=none" "${CODEX_ASPECTS_BIN}" run --aspect code \
->        --scope "${FIXTURE}/scope.json" --out-dir "${FIXTURE}/out" > "${FIXTURE}/rerun.json"; echo "exit=$?"; } \
+>        --scope "${FIXTURE}/committed.json" --out-dir "${FIXTURE}/out" > "${FIXTURE}/rerun.json"; echo "exit=$?"; } \
 >   && jq -r '.[] | "\(.aspect): \(.reason)"' "${FIXTURE}/rerun.json"
 ok
 exit=3
-code: no output file was written
+code: review runner exited with status 3
 ```
 
 ## A clean run exits zero, and a critical finding is still a successful run
@@ -349,7 +352,7 @@ code: no output file was written
 ```scrut
 $ CODEX_STUB_MODES="types=critical" \
 >   "${CODEX_ASPECTS_BIN}" run --aspect code --aspect types \
->   --scope "${FIXTURE}/scope.json" --out-dir "${FIXTURE}/out" > "${FIXTURE}/clean.json"; echo "exit=$?" \
+>   --scope "${FIXTURE}/committed.json" --out-dir "${FIXTURE}/out" > "${FIXTURE}/clean.json"; echo "exit=$?" \
 >   && jq -c 'map(.status)' "${FIXTURE}/clean.json" \
 >   && jq -r '.findings[0].severity' "${FIXTURE}/out/types.json"
 exit=0
@@ -369,7 +372,7 @@ $ mkdir -- "${FIXTURE}/barrier" \
 >   && CODEX_STUB_MODES="code=barrier-slow errors=barrier tests=barrier" \
 >      CODEX_STUB_BARRIER_DIR="${FIXTURE}/barrier" CODEX_STUB_BARRIER_COUNT=3 \
 >      "${CODEX_ASPECTS_BIN}" run --aspect code --aspect errors --aspect tests \
->      --scope "${FIXTURE}/scope.json" --out-dir "${FIXTURE}/out" > "${FIXTURE}/barrier.json"; echo "exit=$?" \
+>      --scope "${FIXTURE}/committed.json" --out-dir "${FIXTURE}/out" > "${FIXTURE}/barrier.json"; echo "exit=$?" \
 >   && jq -r '.[] | "\(.aspect): \(.status)"' "${FIXTURE}/barrier.json" \
 >   && for aspect in code errors tests; do jq -r .aspect "${FIXTURE}/out/${aspect}.json"; done
 exit=0
@@ -385,19 +388,19 @@ tests
 
 The DEBUG hook checks monitor mode at PID registration, so restoring the old
 launch path fails even without the platform's intermittent Bash diagnostic. The
-stub records its actual PID and PGID after exec.
+stub records its actual PID and inherited supervisor PGID.
 
 ```scrut
 $ mkdir -- "${FIXTURE}/groups" \
 >   && BASH_ENV="${REPO_ROOT}/tests/fixtures/codex-monitor-env.bash" \
 >      CODEX_STUB_GROUP_DIR="${FIXTURE}/groups" \
 >      "${CODEX_ASPECTS_BIN}" run --aspect code --aspect errors \
->      --scope "${FIXTURE}/scope.json" --out-dir "${FIXTURE}/out" \
+>      --scope "${FIXTURE}/committed.json" --out-dir "${FIXTURE}/out" \
 >      > "${FIXTURE}/groups-status.json" 2> "${FIXTURE}/groups.err" \
 >   && test ! -s "${FIXTURE}/groups.err" \
 >   && ! grep -i setpgid "${FIXTURE}/out/code.log" "${FIXTURE}/out/errors.log" \
 >   && jq -e 'length == 2 and all(.status == "ok")' "${FIXTURE}/groups-status.json" \
->   && cat "${FIXTURE}/groups/"* | awk '$1 != $2 { bad = 1 } { groups[$2] = 1; count++ } END { for (g in groups) unique++; if (bad || count != 2 || unique != 2) exit 1; print "two isolated aspect groups" }' # error-output-allow: testcase asserts that retained launch diagnostics are empty
+>   && cat "${FIXTURE}/groups/"* | awk '$1 == $2 { bad = 1 } { groups[$2] = 1; count++ } END { for (g in groups) unique++; if (bad || count != 2 || unique != 2) exit 1; print "two isolated aspect groups" }' # error-output-allow: testcase asserts that retained launch diagnostics are empty
 true
 two isolated aspect groups
 ```
@@ -421,7 +424,7 @@ $ mkdir -- "${FIXTURE}/early-out" \
 >   && { PERL5LIB="${SCRUT_GROUP_PROBE_DIR}" PERL5OPT=-MScrutGroupProbe \
 >        SCRUT_GROUP_PROBE_MODE=wait SCRUT_GROUP_PROBE_LOG="${FIXTURE}/early-probe.log" \
 >        SCRUT_GROUP_PROBE_PID="${FIXTURE}/early.pid" \
->        "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/scope.json" \
+>        "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/committed.json" \
 >        --out-dir "${FIXTURE}/early-out" > "${FIXTURE}/early-status.json" & } \
 >   && helper=$! \
 >   && for attempt in $(seq 50); do [ -s "${FIXTURE}/early.pid" ] && break; sleep 0.1; done \
@@ -498,7 +501,7 @@ anchor-brokenpipe: setup failed, no exec, anchor stopped
 $ mkdir -- "${FIXTURE}/group-failure-out" \
 >   && { PERL5LIB="${SCRUT_GROUP_PROBE_DIR}" PERL5OPT=-MScrutGroupProbe \
 >        SCRUT_GROUP_PROBE_MODE=eperm SCRUT_GROUP_PROBE_LOG="${FIXTURE}/failure-probe.log" \
->        "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/scope.json" \
+>        "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/committed.json" \
 >        --out-dir "${FIXTURE}/group-failure-out" > "${FIXTURE}/failure-status.json"; echo "exit=$?"; } \
 >   && jq -r '.[0].status' "${FIXTURE}/failure-status.json" \
 >   && grep '^codex-aspects: setpgid:' "${FIXTURE}/group-failure-out/code.log"
@@ -518,7 +521,7 @@ gone.
 ```scrut
 $ mkdir -- "${FIXTURE}/pids" "${FIXTURE}/cancel-out" \
 >   && { CODEX_STUB_MODES="code=hang" CODEX_STUB_PID_DIR="${FIXTURE}/pids" CODEX_STUB_SENTINEL="${FIXTURE}/continued" \
->        "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/scope.json" \
+>        "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/committed.json" \
 >        --out-dir "${FIXTURE}/cancel-out" > /dev/null & } \
 >   && helper=$! \
 >   && for attempt in $(seq 50); do [ -s "${FIXTURE}/pids/code.pid" ] && break; sleep 0.1; done \
@@ -547,7 +550,7 @@ A separate process remains running, proving cleanup stays within its own group.
 $ mkdir -- "${FIXTURE}/family-pids" "${FIXTURE}/family-out" \
 >   && { sleep 300 & } && unrelated=$! \
 >   && { CODEX_STUB_MODES="code=hang-family" CODEX_STUB_PID_DIR="${FIXTURE}/family-pids" \
->        "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/scope.json" \
+>        "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/committed.json" \
 >        --out-dir "${FIXTURE}/family-out" > "${FIXTURE}/family.log" 2>&1 & } \
 >   && helper=$! \
 >   && for attempt in $(seq 50); do [ -s "${FIXTURE}/family-pids/code.pid" ] && break; sleep 0.1; done \
@@ -582,7 +585,7 @@ $ mkdir -- "${FIXTURE}/interrupt-pids" "${FIXTURE}/interrupt-out" \
 >   && { sleep 300 & } && unrelated=$! \
 >   && set -m \
 >   && { CODEX_STUB_MODES="code=hang-family" CODEX_STUB_PID_DIR="${FIXTURE}/interrupt-pids" \
->        "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/scope.json" \
+>        "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/committed.json" \
 >        --out-dir "${FIXTURE}/interrupt-out" > "${FIXTURE}/interrupt.log" 2>&1 & } \
 >   && helper=$! && set +m \
 >   && for attempt in $(seq 50); do [ -s "${FIXTURE}/interrupt-pids/code.pid" ] && break; sleep 0.1; done \
@@ -618,7 +621,7 @@ stub's delayed write must never happen.
 $ stub="" && mkdir -- "${FIXTURE}/launch-pids" "${FIXTURE}/launch-out" \
 >   && BASH_ENV="${CODEX_LAUNCH_CANCEL_ENV}" CODEX_STUB_MODES="code=hang" \
 >      CODEX_STUB_PID_DIR="${FIXTURE}/launch-pids" CODEX_STUB_SENTINEL="${FIXTURE}/launch-write" \
->      "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/scope.json" \
+>      "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/committed.json" \
 >      --out-dir "${FIXTURE}/launch-out" > "${FIXTURE}/launch.log" 2>&1; echo "helper exit=$?" && # error-output-allow: testcase asserts the retained command diagnostic and exit status
 >   grep '^launch boundary reached' "${FIXTURE}/launch.log" \
 >   && stub="$(cat "${FIXTURE}/launch-pids/code.pid")" \
@@ -650,7 +653,7 @@ $ mkdir -- "${FIXTURE}/waited-pids" "${FIXTURE}/waited-out" \
 >   && { sleep 300 & } && unrelated=$! \
 >   && BASH_ENV="${REPO_ROOT}/tests/fixtures/codex-wait-cancel.bash" \
 >      CODEX_STUB_MODES="code=orphan-exit errors=hang" CODEX_STUB_PID_DIR="${FIXTURE}/waited-pids" \
->      "${CODEX_ASPECTS_BIN}" run --aspect code --aspect errors --scope "${FIXTURE}/scope.json" \
+>      "${CODEX_ASPECTS_BIN}" run --aspect code --aspect errors --scope "${FIXTURE}/committed.json" \
 >      --out-dir "${FIXTURE}/waited-out" > "${FIXTURE}/waited.log" 2>&1; echo "helper exit=$?" && # error-output-allow: testcase asserts retained cancellation diagnostics and status
 >   grep '^waited aspect PID removed before cancellation$' "${FIXTURE}/waited.log" || true
 >   for entry in code.orphan errors errors.child; do
@@ -694,17 +697,8 @@ untracked paths can exceed that, and the helper must refuse before any run
 starts rather than fail partway with a raw shell error.
 
 ```scrut
-$ source "$(dirname "${REVIEW_SCOPE_BIN}")/review-git.bash" \
->   && jq "${REVIEW_MEMBERSHIP_DEFS}"'.untracked = [range(0; 3000) | "generated/untracked-path-number-\(.)-with-some-padding.txt"] | .files = (.files + .untracked | unique) | .membership = review_compile_membership | review_bucket_views' \
->      "${FIXTURE}/scope.json" > "${FIXTURE}/large-scope.json" \
->   && mkdir -- "${FIXTURE}/large-out" \
->   && { "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/large-scope.json" \
->        --out-dir "${FIXTURE}/large-out" > "${FIXTURE}/large.err" 2>&1; echo "exit=$?"; } \
->   && sed 's/is [0-9]* bytes/is N bytes/' "${FIXTURE}/large.err" \
->   && ls "${FIXTURE}/large-out" # error-output-allow: testcase asserts retained diagnostics: A prompt too large for one argument stops the run before Codex starts
-exit=1
-codex-aspects: the code prompt is N bytes, above the 120000-byte limit for one argument; untracked files are listed one by one, so commit or ignore some of them
-schema.json
+$ "${CHECK_ASPECT_BOUNDARIES_BIN}" prompt-size
+PASS: prompt-size
 ```
 
 ## Review aspects run read-only and offline, with the model, effort and stdin set per run
@@ -715,18 +709,19 @@ background job on `/dev/null` when job control is off; the helper redirects
 explicitly as well, so the guarantee does not rest on that default alone.
 
 ```scrut
-$ printf "" | "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/scope.json" --out-dir "${FIXTURE}/out" \
+$ printf "" | "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/committed.json" --out-dir "${FIXTURE}/out" \
 >   --model test-model --effort xhigh --window 1000 > /dev/null && cat "${FIXTURE}/log/code.args"
 --cd
 <path>
---skip-git-repo-check
 --sandbox
 read-only
+--skip-git-repo-check
 --config
 approval_policy="never"
 --config
 web_search="disabled"
 --ephemeral
+--json
 --model
 test-model
 --config
@@ -737,13 +732,14 @@ model_context_window=1000
 <path>
 --output-last-message
 <output>
+--
 stdin: character-device
 ```
 
 ## The default model, effort and window
 
 ```scrut
-$ "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/scope.json" --out-dir "${FIXTURE}/out" > /dev/null \
+$ "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/committed.json" --out-dir "${FIXTURE}/out" > /dev/null \
 >   && grep -A1 -e '^--model$' -e '^--config$' "${FIXTURE}/log/code.args" | grep -v -e '^--' -e '^--$'
 approval_policy="never"
 web_search="disabled"
@@ -756,7 +752,7 @@ model_context_window=872000
 
 ```scrut
 $ for window in 872k 0 -1; do
->   "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/scope.json" --out-dir "${FIXTURE}/out" --window "${window}" 2>&1
+>   "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/committed.json" --out-dir "${FIXTURE}/out" --window "${window}" 2>&1
 >   echo "exit=$?"
 > done
 codex-aspects: --window must be a positive whole number of tokens
@@ -770,7 +766,7 @@ exit=1
 ## Simplify runs alone
 
 ```scrut
-$ "${CODEX_ASPECTS_BIN}" run --aspect code --aspect simplify --scope "${FIXTURE}/scope.json" --out-dir "${FIXTURE}/out" 2>&1
+$ "${CODEX_ASPECTS_BIN}" run --aspect code --aspect simplify --scope "${FIXTURE}/committed.json" --out-dir "${FIXTURE}/out" 2>&1
 codex-aspects: simplify runs alone, after the review aspects
 [1]
 ```
@@ -778,7 +774,7 @@ codex-aspects: simplify runs alone, after the review aspects
 ## An aspect named twice
 
 ```scrut
-$ "${CODEX_ASPECTS_BIN}" run --aspect code --aspect code --scope "${FIXTURE}/scope.json" --out-dir "${FIXTURE}/out" 2>&1
+$ "${CODEX_ASPECTS_BIN}" run --aspect code --aspect code --scope "${FIXTURE}/committed.json" --out-dir "${FIXTURE}/out" 2>&1
 codex-aspects: aspect 'code' is listed twice
 [1]
 ```
@@ -786,7 +782,7 @@ codex-aspects: aspect 'code' is listed twice
 ## The output directory must be outside the working tree
 
 ```scrut
-$ mkdir -p -- inside && "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/scope.json" --out-dir inside 2>&1; echo "exit=$?"; rmdir inside
+$ mkdir -p -- inside && "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/committed.json" --out-dir inside 2>&1; echo "exit=$?"; rmdir inside
 codex-aspects: --out-dir must be outside the working tree
 exit=1
 ```
@@ -799,7 +795,7 @@ through it.
 
 ```scrut
 $ mkdir -- inside-target && ln -s -- "${PWD}/inside-target" "${FIXTURE}/link-into-repo" \
->   && { "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/scope.json" \
+>   && { "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/committed.json" \
 >        --out-dir "${FIXTURE}/link-into-repo" 2>&1; echo "exit=$?"; } \
 >   && ls -A inside-target | wc -l | tr -d ' ' \
 >   && rmdir inside-target
@@ -812,7 +808,7 @@ A link that points outside the repository is accepted.
 
 ```scrut
 $ mkdir -- "${FIXTURE}/external-target" && ln -s -- "${FIXTURE}/external-target" "${FIXTURE}/link-outside" \
->   && "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/scope.json" \
+>   && "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/committed.json" \
 >      --out-dir "${FIXTURE}/link-outside" | jq -r '.[0].status' \
 >   && ls "${FIXTURE}/external-target" | grep -c '^code\.json$'
 ok
@@ -822,7 +818,7 @@ ok
 ## The output directory must exist
 
 ```scrut
-$ "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/scope.json" --out-dir "${FIXTURE}/missing" > "${FIXTURE}/missing.err" 2>&1; echo "exit=$?" && # error-output-allow: testcase asserts the retained command diagnostic and exit status
+$ "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/committed.json" --out-dir "${FIXTURE}/missing" > "${FIXTURE}/missing.err" 2>&1; echo "exit=$?" && # error-output-allow: testcase asserts the retained command diagnostic and exit status
 >   sed "s|${FIXTURE}|FIXTURE|" "${FIXTURE}/missing.err"
 exit=1
 codex-aspects: --out-dir 'FIXTURE/missing' is not an existing directory
@@ -831,7 +827,7 @@ codex-aspects: --out-dir 'FIXTURE/missing' is not an existing directory
 ## Validate accepts a well-formed subagent reply
 
 ```scrut
-$ "${CODEX_ASPECTS_BIN}" validate --aspect types --scope "${FIXTURE}/scope.json" "${FIXTURE}/out/types.json" | jq -c '{aspect, status, exit_code}'
+$ "${CODEX_ASPECTS_BIN}" validate --aspect types --scope "${FIXTURE}/committed.json" "${FIXTURE}/out/types.json" | jq -c '{aspect, status, exit_code}'
 {"aspect":"types","status":"ok","exit_code":null}
 ```
 
@@ -848,7 +844,7 @@ the output is not JSON
 ## Validate accepts each of the three severities
 
 ```scrut
-$ for severity in critical important suggestion; do jq --arg severity "${severity}" '.findings[0].severity = $severity' "${FIXTURE}/out/types.json" > "${FIXTURE}/severity.json" && "${CODEX_ASPECTS_BIN}" validate --aspect types --scope "${FIXTURE}/scope.json" "${FIXTURE}/severity.json" | jq -r '"\($severity): \(.status)"' --arg severity "${severity}"; done
+$ for severity in critical important suggestion; do jq --arg severity "${severity}" '.findings[0].severity = $severity' "${FIXTURE}/out/types.json" > "${FIXTURE}/severity.json" && "${CODEX_ASPECTS_BIN}" validate --aspect types --scope "${FIXTURE}/committed.json" "${FIXTURE}/severity.json" | jq -r '"\($severity): \(.status)"' --arg severity "${severity}"; done
 critical: ok
 important: ok
 suggestion: ok
@@ -897,18 +893,18 @@ codex-aspects: could not compare tree SHA with SHA
 ## Changes is empty when nothing changed
 
 ```scrut
-$ "${CODEX_ASPECTS_BIN}" changes --before "${FIXTURE}/scope.json" --after "${FIXTURE}/scope.json" | jq -c '{changed, outside_scope}'
+$ "${CODEX_ASPECTS_BIN}" changes --before "${FIXTURE}/committed.json" --after "${FIXTURE}/committed.json" | jq -c '{changed, outside_scope}'
 {"changed":[],"outside_scope":[]}
 ```
 
 ## Simplify writes, and changes reports exactly what it touched
 
 ```scrut
-$ cp -R -- "${FIXTURE}/repo" "${FIXTURE}/simplify" && cd "${FIXTURE}/simplify" \
+$ cp -R -- "${FIXTURE}/committed" "${FIXTURE}/simplify" && cd "${FIXTURE}/simplify" \
 >   && "${REVIEW_PR_WITH_CODEX_REVIEW_SCOPE_BIN}" --base base > "${FIXTURE}/before.json" \
 >   && "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/before.json" --out-dir "${FIXTURE}/out" > "${FIXTURE}/simplify-statuses.json" \
 >   && jq -s . "${FIXTURE}/out/code.json" > "${FIXTURE}/simplify-results.json" \
->   && CODEX_STUB_MODES="simplify=write" CODEX_STUB_WRITE="${FIXTURE}/simplify/lib.sh" \
+>   && CODEX_STUB_MODES="simplify=write" CODEX_STUB_WRITE=lib.sh \
 >      "${CODEX_ASPECTS_BIN}" run --aspect simplify --scope "${FIXTURE}/before.json" --out-dir "${FIXTURE}/out" \
 >      --reviewed-scope "${FIXTURE}/before.json" --results "${FIXTURE}/simplify-results.json" \
 >      --statuses "${FIXTURE}/simplify-statuses.json" --reviewed-aspect code | jq -r '.[0].status' \
@@ -919,9 +915,9 @@ $ cp -R -- "${FIXTURE}/repo" "${FIXTURE}/simplify" && cd "${FIXTURE}/simplify" \
 >   && "${CODEX_ASPECTS_BIN}" changes --before "${FIXTURE}/before.json" --after "${FIXTURE}/after.json" | jq -c '{changed, outside_scope}'
 ok
 workspace-write
+sandbox_workspace_write.network_access=false
 approval_policy="never"
 web_search="disabled"
-sandbox_workspace_write.network_access=false
 {"changed":["lib.sh"],"outside_scope":[]}
 ```
 
@@ -1045,7 +1041,7 @@ Each output path is removed before it is written, so a link from the output
 directory back into the working tree cannot carry a write into it.
 
 ```scrut
-$ cp -R -- "${FIXTURE}/repo" "${FIXTURE}/planted" && cd "${FIXTURE}/planted" \
+$ cp -R -- "${FIXTURE}/committed" "${FIXTURE}/planted" && cd "${FIXTURE}/planted" \
 >   && "${REVIEW_PR_WITH_CODEX_REVIEW_SCOPE_BIN}" --base base > "${FIXTURE}/planted-scope.json" \
 >   && mkdir -- "${FIXTURE}/planted-out" \
 >   && for name in schema.json code.prompt.md code.json code.log; do ln -s -- "${PWD}/lib.sh" "${FIXTURE}/planted-out/${name}"; done \
@@ -1102,10 +1098,10 @@ codex-aspects: simplify requires at least one review aspect; use all simplify
 ## Successful review is eligible only over its original scope
 
 ```scrut
-$ cd "${FIXTURE}/repo" \
->   && "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/scope.json" --out-dir "${FIXTURE}/out" > "${FIXTURE}/gate-statuses.json" \
+$ cd "${FIXTURE}/committed" \
+>   && "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/committed.json" --out-dir "${FIXTURE}/out" > "${FIXTURE}/gate-statuses.json" \
 >   && jq -s . "${FIXTURE}/out/code.json" > "${FIXTURE}/gate-results.json" \
->   && "${CODEX_ASPECTS_BIN}" gate --scope "${FIXTURE}/scope.json" --after "${FIXTURE}/scope.json" \
+>   && "${CODEX_ASPECTS_BIN}" gate --scope "${FIXTURE}/committed.json" --after "${FIXTURE}/committed.json" \
 >     --results "${FIXTURE}/gate-results.json" --statuses "${FIXTURE}/gate-statuses.json" --aspect code | jq -c '{eligible,reason}'
 {"eligible":true,"reason":null}
 ```
@@ -1115,7 +1111,7 @@ $ cd "${FIXTURE}/repo" \
 ```scrut
 $ jq '.[] |= (.findings = [{confidence: 90, detail: "data loss", file: "lib.sh", fix: "preserve data", line: 1, severity: "critical", title: "Data is lost"}])' \
 >     "${FIXTURE}/gate-results.json" > "${FIXTURE}/critical-results.json" \
->   && "${CODEX_ASPECTS_BIN}" gate --scope "${FIXTURE}/scope.json" --after "${FIXTURE}/scope.json" \
+>   && "${CODEX_ASPECTS_BIN}" gate --scope "${FIXTURE}/committed.json" --after "${FIXTURE}/committed.json" \
 >     --results "${FIXTURE}/critical-results.json" --statuses "${FIXTURE}/gate-statuses.json" --aspect code | jq -c '{eligible,reason}'
 {"eligible":false,"reason":"a review reported a Critical finding"}
 ```
@@ -1124,9 +1120,9 @@ $ jq '.[] |= (.findings = [{confidence: 90, detail: "data loss", file: "lib.sh",
 
 ```scrut
 $ jq '.[0].status = "failed"' "${FIXTURE}/gate-statuses.json" > "${FIXTURE}/failed-statuses.json" \
->   && "${CODEX_ASPECTS_BIN}" gate --scope "${FIXTURE}/scope.json" --after "${FIXTURE}/scope.json" \
+>   && "${CODEX_ASPECTS_BIN}" gate --scope "${FIXTURE}/committed.json" --after "${FIXTURE}/committed.json" \
 >     --results "${FIXTURE}/gate-results.json" --statuses "${FIXTURE}/failed-statuses.json" --aspect code | jq -c '{eligible,reason}' \
->   && "${CODEX_ASPECTS_BIN}" gate --scope "${FIXTURE}/scope.json" --after "${FIXTURE}/scope.json" \
+>   && "${CODEX_ASPECTS_BIN}" gate --scope "${FIXTURE}/committed.json" --after "${FIXTURE}/committed.json" \
 >     --results "${FIXTURE}/gate-results.json" --statuses "${FIXTURE}/gate-statuses.json" --aspect code --aspect tests | jq -c '{eligible,reason}'
 {"eligible":false,"reason":"a selected review aspect failed or is missing"}
 {"eligible":false,"reason":"a selected review aspect failed or is missing"}
@@ -1135,12 +1131,12 @@ $ jq '.[0].status = "failed"' "${FIXTURE}/gate-statuses.json" > "${FIXTURE}/fail
 ## Index-only changes invalidate eligibility without disk edits
 
 ```scrut
-$ cp -R -- "${FIXTURE}/repo" "${FIXTURE}/index-only" && cd "${FIXTURE}/index-only" \
+$ cp -R -- "${FIXTURE}/committed" "${FIXTURE}/index-only" && cd "${FIXTURE}/index-only" \
 >   && blob="$(printf 'index only\n' | git hash-object -w --stdin)" \
 >   && git update-index --cacheinfo "100644,${blob},lib.sh" \
 >   && "${REVIEW_PR_WITH_CODEX_REVIEW_SCOPE_BIN}" --base base > "${FIXTURE}/index-only.json" \
->   && "${CODEX_ASPECTS_BIN}" changes --before "${FIXTURE}/scope.json" --after "${FIXTURE}/index-only.json" | jq -c '{scope_changed, changed}' \
->   && "${CODEX_ASPECTS_BIN}" gate --scope "${FIXTURE}/scope.json" --after "${FIXTURE}/index-only.json" \
+>   && "${CODEX_ASPECTS_BIN}" changes --before "${FIXTURE}/committed.json" --after "${FIXTURE}/index-only.json" | jq -c '{scope_changed, changed}' \
+>   && "${CODEX_ASPECTS_BIN}" gate --scope "${FIXTURE}/committed.json" --after "${FIXTURE}/index-only.json" \
 >     --results "${FIXTURE}/gate-results.json" --statuses "${FIXTURE}/gate-statuses.json" --aspect code | jq -c '{eligible,reason}'
 {"scope_changed":true,"changed":[]}
 {"eligible":false,"reason":"the review scope changed; see scope-validity.md"}
@@ -1149,10 +1145,10 @@ $ cp -R -- "${FIXTURE}/repo" "${FIXTURE}/index-only" && cd "${FIXTURE}/index-onl
 ## Standalone review starts outside the repository
 
 ```scrut
-$ cd "${FIXTURE}/repo" \
->   && "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/scope.json" --out-dir "${FIXTURE}/out" > /dev/null \
+$ cd "${FIXTURE}/committed" \
+>   && "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/committed.json" --out-dir "${FIXTURE}/out" > /dev/null \
 >   && cwd="$(cat "${FIXTURE}/log/code.cwd")" \
->   && case "${cwd}" in "${FIXTURE}/repo"*) echo "inside repository";; *) echo "outside repository";; esac
+>   && case "${cwd}" in "${FIXTURE}/committed"*) echo "inside repository";; *) echo "outside repository";; esac
 outside repository
 ```
 
@@ -1193,7 +1189,7 @@ $ cd "${FIXTURE}/guides" && git restore -- AGENTS.override.md && git rm -q -- AG
 
 ```scrut
 $ for validation in passed failed unverified; do \
->   "${CODEX_ASPECTS_BIN}" finish --validation "${validation}" --scope "${FIXTURE}/scope.json" --after "${FIXTURE}/scope.json" \
+>   "${CODEX_ASPECTS_BIN}" finish --validation "${validation}" --scope "${FIXTURE}/committed.json" --after "${FIXTURE}/committed.json" \
 >     --results "${FIXTURE}/gate-results.json" --statuses "${FIXTURE}/gate-statuses.json" --aspect code | jq -c '{review_complete, complete, validation}'; done
 {"review_complete":true,"complete":true,"validation":"passed"}
 {"review_complete":true,"complete":false,"validation":"failed"}
@@ -1203,7 +1199,7 @@ $ for validation in passed failed unverified; do \
 ## Failed final aspects cannot supply actionable findings
 
 ```scrut
-$ "${CODEX_ASPECTS_BIN}" finish --validation passed --scope "${FIXTURE}/scope.json" --after "${FIXTURE}/scope.json" \
+$ "${CODEX_ASPECTS_BIN}" finish --validation passed --scope "${FIXTURE}/committed.json" --after "${FIXTURE}/committed.json" \
 >     --results "${FIXTURE}/critical-results.json" --statuses "${FIXTURE}/failed-statuses.json" --aspect code | jq -c '{complete, findings}'
 {"complete":false,"findings":[]}
 ```
@@ -1211,7 +1207,7 @@ $ "${CODEX_ASPECTS_BIN}" finish --validation passed --scope "${FIXTURE}/scope.js
 ## A completed final review can still contain Critical findings
 
 ```scrut
-$ "${CODEX_ASPECTS_BIN}" finish --validation passed --scope "${FIXTURE}/scope.json" --after "${FIXTURE}/scope.json" \
+$ "${CODEX_ASPECTS_BIN}" finish --validation passed --scope "${FIXTURE}/committed.json" --after "${FIXTURE}/committed.json" \
 >     --results "${FIXTURE}/critical-results.json" --statuses "${FIXTURE}/gate-statuses.json" --aspect code | jq -c '{complete, severities: [.findings[].severity]}'
 {"complete":true,"severities":["critical"]}
 ```

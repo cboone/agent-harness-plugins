@@ -1,0 +1,364 @@
+{
+  "inputs": ["bin/lib/capture-child.bash", "bin/lib/git-environment.bash", "docs/reviews/2026-11-30-738-codex-aspects-plants/anchor-link-followed.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/apply-concurrent-edit-overwritten.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/apply-display-diff-compared.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/apply-raw-acceptance-unchecked.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/apply-raw-reversal-unchecked.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/apply-result-unchecked.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/apply-reverse-check-ignored.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/apply-reverse-omitted.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/apply-source-recheck-removed.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/batch-parent-retargeted.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/cases.txt", "docs/reviews/2026-11-30-738-codex-aspects-plants/check.bash", "docs/reviews/2026-11-30-738-codex-aspects-plants/flat-log-written-directly.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/flat-reply-copied-directly.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/published-digest-unchecked.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/receipt-destination-replaced.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/sandbox-swapped.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/staged-fifo-accepted.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/staged-link-followed.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/staging-mode-unchecked.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-batch-code-prompt-md.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-batch-schema-json.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-batch-scope-json.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-child-exit.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-codex-stderr.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-edits.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-events-jsonl.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-flat-code-prompt-md.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-flat-schema-json.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-patch.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-paths.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-pr-body-md.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-prompt-md.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-receipt-pending.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-reply.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-schema-json.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-scope-json.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-untracked.patch", "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-worker-code-receipt-path.patch", "plugins/review-anti-patterns/scripts/run-codex-review", "plugins/review-anti-patterns/skills/review-anti-patterns/references/result-check.jq", "plugins/review-anti-patterns/skills/review-anti-patterns/references/result-schema.json", "plugins/review-pr-with-codex/scripts/codex-aspects", "plugins/review-pr-with-codex/scripts/review-git.bash", "plugins/review-pr-with-codex/scripts/review-scope", "plugins/review-pr-with-codex/skills/review-pr-with-codex/references/aspects/cleanup-altitude.md", "plugins/review-pr-with-codex/skills/review-pr-with-codex/references/aspects/cleanup-efficiency.md", "plugins/review-pr-with-codex/skills/review-pr-with-codex/references/aspects/cleanup-reuse.md", "plugins/review-pr-with-codex/skills/review-pr-with-codex/references/aspects/cleanup-simplification.md", "plugins/review-pr-with-codex/skills/review-pr-with-codex/references/aspects/code.md", "plugins/review-pr-with-codex/skills/review-pr-with-codex/references/aspects/simplify.md", "tests/fixtures/anti-patterns-codex-stub", "tests/fixtures/anti-patterns-git-stub", "tests/fixtures/aspect-mktemp-stub", "tests/fixtures/aspect-runner-stub", "tests/fixtures/check-anti-patterns-runner", "tests/fixtures/check-aspect-boundaries", "tests/fixtures/codex-signal-probe.bash", "tests/fixtures/codex-stub", "tests/fixtures/review-artifact-perl-stub", "tests/review_runner_deadline.py"],
+  "check": "docs/reviews/2026-11-30-738-codex-aspects-plants/check.bash",
+  "timeout": 180,
+  "git_timeout": 10,
+  "green": {
+    "exit_code": 0,
+    "contains": ["PASS: selected boundary checks\n"],
+    "excludes": ["FAIL:"]
+  },
+  "variants": [
+    {
+      "name": "sandbox-swapped",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/sandbox-swapped.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: aspect-success\n"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "staging-mode-unchecked",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/staging-mode-unchecked.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: staging-mode\n"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "staged-link-followed",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/staged-link-followed.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: reply-link\n"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "staged-fifo-accepted",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/staged-fifo-accepted.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: reply-fifo\n"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "published-digest-unchecked",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/published-digest-unchecked.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: digest-drift\n"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-reply",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-reply.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: writer-link-reply\n"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-prompt-md",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-prompt-md.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: writer-link-prompt.md\n"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-scope-json",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-scope-json.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: writer-link-scope.json\n"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-paths",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-paths.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: writer-link-paths\n"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-schema-json",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-schema-json.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: writer-link-schema.json\n"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-events-jsonl",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-events-jsonl.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: writer-link-events.jsonl\n"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-codex-stderr",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-codex-stderr.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: writer-link-codex.stderr\n"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-receipt-pending",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-receipt-pending.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: writer-link-receipt.pending\n"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "batch-parent-retargeted",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/batch-parent-retargeted.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: parent-swap (exit "],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "flat-reply-copied-directly",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/flat-reply-copied-directly.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: publish-reply-link (exit "],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "flat-log-written-directly",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/flat-log-written-directly.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: publish-log-link (exit "],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "apply-source-recheck-removed",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/apply-source-recheck-removed.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: apply-before (exit "],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "apply-result-unchecked",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/apply-result-unchecked.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: apply-after (exit "],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "apply-reverse-omitted",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/apply-reverse-omitted.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: apply-after (exit "],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "apply-reverse-check-ignored",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/apply-reverse-check-ignored.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: apply-no-reverse (exit "],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "apply-concurrent-edit-overwritten",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/apply-concurrent-edit-overwritten.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: apply-edit-line (exit "],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-pr-body-md",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-pr-body-md.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: writer-link-pr-body.md\n"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-untracked",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-untracked.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: writer-link-untracked\n"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-edits",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-edits.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: writer-link-edits\n"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-patch",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-patch.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: writer-link-patch\n"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-child-exit",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-child-exit.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: result-link-child-exit\n"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-interrupted-child-exit",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-child-exit.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: result-link-signal\n"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "receipt-destination-replaced",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/receipt-destination-replaced.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: result-link-receipt.json\n"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-batch-scope-json",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-batch-scope-json.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: batch-link-scope.json (exit "],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-batch-schema-json",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-batch-schema-json.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: batch-link-schema.json (exit "],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-batch-code-prompt-md",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-batch-code-prompt-md.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: batch-link-code.prompt.md (exit "],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-flat-schema-json",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-flat-schema-json.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: flat-link-schema.json (exit "],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-flat-code-prompt-md",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-flat-code-prompt-md.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: flat-link-code.prompt.md (exit "],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-worker-code-receipt-path",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-worker-code-receipt-path.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: worker-link-code.receipt-path (exit "],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "unchecked-worker-code-log",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/unchecked-worker-code-receipt-path.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: worker-link-code.log (exit "],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "anchor-link-followed",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/anchor-link-followed.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: inspect-anchor-link (exit "],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "apply-display-diff-compared",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/apply-display-diff-compared.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: apply-quote-path (exit "],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "apply-raw-acceptance-unchecked",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/apply-raw-acceptance-unchecked.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: apply-raw-drift (exit "],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "apply-raw-reversal-unchecked",
+      "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/apply-raw-reversal-unchecked.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: apply-raw-reverse (exit "],
+        "excludes": ["syntax error", "command not found"]
+      }
+    }
+  ]
+}

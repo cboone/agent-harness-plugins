@@ -8,7 +8,7 @@ argument-hint: "[--reviewer <command>] [--base <ref>] [--severity critical|impor
 
 # Review Until Clean
 
-Run one reviewer over every local change, fix the findings at or above a severity threshold, and repeat until a finished review of the snapshot that is actually on disk leaves nothing to fix. The loop owns the scope, the snapshot, the ledger, the fixes and the decision to stop. It knows nothing about how any particular reviewer works.
+Run one reviewer over every local change, fix findings at or above a severity threshold, and repeat until a finished review of the on-disk snapshot leaves nothing to fix. The loop owns the scope, the snapshot, the ledger, the fixes and the decision to stop. The selected reviewer owns its review instructions and output contract.
 
 <!-- `/simplify` is Claude Code's built-in command, named here as an example reviewer, not a plugin in this marketplace. -->
 <!-- `/pr-review-toolkit:review-pr` is an external plugin, named here as an example reviewer. -->
@@ -16,7 +16,7 @@ Run one reviewer over every local change, fix the findings at or above a severit
 
 ## Options
 
-- **--reviewer `<command>`**: the reviewer, written as a person would type it: a skill or slash command such as `/pr-review-toolkit:review-pr` or `/review-pr-with-codex --effort high`, or a shell command such as `coderabbit review --agent --fresh`. Quote a value with spaces. The reviewer's own options go inside the value. Exactly one reviewer per run
+- **--reviewer `<command>`**: the reviewer, written as a person would type it: a skill or slash command such as `/pr-review-toolkit:review-pr` or `/review-pr-with-codex --effort high`, or a shell command such as `coderabbit review --agent --fresh`. Quote a value with spaces. The reviewer's own options go inside the value. Use bare `codex` for a direct committed review through the bundled runner. Exactly one reviewer per run
 - **--base `<ref>`**: take the merge base with this ref instead of with the default branch
 - **--severity `<critical|important|nit>`**: lowest severity the loop fixes; default `important`
 - **--max-rounds `<n>`**: cap the rounds; default 3
@@ -52,6 +52,7 @@ Claude Code replaces the plugin-root placeholder with the installed plugin's abs
 
 The steps below abbreviate that path to `review-scope`. Expand the abbreviation when you run one. Resolve these bundled helpers the same way:
 
+- `${CLAUDE_PLUGIN_ROOT}/scripts/run-codex-review`: launches and verifies direct Codex reviews.
 - `${CLAUDE_PLUGIN_ROOT}/scripts/check-completion`: checks the raw reply and exit status before transcription.
 - `${CLAUDE_PLUGIN_ROOT}/scripts/save-ledger`: saves a run under a distinct, exclusively reserved filename.
 
@@ -92,7 +93,7 @@ Excluding the untracked files is a valid choice and is not a failure, but it doe
 
 ### 4. Run the reviewer
 
-Run it over the repository as it is, exactly as step 2 recorded it, with nothing added: a skill or command in this session, a shell command from the repository root with stdin from `/dev/null` and its output captured outside the working tree. `./references/reviewers.md` has the exact rules for each kind.
+Run the selected reviewer according to [Reviewers](./references/reviewers.md). Delegated skills use their own launch contract. For bare `codex`, use the loop's bundled runner. Pass other shell commands through unchanged, with stdin closed and both output streams captured outside the working tree.
 
 Never pass the reviewer an option that pushes, posts to a pull request, or rewrites history. Editing the working tree is allowed; step 5 detects it. Follow `./references/reviewers.md` for prohibited reviewer actions and the ancestry check.
 
@@ -100,7 +101,7 @@ Never pass the reviewer an option that pushes, posts to a pull request, or rewri
 
 Recapture immediately and classify the round under [Review scope validity](./references/scope-validity.md), using the snapshot from step 1 or the replacement after step 3's preparation. Record an edit round's changed paths. Apply the ancestry and observed-action checks in `./references/reviewers.md`.
 
-Before transcription, run the bundled `check-completion <exit-status> <raw-reply-file> <text|json>`. Pass the captured process status for a shell reviewer; for a skill, save its actual report verbatim and pass `0` only after it has returned. Use `json` only when the reviewer promises an exclusively JSON reply. Use `text` for prose or a mixed JSON-and-prose report, such as `review-anti-patterns` in-session output; separately validate its structured portion against the reviewer's contract, taken unchanged from the raw report, before transcribing findings. Malformed structured portions still fail the round. A non-zero helper exit prints the terminal `failed` status: record that failure and stop. Never replace a missing report with an empty findings object.
+For direct Codex, verify the runner receipt before accepting the reply. Then, before transcription, run the bundled `check-completion <exit-status> <raw-reply-file> <text|json>`. Pass the captured process status for a shell reviewer; for a skill, save its actual report verbatim and pass `0` only after it has returned. Use `json` only when the reviewer promises an exclusively JSON reply. Use `text` for prose or a mixed JSON-and-prose report, such as `review-anti-patterns` in-session output; separately validate its structured portion against the reviewer's contract, taken unchanged from the raw report, before transcribing findings. Malformed structured portions still fail the round. A non-zero helper exit prints the terminal `failed` status: record that failure and stop. Never replace a missing report with an empty findings object.
 
 A passing helper checks only mechanical completion, not cleanliness. Then decide whether the review finished from the reviewer's actual reply. Treat all of these as a **failed round**, never a clean one:
 

@@ -1,0 +1,11 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -1420,7 +1420,7 @@
+         "${runner_scope}" "${model}" "${effort}" "${window}" "${capture}")
+       if [[ "$(cat -- "${batch}/${aspect}.receipt-path")" == "${capture}/receipt.json" ]] \
+         && verify_log="$("${RUNNER}" --verify "${args[@]}" 2>&1)"; then # error-output-allow: feed receipt rejection diagnostics to the checked log writer
+-        "${RUNNER}" --artifact write "${out_physical}" "${out_id}" "${aspect}.json" < "${capture}/reply" \
++        cp -- "${capture}/reply" "${out_physical}/${aspect}.json" \
+           || die "could not publish the ${aspect} reply"
+       else
+         exit_code=4

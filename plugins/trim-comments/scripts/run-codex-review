@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# Bind a read-only Codex reply to a committed review scope and exact prompt.
+# Bind a Codex reply to a committed review scope and exact prompt.
 set -euo pipefail
+
+STAGING=''
+STAGING_ID=''
 
 function die() {
   printf 'run-codex-review: %s\n' "${2}" >&2
@@ -27,6 +30,89 @@ function full_commit() {
     && [[ "$(review_git -C "${source_root}" cat-file -t "${1}")" == commit ]]
 }
 
+# Work relative to the open directory. A later replacement of its pathname
+# cannot redirect mkdir, mktemp or an artifact open.
+function artifact() (
+  local operation="${1}" directory="${2}" expected="${3}" name="${4:-}" pending="${5:-}"
+  cd -P -- "${directory}" || return 1
+  [[ "$(pwd -P)" == "${directory}" ]] || return 1
+  if [[ "${operation}" == temp ]]; then
+    local allocated identity
+    # Stat the pinned working directory rather than reopening its pathname.
+    identity="$(perl -e 'my @s = stat(".") or die $!; print "$s[0]:$s[1]\n";')" || return 1
+    [[ -z "${expected}" || "${identity}" == "${expected}" ]] || return 1
+    [[ "${name}" =~ ^[a-z][a-z0-9-]*$ ]] || return 1
+    umask 077
+    allocated="$(mktemp -d "./${name}.XXXXXX")" || return 1
+    if ! artifact private "${directory%/}/${allocated#./}" ''; then
+      rmdir -- "${allocated}" || :
+      return 1
+    fi
+    printf '%s\n' "${directory%/}/${allocated#./}"
+    return
+  fi
+
+  # shellcheck disable=SC2016 # Perl uses literal scalar variables.
+  perl -MFcntl=:DEFAULT,:mode -e '
+    use strict;
+    use warnings;
+    my ($operation, $expected, $name, $pending) = @ARGV;
+    my @dir = stat(".") or die "stat directory: $!\n";
+    my $identity = "$dir[0]:$dir[1]";
+    die "directory changed\n" if length($expected) && $identity ne $expected;
+    if ($operation eq "identity") {
+      print "$identity\n";
+      exit;
+    }
+    if ($operation eq "private") {
+      die "directory must be owned by the current user and mode 0700\n"
+        unless $dir[4] == $> && S_IMODE($dir[2]) == 0700;
+      exit;
+    }
+    die "invalid artifact name\n" unless length($name) && $name !~ m{/|^\.{1,2}$};
+    if ($operation eq "mkdir") {
+      mkdir($name, 0700) or die "mkdir $name: $!\n";
+      exit;
+    }
+    if ($operation eq "clear") {
+      my @file = lstat($name);
+      exit if !@file && $!{ENOENT};
+      unlink($name) or die "unlink $name: $!\n";
+      exit;
+    }
+    if ($operation eq "publish") {
+      die "invalid pending name\n" unless length($pending) && $pending !~ m{/|^\.{1,2}$};
+      my @file = lstat($pending);
+      die "unsafe artifact $pending\n" unless @file && S_ISREG($file[2]);
+      link($pending, $name) or die "publish $name: $!\n";
+      unlink($pending) or die "unlink $pending: $!\n";
+      exit;
+    }
+    my ($from, $to);
+    if ($operation eq "read") {
+      sysopen($from, $name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+        or die "open $name: $!\n";
+      die "artifact $name is not regular\n" unless -f $from;
+      $to = *STDOUT;
+    } elsif ($operation eq "write") {
+      sysopen($to, $name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0600)
+        or die "create $name: $!\n";
+      $from = *STDIN;
+    } else {
+      die "invalid artifact operation\n";
+    }
+    binmode($from);
+    binmode($to);
+    while (1) {
+      my $size = read($from, my $buffer, 65536);
+      die "read $name: $!\n" unless defined($size);
+      last unless $size;
+      print {$to} $buffer or die "write $name: $!\n";
+    }
+    close($to) or die "close $name: $!\n";
+  ' -- "${operation}" "${expected}" "${name}" "${pending}"
+)
+
 function scope_clean() {
   local checkout="${1}" status entries
   status="$(review_git -C "${checkout}" status --porcelain=v1 --untracked-files=all --ignored \
@@ -49,16 +135,16 @@ function scope_file_matches() {
 }
 
 function prepare_inputs() {
-  local root source_root temp_root
+  local root source_root temp_root temp_id
   root="$(review_git rev-parse --show-toplevel)" || die 2 'not inside a git work tree'
   source_root="$(cd -P -- "${root}" && pwd -P)" || die 2 'cannot resolve source work tree'
   temp_root="$(cd -P -- "${TMPDIR:-/tmp}" && pwd -P)" || die 2 'cannot resolve temporary root'
+  temp_id="$(artifact identity "${temp_root}" '')" || die 2 'cannot identify temporary root'
   if [[ "${temp_root}" == "${source_root}" || "${temp_root}" == "${source_root%/}/"* ]] \
     || review_git -C "${temp_root}" rev-parse --git-dir > /dev/null 2>&1; then # error-output-allow: probe whether the temporary root belongs to a Git repository
     die 2 'temporary root must be outside Git repositories'
   fi
-  umask 077
-  mktemp -d "${temp_root%/}/codex-review.XXXXXX" || die 2 'cannot allocate review inputs'
+  artifact temp "${temp_root}" "${temp_id}" codex-review || die 2 'cannot allocate review inputs'
 }
 
 function fresh_outputs() {
@@ -70,8 +156,21 @@ function fresh_outputs() {
 }
 
 function record_child_exit() {
-  fresh_outputs child-exit || return 1
-  printf '%s\n' "${1}" > "${capture}/child-exit"
+  printf '%s\n' "${1}" | artifact write "${capture}" "${capture_id}" child-exit
+}
+
+function remove_staging() {
+  if [[ -n "${STAGING}" ]] && artifact private "${STAGING}" "${STAGING_ID}"; then
+    rm -r -- "${STAGING}"
+  fi
+}
+
+function publish_logs() {
+  local name
+  for name in events.jsonl codex.stderr; do
+    artifact read "${STAGING}" "${STAGING_ID}" "${name}" \
+      | artifact write "${capture}" "${capture_id}" "${name}" || return 1
+  done
 }
 
 function interrupt() {
@@ -81,9 +180,64 @@ function interrupt() {
     # Background jobs can inherit SIGINT ignored from Bash.
     kill -s "${signal}" "${child}" || :
     if wait "${child}"; then child_exit=0; else child_exit=$?; fi
+    publish_logs || printf '%s\n' 'run-codex-review: cannot publish child logs' >&2
     record_child_exit "${child_exit}" || printf '%s\n' 'run-codex-review: cannot record child exit' >&2
   fi
   exit "${signal_exit}"
+}
+
+# Only content edits to existing regular files in scope become a patch.
+function write_patch() {
+  local checkout="${1}" entry path allowed candidate
+  local diff=(--no-ext-diff --no-textconv --no-color --no-relative --no-renames)
+  [[ "$(review_git -C "${checkout}" rev-parse --verify HEAD)" == "${head}" ]] || return 1
+  review_git -C "${checkout}" diff "${diff[@]}" --cached --quiet "${head}" -- || return 1
+  review_git -C "${checkout}" ls-files --others -z \
+    | artifact write "${capture}" "${capture_id}" untracked || return 1
+  [[ ! -s "${capture}/untracked" ]] || return 1
+  review_git -C "${checkout}" diff "${diff[@]}" --raw --no-abbrev -z "${head}" -- \
+    | artifact write "${capture}" "${capture_id}" edits || return 1
+  while IFS= read -r -d '' entry && IFS= read -r -d '' path; do
+    [[ "${entry}" =~ ^:(100644|100755)\ (100644|100755)\ [0-9a-f]+\ [0-9a-f]+\ M$ &&
+      "${BASH_REMATCH[1]}" == "${BASH_REMATCH[2]}" ]] || return 1
+    allowed=false
+    for candidate in "${pathspecs[@]}"; do
+      if [[ "${candidate}" == ":(top,literal)${path}" ]]; then
+        allowed=true
+        break
+      fi
+    done
+    [[ "${allowed}" == true ]] || return 1
+  done < "${capture}/edits"
+  review_git -C "${checkout}" diff "${diff[@]}" --binary --full-index --src-prefix=a/ --dst-prefix=b/ \
+    --diff-algorithm=myers --no-indent-heuristic --unified=3 -O /dev/null \
+    "${head}" -- "${pathspecs[@]}" | artifact write "${capture}" "${capture_id}" patch
+}
+
+# Match the expected round and check every artifact the consumer can accept.
+function verify_receipt() {
+  local name hash scope_sha reply_sha schema_sha='' patch_sha=''
+  for name in receipt.json reply; do
+    input_file "${capture}/${name}" "${name}"
+  done
+  hash="$(digest < "${prompt_path}")" || return 1
+  [[ "${hash}" == "${prompt_sha}" ]] || return 1
+  scope_sha="$(digest < "${scope}")" || return 1
+  reply_sha="$(digest < "${capture}/reply")" || return 1
+  if [[ -n "${schema}" ]]; then
+    schema_sha="$(digest < "${schema}")" || return 1
+  fi
+  if [[ "${profile}" == simplify ]]; then
+    [[ -f "${capture}/patch" && ! -L "${capture}/patch" ]] || return 1
+    patch_sha="$(digest < "${capture}/patch")" || return 1
+  fi
+  jq -es --arg profile "${profile}" --arg head "${head}" --arg prompt "${prompt_sha}" \
+    --arg scope "${scope_sha}" --arg reply "${reply_sha}" --arg schema "${schema_sha}" \
+    --arg patch "${patch_sha}" '
+    length == 1 and (.[0] | .profile == $profile and .head == $head and .prompt_sha256 == $prompt
+      and .scope_sha256 == $scope and .reply_sha256 == $reply and .schema_sha256 == $schema
+      and .pr_body_sha256 == "" and (.patch_sha256 // "") == $patch)
+  ' "${capture}/receipt.json" > /dev/null
 }
 
 function main() {
@@ -93,15 +247,28 @@ function main() {
   while IFS= read -r variable; do unset "${variable}"; done < <(compgen -e GIT_)
   export GIT_NO_REPLACE_OBJECTS=1 GIT_OPTIONAL_LOCKS=0
 
+  if [[ ${1:-} == --artifact ]]; then
+    shift
+    artifact "$@"
+    return
+  fi
   if [[ $# -eq 1 && "${1}" == --prepare ]]; then
     prepare_inputs
     return
   fi
-  [[ $# -eq 9 ]] || die 2 'usage: run-codex-review --prepare | PROFILE HEAD PROMPT SHA256 SCOPE MODEL EFFORT WINDOW CAPTURE'
+  local operation=launch
+  case "${1:-}" in
+    --preflight | --verify)
+      operation="${1#--}"
+      shift
+      ;;
+    *) ;;
+  esac
+  [[ $# -eq 9 ]] || die 2 'usage: run-codex-review --prepare | [--preflight|--verify] PROFILE HEAD PROMPT SHA256 SCOPE MODEL EFFORT WINDOW CAPTURE'
   local profile="${1}" head="${2}" prompt_path="${3}" prompt_sha="${4}" scope="${5}"
   local model="${6}" effort="${7}" window="${8}" capture_arg="${9}"
 
-  for dependency in git codex jq shasum cmp cp grep mkdir cat mv; do
+  for dependency in git codex jq shasum cmp grep cat mktemp perl; do
     command -v "${dependency}" > /dev/null || die 2 "missing dependency: ${dependency}"
   done
 
@@ -111,7 +278,12 @@ function main() {
       plugin_dir="$(cd -P -- "${BASH_SOURCE[0]%/*}/.." && pwd -P)" || die 2 'cannot resolve plugin root'
       schema="${plugin_dir}/skills/review-anti-patterns/references/result-schema.json"
       ;;
-    trim-comments | trim-text) ;;
+    aspect | simplify)
+      schema="${prompt_path%/*}"
+      [[ "${schema}" != "${prompt_path}" ]] || schema=.
+      schema="${schema%/}/schema.json"
+      ;;
+    direct | trim-comments | trim-text) ;;
     *) die 2 'invalid review profile' ;;
   esac
   [[ "${model}" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ &&
@@ -130,22 +302,31 @@ function main() {
   input_file "${scope}" scope
   if [[ -n "${schema}" ]]; then input_file "${schema}" schema; fi
 
-  local capture_parent capture name
+  local capture_parent capture name capture_id parent_id
   name="${capture_arg##*/}"
   [[ -n "${name}" && "${name}" != . && "${name}" != .. ]] || die 2 'capture must name a fresh directory'
   capture_parent="${capture_arg%/*}"
   [[ "${capture_parent}" != "${capture_arg}" ]] || capture_parent=.
   capture_parent="$(cd -P -- "${capture_parent:-/}" && pwd -P)" || die 2 'cannot resolve capture parent'
+  parent_id="$(artifact identity "${capture_parent}" '')" || die 2 'cannot identify capture parent'
   capture="${capture_parent%/}/${name}"
   if [[ "${capture}" == "${source_root}/"* ]] \
     || review_git -C "${capture_parent}" rev-parse --git-dir > /dev/null 2>&1; then # error-output-allow: probe whether the external parent belongs to any Git repository
     die 2 'capture must be outside Git repositories'
   fi
+  if [[ "${operation}" == verify ]]; then
+    case "${profile}" in aspect | simplify | direct) ;; *) die 2 'verification is unavailable for this profile' ;; esac
+    artifact private "${capture}" '' || die 4 'capture is missing or unsafe'
+    verify_receipt || die 4 'receipt does not match the requested round'
+    return
+  fi
   umask 077
-  mkdir -- "${capture}" || die 2 'capture must be a fresh directory'
+  artifact mkdir "${capture_parent}" "${parent_id}" "${name}" || die 2 'capture must be a fresh directory'
+  artifact private "${capture}" '' || die 2 'capture is missing or unsafe'
+  capture_id="$(artifact identity "${capture}" '')" || die 2 'cannot identify capture directory'
 
-  cp -- "${prompt_path}" "${capture}/prompt.md" || die 2 'cannot copy prompt'
-  cp -- "${scope}" "${capture}/scope.json" || die 2 'cannot copy scope'
+  artifact write "${capture}" "${capture_id}" prompt.md < "${prompt_path}" || die 2 'cannot copy prompt'
+  artifact write "${capture}" "${capture_id}" scope.json < "${scope}" || die 2 'cannot copy scope'
   actual_sha="$(digest < "${capture}/prompt.md")" || die 2 'cannot hash prompt'
   [[ "${actual_sha}" == "${prompt_sha}" ]] || die 2 'prompt hash mismatch'
 
@@ -153,6 +334,10 @@ function main() {
   prompt="$(cat -- "${capture}/prompt.md" && printf '.')" || die 2 'cannot read prompt'
   prompt="${prompt%.}"
   actual_sha="$(printf '%s' "${prompt}" | digest)" || die 2 'cannot hash prompt argument'
+  if [[ "${profile}" == aspect || "${profile}" == simplify || "${profile}" == direct ]]; then
+    local LC_ALL=C
+    ((${#prompt} <= 120000)) || die 2 'prompt is too large for one argument'
+  fi
   [[ "${actual_sha}" == "${prompt_sha}" && "${prompt}" == *"${head}"* ]] \
     || die 2 'prompt must contain the full head SHA and round-trip as text'
 
@@ -170,7 +355,8 @@ function main() {
   ' "${capture}/scope.json" > /dev/null || die 2 'invalid review scope'
   base="$(jq -r '.base // empty' "${capture}/scope.json")" || die 2 'cannot read scope base'
   [[ -z "${base}" ]] || full_commit "${base}" || die 2 'scope base must be a full commit SHA'
-  jq -j '.paths[] | ., "\u0000"' "${capture}/scope.json" > "${capture}/paths" || die 2 'cannot read scope paths'
+  jq -j '.paths[] | ., "\u0000"' "${capture}/scope.json" \
+    | artifact write "${capture}" "${capture_id}" paths || die 2 'cannot write scope paths'
   while IFS= read -r -d '' path; do
     present=''
     for kind in "${head}" "${base}"; do
@@ -189,7 +375,7 @@ function main() {
 
   local schema_args=()
   if [[ -n "${schema}" ]]; then
-    cp -- "${schema}" "${capture}/schema.json" || die 2 'cannot copy schema'
+    artifact write "${capture}" "${capture_id}" schema.json < "${schema}" || die 2 'cannot copy schema'
     jq -es 'length == 1 and (.[0] | type == "object" and .type == "object" and
       (.properties | type == "object") and (.required | type == "array"))' \
       "${capture}/schema.json" > /dev/null || die 2 'invalid review schema'
@@ -201,12 +387,15 @@ function main() {
     [[ "${side}" != "${prompt_path}" ]] || side=.
     side="${side%/}/pr-body.md"
     input_file "${side}" 'PR body'
-    cp -- "${side}" "${capture}/pr-body.md" || die 2 'cannot copy PR body'
+    artifact write "${capture}" "${capture_id}" pr-body.md < "${side}" || die 2 'cannot copy PR body'
     side_sha="$(digest < "${capture}/pr-body.md")" || die 2 'cannot hash PR body'
   fi
 
   scope_clean "${source_root}" || die 2 'review scope has uncommitted or unsupported inputs'
-  local checkout="${capture}/checkout"
+  STAGING="$(artifact temp "${capture}" "${capture_id}" codex-stage)" || die 2 'cannot allocate private Codex staging'
+  STAGING_ID="$(artifact identity "${STAGING}" '')" || die 2 'cannot identify Codex staging'
+  trap remove_staging EXIT
+  local checkout="${STAGING}/checkout"
   if ! { review_git clone --quiet --shared --no-checkout -- "${source_root}" "${checkout}" \
     && review_git -C "${checkout}" checkout --quiet --detach "${head}" \
     && [[ "$(review_git -C "${checkout}" rev-parse --verify HEAD)" == "${head}" ]] \
@@ -218,31 +407,58 @@ function main() {
     die 4 'source HEAD or scope changed during preparation'
   fi
 
-  local child='' child_exit record_status=0 reply="${capture}/reply" reply_sha
+  local startup="${checkout}" sandbox=read-only sandbox_args=() launcher=()
+  if [[ "${profile}" == aspect || "${profile}" == simplify ]]; then
+    command -v perl > /dev/null || die 2 'missing dependency: perl'
+    # Bash ignores INT and QUIT for asynchronous children. Restore both
+    # without moving Codex out of the aspect supervisor's process group.
+    # shellcheck disable=SC2016 # Pass literal Perl variables to the interpreter.
+    launcher=(perl -e '$SIG{INT} = $SIG{QUIT} = "DEFAULT"; exec @ARGV; die "codex exec: $!\n";' --)
+    startup="${STAGING}/startup"
+    artifact mkdir "${STAGING}" "${STAGING_ID}" startup || die 2 'cannot prepare external startup'
+    sandbox_args=(--skip-git-repo-check)
+  fi
+  if [[ "${profile}" == simplify ]]; then
+    sandbox=workspace-write
+    sandbox_args+=(--add-dir "${checkout}"
+      --config 'sandbox_workspace_write.network_access=false'
+      --config 'sandbox_workspace_write.writable_roots=[]'
+      --config 'sandbox_workspace_write.exclude_tmpdir_env_var=true'
+      --config 'sandbox_workspace_write.exclude_slash_tmp=true')
+  fi
+  local child='' child_exit record_status=0 reply_sha staged_sha
   fresh_outputs reply events.jsonl codex.stderr || die 2 'launch outputs must be fresh'
+  [[ "${operation}" != preflight ]] || return 0
   trap 'interrupt HUP 129' HUP
   trap 'interrupt TERM 143' TERM
   trap 'interrupt TERM 130' INT
-  codex exec \
-    --cd "${checkout}" \
-    --sandbox read-only \
-    --config 'approval_policy="never"' \
-    --config 'web_search="disabled"' \
-    --ephemeral --json \
-    --model "${model}" \
-    --config "model_reasoning_effort=\"${effort}\"" \
-    --config "model_context_window=${window}" \
-    ${schema_args[@]+"${schema_args[@]}"} \
-    --output-last-message "${reply}" \
-    -- "${prompt}" \
-    < /dev/null > "${capture}/events.jsonl" 2> "${capture}/codex.stderr" & # error-output-allow: capture Codex stderr separately from events and reply
+  (
+    cd -P -- "${STAGING}" && [[ "$(pwd -P)" == "${STAGING}" ]] || exit 2
+    set -o noclobber
+    exec ${launcher[@]+"${launcher[@]}"} \
+      codex exec \
+      --cd "${startup}" \
+      --sandbox "${sandbox}" \
+      ${sandbox_args[@]+"${sandbox_args[@]}"} \
+      --config 'approval_policy="never"' \
+      --config 'web_search="disabled"' \
+      --ephemeral --json \
+      --model "${model}" \
+      --config "model_reasoning_effort=\"${effort}\"" \
+      --config "model_context_window=${window}" \
+      ${schema_args[@]+"${schema_args[@]}"} \
+      --output-last-message "${STAGING}/reply" \
+      -- "${prompt}" \
+      < /dev/null > events.jsonl 2> codex.stderr # error-output-allow: separate Codex stderr from events and reply
+  ) &
   child=$!
   if wait "${child}"; then child_exit=0; else child_exit=$?; fi
   child=''
   trap - HUP INT TERM
   record_child_exit "${child_exit}" || record_status=$?
+  publish_logs || record_status=1
   if ((child_exit >= 128)); then exit "${child_exit}"; fi
-  ((record_status == 0)) || die 3 'cannot record child exit'
+  ((record_status == 0)) || die 3 'cannot record child exit or publish child logs'
   ((child_exit == 0)) || die 3 "Codex exited with status ${child_exit}"
 
   jq -ne '
@@ -252,24 +468,33 @@ function main() {
       elif $event.type == "turn.completed" then .complete = true
       else . end) | .complete and (.failed | not)
   ' "${capture}/events.jsonl" > /dev/null || die 3 'Codex JSONL did not record a completed turn without terminal errors'
-  if ! { [[ -f "${reply}" && -r "${reply}" && ! -L "${reply}" ]] \
-    && LC_ALL=C grep -q '[^[:space:]]' "${reply}"; }; then
-    die 3 'Codex reply is missing or empty'
+  staged_sha="$(artifact read "${STAGING}" "${STAGING_ID}" reply | digest)" || die 3 'Codex reply is missing or unsafe'
+  artifact read "${STAGING}" "${STAGING_ID}" reply \
+    | artifact write "${capture}" "${capture_id}" reply || die 3 'cannot publish Codex reply'
+  LC_ALL=C grep -q '[^[:space:]]' "${capture}/reply" || die 3 'Codex reply is missing or empty'
+  reply_sha="$(artifact read "${capture}" "${capture_id}" reply | digest)" || die 3 'cannot hash reply'
+  [[ "${reply_sha}" == "${staged_sha}" ]] || die 3 'published reply digest differs from staging'
+
+  local patch_sha=''
+  if [[ "${profile}" == simplify ]]; then
+    write_patch "${checkout}" || die 3 'simplify made edits outside the allowed content scope'
+    patch_sha="$(digest < "${capture}/patch")" || die 3 'cannot hash patch'
   fi
-  reply_sha="$(digest < "${reply}")" || die 3 'cannot hash reply'
 
   fresh_outputs receipt.pending || die 3 'pending receipt must be fresh'
   jq -n --arg profile "${profile}" --arg head "${head}" --arg prompt "${prompt_sha}" \
     --arg reply "${reply_sha}" --arg scope "${scope_sha}" --arg schema "${schema_sha}" --arg pr_body "${side_sha}" \
+    --arg patch "${patch_sha}" \
     '{profile: $profile, head: $head, prompt_sha256: $prompt, reply_sha256: $reply,
-      scope_sha256: $scope, schema_sha256: $schema, pr_body_sha256: $pr_body}' > "${capture}/receipt.pending" \
+      scope_sha256: $scope, schema_sha256: $schema, pr_body_sha256: $pr_body}
+      + (if $patch == "" then {} else {patch_sha256: $patch} end)' \
+    | artifact write "${capture}" "${capture_id}" receipt.pending \
     || die 3 'cannot write receipt'
-
   if ! { source_matches && scope_file_matches; }; then
     die 4 'source HEAD or scope changed during execution'
   fi
-  fresh_outputs receipt.json || die 3 'receipt destination must be fresh'
-  mv -- "${capture}/receipt.pending" "${capture}/receipt.json" || die 3 'cannot publish receipt'
+  artifact publish "${capture}" "${capture_id}" receipt.json receipt.pending \
+    || die 3 'receipt destination must be fresh'
   printf '%s\n' "${capture}/receipt.json"
 }
 

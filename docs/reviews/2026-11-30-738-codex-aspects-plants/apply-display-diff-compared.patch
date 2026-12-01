@@ -1,0 +1,11 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -1193,7 +1193,7 @@
+   review_git -C "${top_level}" apply --whitespace=nowarn -- "${patch}" || die "could not apply the simplify patch"
+ 
+   if [[ "$(review_git -C "${top_level}" rev-parse --verify HEAD)" == "${head}" ]] \
+-    && simplify_diff_matches "${actual_diff}" \
++    && cmp -s -- "${patch}" <(review_git -C "${top_level}" diff "${REVIEW_DIFF_OPTIONS[@]}" --binary --full-index --src-prefix=a/ --dst-prefix=b/ --diff-algorithm=myers --no-indent-heuristic --unified=3 -O /dev/null "${head}" --) \
+     && review_git -C "${top_level}" diff "${REVIEW_DIFF_OPTIONS[@]}" --cached --quiet "${head}" -- \
+     && source_status="$(review_git -C "${top_level}" ls-files --others --exclude-standard)" \
+     && [[ -z "${source_status}" ]]; then

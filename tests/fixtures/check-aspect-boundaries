@@ -1,0 +1,252 @@
+#!/usr/bin/env bash
+# Exercise the batch and edit gates with disposable Git data and committed stubs.
+set -euo pipefail
+
+# shellcheck source=bin/lib/git-environment.bash
+source "${REPO_ROOT:?}/bin/lib/git-environment.bash"
+# shellcheck source=bin/lib/capture-child.bash
+source "${REPO_ROOT}/bin/lib/capture-child.bash"
+
+function require_stub() {
+  local name="${1}" path="${2}"
+  if [[ "$(command -v "${name}")" != "${fixture}/bin/${name}" || ! "${fixture}/bin/${name}" -ef "${path}" ]]; then
+    printf 'fixture refuses unstubbed %s\n' "${name}" >&2
+    exit 1
+  fi
+}
+
+function fail_case() {
+  printf 'FAIL: %s (exit %s)\n%s\n' "${scenario}" "${status}" "${diagnostic}" >&2
+  if [[ -f "${fixture}/status" ]]; then cat -- "${fixture}/status" >&2; fi
+  if [[ -f "${fixture}/out/simplify.log" ]]; then cat -- "${fixture}/out/simplify.log" >&2; fi
+  exit 1
+}
+
+function run_aspects() {
+  status=0
+  capture_child diagnostic --stdout "${fixture}/status" --error-stdout -- "$@" > /dev/null || status=$?
+}
+
+function use_runner_stub() {
+  export ASPECT_TEST_REAL_RUNNER="${subject%/*}/run-codex-review"
+  export CODEX_ASPECTS_DIR="${subject%/*}/../skills/review-pr-with-codex/references/aspects"
+  mkdir -- "${fixture}/helper"
+  cp -- "${subject}" "${subject%/*}/review-scope" "${subject%/*}/review-git.bash" "${fixture}/helper/"
+  ln -s -- "${stubs}/aspect-runner-stub" "${fixture}/helper/run-codex-review"
+  [[ "${fixture}/helper/run-codex-review" -ef "${stubs}/aspect-runner-stub" ]] || fail_case
+  subject="${fixture}/helper/codex-aspects"
+}
+
+fixture=''
+
+function main() {
+  local scenario="${1}" subject="${CODEX_ASPECTS_BIN:?}" diagnostic='' status=0
+  fixture="$(mktemp -d "${TMPDIR:-/tmp}/aspect-boundary.XXXXXX")"
+  fixture="$(cd -- "${fixture}" && pwd -P)"
+  trap 'rm -r -- "${fixture}"' EXIT
+  unset RUNNER_TEST_MODE CODEX_STUB_MODES
+  mkdir -- "${fixture}/bin" "${fixture}/log" "${fixture}/out"
+  local stubs="${REPO_ROOT}/tests/fixtures"
+  export RUNNER_TEST_REAL_GIT ASPECT_TEST_REAL_MKTEMP
+  RUNNER_TEST_REAL_GIT="$(command -v git)"
+  ASPECT_TEST_REAL_MKTEMP="$(command -v mktemp)"
+  ln -s -- "${stubs}/anti-patterns-git-stub" "${fixture}/bin/git"
+  ln -s -- "${stubs}/codex-stub" "${fixture}/bin/codex"
+  ln -s -- "${stubs}/aspect-mktemp-stub" "${fixture}/bin/mktemp"
+  export PATH="${fixture}/bin:${PATH}" CODEX_STUB_LOG_DIR="${fixture}/log"
+  export ASPECT_TEST_FORBIDDEN="${fixture}/repo/scratch" ASPECT_TEST_TEMP_MARKER="${fixture}/allocated"
+  require_stub git "${stubs}/anti-patterns-git-stub"
+  require_stub codex "${stubs}/codex-stub"
+  require_stub mktemp "${stubs}/aspect-mktemp-stub"
+
+  git init -q --template= -- "${fixture}/repo"
+  cd -- "${fixture}/repo"
+  local source_name=lib.sh
+  if [[ "${scenario}" == apply-quote-path ]]; then
+    source_name='café.sh'
+    git config --local core.quotePath false
+  fi
+  if [[ "${scenario}" == apply-raw-* ]]; then
+    printf 'lib.sh text eol=lf\n' > .gitattributes
+    git add -- .gitattributes
+  fi
+  printf 'base\n' > "${source_name}"
+  printf 'unrelated\n' > other.sh
+  git add -- "${source_name}" other.sh
+  git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm base
+  local base
+  base="$(git rev-parse HEAD)"
+  printf 'feature\n' >> "${source_name}"
+  git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qam feature
+
+  if [[ "${scenario}" == dirty ]]; then printf 'dirty\n' >> lib.sh; fi
+  "${REVIEW_PR_WITH_CODEX_REVIEW_SCOPE_BIN:?}" --base "${base}" > "${fixture}/scope.json"
+  local run=(run --aspect code --scope "${fixture}/scope.json")
+  case "${scenario}" in
+    preflight)
+      RUNNER_TEST_MODE=fail-errors run_aspects "${subject}" "${run[@]}" --aspect errors --out-dir "${fixture}/out"
+      [[ "${status}" == 1 && ! -e "${fixture}/log/code.args" && ! -e "${fixture}/log/errors.args" ]] || fail_case
+      grep -Fq 'runner preflight refused errors' <<< "${diagnostic}" || fail_case
+      ;;
+    preflight-drift)
+      RUNNER_TEST_MODE=preflight-drift ASPECT_TEST_SOURCE_DRIFT="${PWD}/other.sh" \
+        run_aspects "${subject}" "${run[@]}" --aspect errors --out-dir "${fixture}/out"
+      [[ "${status}" == 1 && ! -e "${fixture}/log/code.args" && ! -e "${fixture}/log/errors.args" ]] || fail_case
+      grep -Fq 'source scope changed during aspect preflight' <<< "${diagnostic}" || fail_case
+      ;;
+    prompt-size)
+      mkdir -- "${fixture}/aspects"
+      head -c 121000 /dev/zero | tr '\000' y > "${fixture}/aspects/code.md"
+      CODEX_ASPECTS_DIR="${fixture}/aspects" run_aspects "${subject}" "${run[@]}" --out-dir "${fixture}/out"
+      [[ "${status}" == 1 && ! -e "${fixture}/log/code.args" ]] || fail_case
+      grep -Fq 'above the 120000-byte limit' <<< "${diagnostic}" || fail_case
+      ;;
+    dirty)
+      run_aspects "${subject}" "${run[@]}" --out-dir "${fixture}/out"
+      [[ "${status}" == 1 && ! -e "${fixture}/log/code.args" ]] || fail_case
+      grep -Fq 'scope requires a committed checkpoint' <<< "${diagnostic}" || fail_case
+      ;;
+    temp)
+      mkdir -- "${ASPECT_TEST_FORBIDDEN}"
+      ln -s -- "${ASPECT_TEST_FORBIDDEN}" "${fixture}/temp-link"
+      TMPDIR="${fixture}/temp-link" run_aspects "${subject}" "${run[@]}" --out-dir "${fixture}/out"
+      [[ "${status}" == 1 && ! -e "${ASPECT_TEST_TEMP_MARKER}" && ! -e "${fixture}/log/code.args" ]] || fail_case
+      grep -Fq 'TMPDIR must point outside the working tree' <<< "${diagnostic}" || fail_case
+      ;;
+    output)
+      git init -q --template= -- "${fixture}/out"
+      run_aspects "${subject}" "${run[@]}" --out-dir "${fixture}/out"
+      [[ "${status}" == 1 && ! -e "${fixture}/log/code.args" ]] || fail_case
+      [[ -z "$(find "${fixture}/out" -mindepth 1 -maxdepth 1 ! -name .git -print)" ]] || fail_case
+      grep -Fq 'out-dir must be outside Git repositories' <<< "${diagnostic}" || fail_case
+      ;;
+    scope-drift)
+      CODEX_STUB_MODES=code=source-drift CODEX_STUB_SOURCE_DRIFT="${PWD}/other.sh" \
+        run_aspects "${subject}" "${run[@]}" --out-dir "${fixture}/out"
+      [[ "${status}" == 1 && ! -s "${fixture}/status" && ! -e "${fixture}/out/code.json" ]] || fail_case
+      grep -Fq 'source scope changed during aspect execution' <<< "${diagnostic}" || fail_case
+      ;;
+    parent-swap)
+      use_runner_stub
+      mkdir -p -- "${ASPECT_TEST_FORBIDDEN}/reports" "${fixture}/out/reports"
+      ASPECT_TEST_BOUNDARY=parent-swap ASPECT_TEST_OUTPUT_PARENT="${fixture}/out" \
+        run_aspects "${subject}" "${run[@]}" --out-dir "${fixture}/out/reports"
+      [[ "${status}" == 1 && ! -e "${fixture}/log/code.args" ]] || fail_case
+      [[ -L "${fixture}/out" && -z "$(ls -A "${ASPECT_TEST_FORBIDDEN}/reports")" ]] || fail_case
+      [[ ! -e "${ASPECT_TEST_TEMP_MARKER}" ]] || fail_case
+      grep -Fq 'could not allocate aspect capture' <<< "${diagnostic}" || fail_case
+      ;;
+    publish-reply-link | publish-log-link)
+      local suffix=json
+      [[ "${scenario}" != publish-log-link ]] || suffix=log
+      CODEX_STUB_MODES=code=publish-link CODEX_STUB_PUBLISH_TARGET="${PWD}/other.sh" \
+        CODEX_STUB_PUBLISH_PATH="${fixture}/out/code.${suffix}" \
+        run_aspects "${subject}" "${run[@]}" --out-dir "${fixture}/out"
+      [[ "${status}" == 1 && -L "${fixture}/out/code.${suffix}" && -z "$(git status --porcelain)" ]] || fail_case
+      grep -Fq 'could not publish the code' <<< "${diagnostic}" || fail_case
+      ;;
+    batch-link-* | flat-link-*)
+      use_runner_stub
+      local name="${scenario#*-link-}" boundary="${scenario%%-link-*}-link"
+      ASPECT_TEST_BOUNDARY="${boundary}" ASPECT_TEST_LINK_NAME="${name}" ASPECT_TEST_LINK_TARGET="${PWD}/other.sh" \
+        run_aspects "${subject}" "${run[@]}" --out-dir "${fixture}/out"
+      [[ "${status}" == 1 && ! -e "${fixture}/log/code.args" && -z "$(git status --porcelain)" ]] || fail_case
+      grep -Fq "create ${name}:" <<< "${diagnostic}" || fail_case
+      ;;
+    worker-link-*)
+      use_runner_stub
+      ASPECT_TEST_BOUNDARY=worker-link ASPECT_TEST_LINK_NAME="${scenario#worker-link-}" \
+        ASPECT_TEST_LINK_TARGET="${PWD}/other.sh" \
+        run_aspects "${subject}" "${run[@]}" --out-dir "${fixture}/out"
+      [[ "${status}" != 0 && ! -e "${fixture}/log/code.args" && -z "$(git status --porcelain)" ]] || fail_case
+      grep -Fq 'cannot overwrite existing file' <<< "${diagnostic}" || fail_case
+      ;;
+    inspect-anchor-link)
+      BASH_ENV="${stubs}/codex-signal-probe.bash" SIGNAL_PROBE_CASE=inspect-link \
+        SIGNAL_PROBE_LOG="${fixture}/anchor-log" run_aspects "${subject}" schema
+      [[ "${status}" == 0 ]] || fail_case
+      ;;
+    receipt)
+      use_runner_stub
+      ASPECT_TEST_BOUNDARY=receipt run_aspects "${subject}" "${run[@]}" --out-dir "${fixture}/out"
+      [[ "${status}" == 3 && ! -e "${fixture}/out/code.json" ]] || fail_case
+      grep -Fq 'receipt does not match' "${fixture}/out/code.log" || fail_case
+      ;;
+    outside | untracked | stage | mode-change | gate-drift)
+      local mode="${scenario}" path=lib.sh wanted=3
+      case "${scenario}" in
+        outside)
+          mode="write"
+          path=other.sh
+          ;;
+        untracked)
+          mode="write"
+          path=new.sh
+          ;;
+        gate-drift) wanted=1 ;;
+        *) ;;
+      esac
+      "${subject}" "${run[@]}" --out-dir "${fixture}/out" > "${fixture}/review-status.json"
+      jq -s . "${fixture}/out/code.json" > "${fixture}/review.json"
+      CODEX_STUB_MODES="simplify=${mode}" CODEX_STUB_WRITE="${path}" CODEX_STUB_GATE_FILE="${fixture}/review-status.json" \
+        run_aspects "${subject}" run --aspect simplify --scope "${fixture}/scope.json" --out-dir "${fixture}/out" \
+        --reviewed-scope "${fixture}/scope.json" --statuses "${fixture}/review-status.json" \
+        --results "${fixture}/review.json" --reviewed-aspect code
+      [[ "${status}" == "${wanted}" && -z "$(git status --porcelain)" ]] || fail_case
+      if [[ "${scenario}" == gate-drift ]]; then
+        grep -Fq 'simplify is no longer eligible' <<< "${diagnostic}" || fail_case
+      else
+        grep -Fq 'outside the allowed content scope' "${fixture}/out/simplify.log" || fail_case
+      fi
+      ;;
+    apply-before | apply-after | apply-edit-line | apply-no-reverse | apply-success | apply-quote-path | apply-raw-*)
+      local drift="${PWD}/other.sh"
+      if [[ "${scenario}" == apply-edit-line || "${scenario}" == apply-raw-* ]]; then drift="${PWD}/lib.sh"; fi
+      "${subject}" "${run[@]}" --out-dir "${fixture}/out" > "${fixture}/review-status.json"
+      jq -s . "${fixture}/out/code.json" > "${fixture}/review.json"
+      RUNNER_TEST_MODE="${scenario}" ASPECT_TEST_SOURCE_DRIFT="${drift}" \
+        CODEX_STUB_MODES=simplify=write CODEX_STUB_WRITE="${source_name}" \
+        run_aspects "${subject}" run --aspect simplify --scope "${fixture}/scope.json" --out-dir "${fixture}/out" \
+        --reviewed-scope "${fixture}/scope.json" --statuses "${fixture}/review-status.json" \
+        --results "${fixture}/review.json" --reviewed-aspect code
+      case "${scenario}" in
+        apply-before)
+          [[ "${status}" == 1 && "$(git status --porcelain)" == ' M other.sh' ]] || fail_case
+          grep -Fq 'source changed before applying simplify' <<< "${diagnostic}" || fail_case
+          ;;
+        apply-after)
+          [[ "${status}" == 1 && "$(git status --porcelain)" == ' M other.sh' ]] || fail_case
+          grep -Fq 'reversed the simplify patch' <<< "${diagnostic}" || fail_case
+          ;;
+        apply-edit-line)
+          [[ "${status}" == 1 && "$(git status --porcelain)" == ' M lib.sh' ]] || fail_case
+          grep -Fxq 'user edit on patched line' lib.sh || fail_case
+          grep -Fq 'stopped without reversing the patch' <<< "${diagnostic}" || fail_case
+          ;;
+        apply-no-reverse)
+          [[ "${status}" == 1 ]] || fail_case
+          grep -Fxq '# simplified' lib.sh || fail_case
+          grep -Fxq 'user edit after apply' other.sh || fail_case
+          grep -Fq 'stopped without reversing the patch' <<< "${diagnostic}" || fail_case
+          ;;
+        apply-success | apply-quote-path)
+          [[ "${status}" == 0 && "$(git status --porcelain)" == " M ${source_name}" ]] || fail_case
+          grep -Fxq '# simplified' "${source_name}" || fail_case
+          ;;
+        apply-raw-*)
+          [[ "${status}" == 1 ]] || fail_case
+          cmp -s <(printf 'base\r\nfeature\r\n# simplified\r\n') lib.sh || fail_case
+          grep -Fq 'stopped without reversing the patch' <<< "${diagnostic}" || fail_case
+          if [[ "${scenario}" == apply-raw-reverse ]]; then
+            grep -Fxq 'user edit after apply' other.sh || fail_case
+          fi
+          ;;
+        *) fail_case ;;
+      esac
+      ;;
+    *) fail_case ;;
+  esac
+  printf 'PASS: %s\n' "${scenario}"
+}
+
+main "$@"

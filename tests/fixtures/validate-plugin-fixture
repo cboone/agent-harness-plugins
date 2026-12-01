@@ -38,10 +38,6 @@ readonly REVIEW_GUIDES="plugins/set-up-review-config/skills/set-up-review-config
 readonly SHARED_REFERENCE_SOURCE="plugins/publish-report-board/skills/publish-report-board/references/progress-model.md"
 readonly SHARED_REFERENCE_COPY="plugins/suggest-next-issue/skills/suggest-next-issue/references/progress-model.md"
 
-# The rule 23 scenarios drop settings from these two scripted codex exec runs.
-readonly CODEX_ASPECTS="plugins/review-pr-with-codex/scripts/codex-aspects"
-readonly CODEX_INVOCATION="plugins/review-pr-with-codex/skills/review-pr-with-codex/references/invocation.md"
-
 # Replaces a SKILL.md frontmatter description, including any folded
 # continuation lines, with a single plain-scalar line.
 function replace_description() {
@@ -324,13 +320,9 @@ function main() {
       add_frontmatter_line "${FIXTURE_ROOT}/${RELEASE_SKILL}" 'disable-model-invocation: true'
       wrap_generator_to_extend_manifest
       ;;
-    # Rule 23 scenarios edit files no shared reference copies, so rule 22
-    # stays quiet. The first drops one setting from each of two runs, and adds
-    # runs whose missing setting sits in the next command, in another approval
-    # value or in the prompt.
+    # Rule 23 rejects missing settings, another approval value and flags
+    # supplied only as prompt text.
     unpinned-codex-exec)
-      perl -ni -e 'print unless /approval_policy="never"/' "${FIXTURE_ROOT}/${CODEX_ASPECTS}"
-      perl -ni -e 'print unless /web_search="disabled"/' "${FIXTURE_ROOT}/${CODEX_INVOCATION}"
       printf '%s\n' '' '```bash' \
         "codex exec --config 'web_search=\"disabled\"' \"Sample prompt\" < /dev/null" \
         "other-tool --config 'approval_policy=\"never\"'" \

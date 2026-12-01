@@ -1,0 +1,10 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -1211,6 +1211,7 @@
+     && review_git -C "${top_level}" apply -R --whitespace=nowarn -- "${patch}"; then
+     die "source changed after applying simplify; reversed the simplify patch"
+   fi
++  review_git -C "${top_level}" restore --worktree --source="${head}" -- "${paths[@]}"
+   die "source changed after applying simplify; stopped without reversing the patch"
+ }
+ 

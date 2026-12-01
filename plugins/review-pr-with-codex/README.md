@@ -22,7 +22,7 @@ This skill splits a review into focused aspects, each with its own instructions,
 | `types`    | Invariants, encapsulation and enforcement in type design           | Types added or changed               |
 | `simplify` | Clarity edits that keep behavior unchanged                         | Last, only when the review allows it |
 
-The review covers committed changes since the merge base with the default branch, plus staged, unstaged and untracked files.
+The review scope covers committed changes since the merge base, plus staged, unstaged and untracked files. Standalone runs require a reproducible committed snapshot. For dirty input, use a caller-authorized checkpoint or report the native fallback or incomplete round.
 
 ### Two entry points
 
@@ -33,11 +33,11 @@ The review covers committed changes since the merge base with the default branch
 
 Review aspects use `--sandbox read-only` in standalone Codex runs or read-only instructions in subagents. Every standalone run, `simplify` included, also sets `approval_policy="never"` and `web_search="disabled"`. Its sandbox holds only with the first, which stops a run from asking to leave it. The second turns off Codex's web search, which the sandbox does not cover. Together they keep its commands and web search offline. `simplify`, whose sandbox can write, also turns off that sandbox's network access, which your configuration could otherwise allow. MCP servers in your Codex configuration are not covered and can still reach the network. The skill compares disk content before and after review and reports changed paths. Scope decisions follow [Review scope validity](skills/review-pr-with-codex/references/scope-validity.md). Disk comparison misses writes to ignored untracked files, reverted edits and changes Git normalizes to identical content.
 
-An aspect whose run failed, timed out, or returned nothing or something unparseable is reported as **failed**, never as clean. A reviewer that crashed and one that found nothing produce the same empty list unless something checks. The standalone helper checks every signal: the exit status, the output file, its size, its schema, and that it names the right aspect and snapshot.
+An aspect whose run failed, timed out, or returned nothing or something unparseable is reported as **failed**, never as clean. A reviewer that crashed and one that found nothing produce the same empty list unless something checks. The standalone helper checks the runner exit and receipt, then validates the reply schema, aspect and snapshot.
 
 ### Simplify
 
-`simplify` edits files last and alone. It requires explicit selection alongside review aspects, successful selected reviews, no Critical findings and an unchanged review scope. Omitted arguments and `all` never authorize edits. After edits, run relevant project checks and a final read-only review; actionable findings refer to the final snapshot. The report lists measured working-tree changes rather than Codex's account. Nothing is committed or pushed.
+`simplify` edits its private checkout last and alone. The helper applies its scoped content patch after rechecking the source and edit gate. It requires explicit selection alongside review aspects, successful selected reviews, no Critical findings and an unchanged review scope. Omitted arguments and `all` never authorize edits. After edits, run relevant project checks and a final read-only review; actionable findings refer to the final snapshot. The report lists measured working-tree changes rather than Codex's account. Nothing is committed or pushed.
 
 Before editing, four independent read-only cleanup reviewers cover reuse, simplification, efficiency and altitude. Altitude checks abstraction levels using this project's checklist. If independent reviewers are unavailable, one inline pass covers every angle and discloses the fallback. The editor deduplicates findings by mechanism, names each concrete cost, and reports skipped fixes with reasons. Cleanup stays separate from correctness review.
 
@@ -61,7 +61,7 @@ Before editing, four independent read-only cleanup reviewers cover reuse, simpli
 
 - [`codex`](https://github.com/openai/codex), authenticated. Install via Homebrew: `brew install codex`. Codex CLI subagents require the `multi_agent` feature.
 - Perl with its core POSIX module for child-side process groups.
-- `git`, `ps` and [`jq`](https://jqlang.org/). Process inspection verifies cancelled descendants stopped; a sandbox denial means incomplete cancellation. Helpers emit and validate JSON with `jq`.
+- `git`, `ps`, `shasum` and [`jq`](https://jqlang.org/). Process inspection verifies cancelled descendants stopped; a sandbox denial means incomplete cancellation. Helpers emit and validate JSON with `jq`.
 
 ## Usage
 
@@ -78,7 +78,7 @@ Before editing, four independent read-only cleanup reviewers cover reuse, simpli
 | `--effort <level>`  | Codex reasoning effort for every aspect; default `high`                                                                         |
 | `--window <tokens>` | Codex context window (`model_context_window`) for every aspect; default `872000`; set it too when `--model` names another model |
 
-Each `codex exec` run sets the model, effort and window. Omitted options never use or change personal Codex defaults. Reviews started in Codex use subagents, which keep session settings where the harness cannot override them. The report names the settings applied.
+The skill specifies the model, effort and window for each standalone run. The aspect helper forwards these settings, using the skill's defaults for omitted options. Reviews started in Codex use subagents, which keep session settings where the harness cannot override them. The report names the settings applied.
 
 ## Recommended Permissions
 
@@ -87,7 +87,7 @@ This skill runs git, its bundled helpers, and Codex. To allow them automatically
 ```json
 {
   "permissions": {
-    "allow": ["Bash(bash \"*/review-scope\")", "Bash(bash \"*/review-scope\" *)", "Bash(bash \"*/codex-aspects\" *)", "Bash(test -x *)", "Bash(mktemp -d*)", "Bash(mkdir *)", "Bash(git diff *)", "Bash(git rev-parse *)", "Bash(command -v codex)", "Bash(codex --version)"]
+    "allow": ["Bash(bash \"*/review-scope\")", "Bash(bash \"*/review-scope\" *)", "Bash(bash \"*/codex-aspects\" *)", "Bash(test -x *)", "Bash(mkdir *)", "Bash(git diff *)", "Bash(git rev-parse *)", "Bash(command -v codex)", "Bash(codex --version)"]
   }
 }
 ```

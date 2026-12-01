@@ -11,10 +11,34 @@ if IFS= read -r; then
   exit 1
 fi
 capture="${RUNNER_TEST_CAPTURE:?}"
+reply_index="$(($# - 2))"
+reply="${!reply_index}"
+staging="${reply%/*}"
+[[ "${staging%/*}" == "${capture}" && "${staging##*/}" == codex-stage.* ]]
+[[ ! -L "${staging}" ]]
+startup="${staging}/checkout"
+sandbox=read-only
+sandbox_args=()
+case "${RUNNER_TEST_PROFILE:?}" in
+  aspect | simplify)
+    startup="${staging}/startup"
+    sandbox_args=(--skip-git-repo-check)
+    ;;
+  *) ;;
+esac
+if [[ "${RUNNER_TEST_PROFILE}" == simplify ]]; then
+  sandbox=workspace-write
+  sandbox_args+=(--add-dir "${staging}/checkout"
+    --config 'sandbox_workspace_write.network_access=false'
+    --config 'sandbox_workspace_write.writable_roots=[]'
+    --config 'sandbox_workspace_write.exclude_tmpdir_env_var=true'
+    --config 'sandbox_workspace_write.exclude_slash_tmp=true')
+fi
 expected=(
   exec
-  --cd "${capture}/checkout"
-  --sandbox read-only
+  --cd "${startup}"
+  --sandbox "${sandbox}"
+  ${sandbox_args[@]+"${sandbox_args[@]}"}
   --config 'approval_policy="never"'
   --config 'web_search="disabled"'
   --ephemeral --json
@@ -25,18 +49,21 @@ expected=(
 if [[ "${RUNNER_TEST_PROFILE:?}" == review-anti-patterns ]]; then
   expected+=(--output-schema "${capture}/schema.json")
   jq -e '.type == "object" and (.required | index("report") != null)' "${capture}/schema.json" > /dev/null
+elif [[ "${RUNNER_TEST_PROFILE}" == aspect || "${RUNNER_TEST_PROFILE}" == simplify ]]; then
+  expected+=(--output-schema "${capture}/schema.json")
+  jq -e '.required | index("aspect") != null' "${capture}/schema.json" > /dev/null
 else
   [[ ! -e "${capture}/schema.json" ]]
 fi
-expected+=(--output-last-message "${capture}/reply" --)
+expected+=(--output-last-message "${staging}/reply" --)
 if [[ $# != "$(("${#expected[@]}" + 1))" ]] \
   || ! cmp -s <(printf '%s\0' "${@:1:$#-1}") <(printf '%s\0' "${expected[@]}"); then
   printf 'FAIL: unexpected Codex arguments\n' >&2
   exit 1
 fi
 printf '%s' "${!#}" | cmp - "${RUNNER_TEST_PROMPT:?}"
-[[ "$(git -C "${capture}/checkout" rev-parse HEAD)" == "${RUNNER_TEST_HEAD:?}" ]]
-if git -C "${capture}/checkout" symbolic-ref -q HEAD; then
+[[ "$(git -C "${staging}/checkout" rev-parse HEAD)" == "${RUNNER_TEST_HEAD:?}" ]]
+if git -C "${staging}/checkout" symbolic-ref -q HEAD; then
   printf 'FAIL: Codex received a branch checkout\n' >&2
   exit 1
 fi
@@ -94,15 +121,16 @@ esac
 printf 'stub stderr\n' >&2
 case "${RUNNER_TEST_MODE:-}" in
   missing-reply) ;;
-  empty-reply) printf ' \n\t' > "${capture}/reply" ;;
-  reply-link) ln -s "${RUNNER_TEST_PROMPT}" "${capture}/reply" ;;
+  empty-reply) printf ' \n\t' > "${reply}" ;;
+  reply-link) ln -s "${RUNNER_TEST_PROMPT}" "${reply}" ;;
+  reply-fifo) mkfifo -- "${reply}" ;;
   *)
     if [[ "${RUNNER_TEST_PROFILE}" == review-anti-patterns ]]; then
       jq -nc --arg message "${service_message}" --arg head "${RUNNER_TEST_HEAD}" '{status:"success", complete:true, reviewed:$head, report:$message,
-          findings:[], excluded:[], not_reviewed:[], unverified:[]}' > "${capture}/reply"
-      printf '\n' >> "${capture}/reply"
+          findings:[], excluded:[], not_reviewed:[], unverified:[]}' > "${reply}"
+      printf '\n' >> "${reply}"
     else
-      printf 'Files classified:\nsample none\nNo changes proposed.\n\n' > "${capture}/reply"
+      printf 'Files classified:\nsample none\nNo changes proposed.\n\n' > "${reply}"
     fi
     ;;
 esac

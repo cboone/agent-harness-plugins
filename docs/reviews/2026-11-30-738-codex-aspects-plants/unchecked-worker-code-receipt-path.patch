@@ -1,0 +1,11 @@
+--- a/plugins/review-pr-with-codex/scripts/codex-aspects
++++ b/plugins/review-pr-with-codex/scripts/codex-aspects
+@@ -1119,7 +1119,7 @@
+   shift 3
+   cd -P -- "${batch}" && [[ "$(pwd -P)" == "${batch}" ]] \
+     && "${RUNNER}" --artifact private "${batch}" "${batch_id}" || return 1
+-  set -o noclobber
++  :
+   {
+     cd -- "${top_level}" || return 1
+     run_in_group "${RUNNER}" "$@"

@@ -14,7 +14,7 @@ function cancel_before_registration() {
       done
       stub="$(cat "${CODEX_STUB_PID_DIR}/code.pid")"
       group="$(ps -p "${stub}" -o pgid= | tr -d ' ')"
-      [[ "${group}" == "${stub}" ]] || exit 1
+      [[ "${group}" == "$!" && "${group}" != "${stub}" ]] || exit 1
       echo "launch boundary reached with isolated group"
       kill -TERM "$$"
       ;;

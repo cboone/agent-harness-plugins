@@ -1,6 +1,12 @@
 # Running a committed review through Codex
 
-Use this path in a Git worktree when the skill allows Codex, `--no-codex` is absent, and the bundled runner and its dependencies are available. The runner keeps the checkout read-only, closes stdin and retains the reply, JSONL, stderr and child exit separately.
+Use this path in a Git worktree when the skill allows Codex, `--no-codex` is absent, and the bundled runner and its dependencies, including Perl, are available. The calling skill specifies the profile, model, reasoning effort and context window. The runner forwards the model settings and maps every report profile to `read-only` and `simplify` to `workspace-write`.
+
+## Artifact and source boundaries
+
+The runner creates a private staging directory with `mktemp -d` outside the source worktree and checks its ownership and mode 0700. Codex receives a staged checkout and writes its reply there. The runner opens the staged reply without following links, requires a regular file, copies the original bytes through the checked writer and matches both digests before issuing a receipt. It keeps the JSONL, stderr and child exit separately and removes staging when the run ends.
+
+The aspect helper allocates each private batch relative to the checked external output directory. The checked writer opens fresh filenames relative to the verified directory. The owning user's processes are trusted inside the private directories and the user's source worktree. The source stays unlocked during `simplify`. Before applying, the helper checks the source HEAD, scope, Git status and receipt-bound patch. After applying, it checks the changed paths, file modes and raw file hashes against the patch. It reverses a mismatch only after verifying the patched files still match the editor's result and Git accepts the reverse check. On an unsafe reversal, it reports the patch path and differing files for inspection.
 
 ## Prepare the round
 

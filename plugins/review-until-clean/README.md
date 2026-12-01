@@ -66,6 +66,7 @@ Also required:
 
 - `git`. The loop itself never pushes and never rewrites history, but it does commit: [Address Review](../address-review/README.md) does the fixing, and its default is to commit each round's changes locally. Your index is left alone apart from the optional `git add -N` described under [Usage](#usage). The loop relies on your reviewer not to push or rewrite history either; it checks remote refs and `HEAD` ancestry around each review, which catches the common cases but not every one. Computing the snapshot also writes unreferenced blob and tree objects into `.git/objects`, which `git gc` collects.
 - [`jq`](https://jqlang.org/). The bundled scope helper emits JSON and will not run without it.
+- Perl for the bundled runner used by `--reviewer codex`.
 
 ## Usage
 
@@ -115,6 +116,8 @@ This skill runs git commands, and your reviewer's own commands, that trigger per
 If you already have a `permissions.allow` array, merge these entries into it. Review and adjust the rules to match your security preferences.
 
 The first two rules cover the bundled helper, which runs at least twice every round. `Bash(command -v *)` covers the availability check run on a shell reviewer's first word before round 1. `Bash(mktemp *)` covers the capture directory made for a shell reviewer, and `Bash(readlink *)` covers the untracked-symlink check. The remaining commands the skill and its references run are each either in the list or left out on purpose, as the next sentences say. A shell reviewer runs inside a wrapper script, `bash -e -o pipefail <temporary file>`, so a rule for the reviewer's own command, such as `Bash(coderabbit review *)`, never matches it, and each round asks you to approve the wrapper; that approval is where you see what is about to run. `git add -N` and `git reset` are left out on purpose: the skill asks before touching the index, so approving those two each time is the point. So are `mkdir`, `mv` and `rm`, which write the ledger and remove the capture directory.
+
+Use `--reviewer codex` to review a committed snapshot directly with the bundled runner. The loop verifies the receipt before checking the reply or transcribing findings. Delegated skills use their own review tools.
 
 ## Examples
 

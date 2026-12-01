@@ -1,6 +1,6 @@
 # Shared Codex review runner
 
-The fixture requires the committed Git and Codex stubs before invoking the runner. It covers the shipped executables for anti-patterns, comment trimming and text trimming without contacting a model service.
+The fixture requires the committed Git and Codex stubs before invoking the runner. It covers the shipped executables for anti-patterns, comment trimming, text trimming, aspects, simplify and direct loop review without contacting a model service.
 
 ```scrut {fail_fast: true}
 $ source "${REPO_ROOT}/bin/lib/git-environment.bash"
@@ -58,8 +58,20 @@ PASS: bad-exit
 PASS: child-signal
 PASS: forward-term
 PASS: missing-reply
-PASS: empty-reply
 PASS: reply-link
+PASS: reply-fifo
+PASS: empty-reply
+PASS: staging-mode
+PASS: digest-drift
+PASS: writer-link-reply
+PASS: writer-link-prompt.md
+PASS: writer-link-scope.json
+PASS: writer-link-paths
+PASS: writer-link-schema.json
+PASS: writer-link-pr-body.md
+PASS: writer-link-events.jsonl
+PASS: writer-link-codex.stderr
+PASS: writer-link-receipt.pending
 PASS: launch-link-reply
 PASS: launch-link-events.jsonl
 PASS: launch-link-codex.stderr
@@ -82,4 +94,23 @@ PASS: trim-text-empty
 PASS: trim-text-hash
 PASS: prepare-trim-text
 PASS: run-trim-text
+PASS: aspect-success
+PASS: aspect-empty
+PASS: aspect-hash
+PASS: prepare-aspect
+PASS: run-aspect
+PASS: writer-link-untracked
+PASS: writer-link-edits
+PASS: writer-link-patch
+PASS: simplify-success
+PASS: simplify-empty
+PASS: simplify-hash
+PASS: prepare-simplify
+PASS: run-simplify
+PASS: direct-success
+PASS: direct-empty
+PASS: direct-hash
+PASS: prepare-direct
+PASS: run-direct
+PASS: direct-receipt
 ```

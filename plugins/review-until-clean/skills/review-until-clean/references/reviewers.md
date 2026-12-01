@@ -6,11 +6,11 @@
 
 How the loop runs a reviewer it knows nothing about, how it tells a finished review from one that did not finish, and how it turns what came back into findings.
 
-The loop has no adapter for any reviewer. Everything here applies to every reviewer alike. A rule that would only make sense for one named tool belongs in that tool's own skill, not here.
+Delegated skills keep their own launch and completion contracts. The loop provides a bundled launch path for direct Codex and a pass-through path for other shell commands.
 
 ## What a reviewer is
 
-`--reviewer` takes exactly what a person would type, in one of two kinds:
+`--reviewer` accepts a skill, command or shell command. Bare `codex` selects the [direct Codex path](#direct-codex). The remaining values use these rules:
 
 | Kind          | Examples                                                              | How it runs                            |
 | ------------- | --------------------------------------------------------------------- | -------------------------------------- |
@@ -63,6 +63,25 @@ A reviewer that echoes what it reviewed adds another: the echoed value must matc
 Invoke it in this session exactly as given, with nothing added to its arguments. Run it over the repository as it is; do not narrow its scope, and do not tell it which findings to look for.
 
 A skill or command runs with this session's own tools, so nothing structural stops it writing. That is allowed: see [Report rounds and edit rounds](#report-rounds-and-edit-rounds). What is not allowed is a reviewer pushing, posting to a pull request, or rewriting history. Do not run a reviewer with an option that does any of those. If its report shows it did, or a check in [Pushes, fetches and rewritten history](#pushes-fetches-and-rewritten-history) catches it, stop the run as `failed`. Those checks apply to both kinds of reviewer, and they catch the common cases only.
+
+### Direct Codex
+
+For `--reviewer codex`, resolve `scripts/run-codex-review` from this skill's installed plugin directory. Pass the `direct` profile, which the runner maps to the `read-only` sandbox. The loop specifies `gpt-6.1-sol`, `high` and `872000` for model, effort and context window. Record those settings with the round.
+
+1. Capture the round using the original base, pinned to its full commit SHA. Require committed coverage, a nonempty literal membership containing only committed paths, and normalized and raw trees that match the HEAD tree. If the runner cannot reproduce the scope, obtain caller authorization for a committed checkpoint and recapture, or report that the selected direct reviewer could not cover the round. Use a different reviewer only when the caller selects it, in a separate run.
+1. From the source worktree, run `tmp="$("${runner}" --prepare)"` and continue only on exit 0 with the returned physical directory. Record its identity with `input_id="$("${runner}" --artifact identity "${tmp}" '')"` and require exit 0 before writing.
+1. Stream the scope and prompt to `"${runner}" --artifact write "${tmp}" "${input_id}" scope.json` and the same command with `prompt.md`. Require zero exits from each producer and writer. The scope includes the full `base`, literal `paths` from round membership and `pr_body: false`. The prompt includes the full HEAD, base and literal membership and requests a complete prose report on the range from the runner's current checkout, with locations for findings. Hash the finished prompt with `shasum -a 256` and use the first field as `prompt_sha`.
+1. Run the following from the source worktree. Record the status and keep runner diagnostics and Codex stderr and JSONL with the round.
+
+```bash
+args=(direct "${head}" "${tmp}/prompt.md" "${prompt_sha}" "${tmp}/scope.json"
+  "${model}" "${effort}" "${window}" "${tmp}/capture")
+receipt="$("${runner}" "${args[@]}")" &&
+  [[ "${receipt}" == "${tmp}/capture/receipt.json" ]] &&
+  "${runner}" --verify "${args[@]}"
+```
+
+Proceed only on exit 0. Verification checks the profile, HEAD and prompt, scope and reply digests. Recapture the original scope and reject drift under the loop's validity rules. Then use `capture/reply` as the verbatim reply for `check-completion` in text mode, raw recording and transcription. Runner stdout is the receipt path. A failed launch or receipt check is a failed round. Remove the prepared directory after retaining the required round records.
 
 ### Shell command
 

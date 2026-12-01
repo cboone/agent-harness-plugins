@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Return a structurally valid reply whose bytes differ from the receipt.
+set -euo pipefail
+
+function main() {
+  if [[ "${ASPECT_TEST_BOUNDARY:-}" == parent-swap && "${1}" == --artifact && "${2}" == temp && "${5}" == batch ]]; then
+    mv -- "${ASPECT_TEST_OUTPUT_PARENT:?}" "${ASPECT_TEST_OUTPUT_PARENT}.original"
+    ln -s -- "${ASPECT_TEST_FORBIDDEN:?}" "${ASPECT_TEST_OUTPUT_PARENT}"
+  fi
+  if [[ "${1}" == --artifact && "${2}" == write && "${5}" == "${ASPECT_TEST_LINK_NAME:-}" ]]; then
+    case "${ASPECT_TEST_BOUNDARY:-}:${3##*/}" in
+      batch-link:batch.* | flat-link:out)
+        ln -s -- "${ASPECT_TEST_LINK_TARGET:?}" "${3}/${5}"
+        ;;
+      *) ;;
+    esac
+  fi
+  if [[ "${ASPECT_TEST_BOUNDARY:-}" == worker-link && "${1}" == --preflight ]]; then
+    ln -s -- "${ASPECT_TEST_LINK_TARGET:?}" "${4%/*}/${ASPECT_TEST_LINK_NAME:?}"
+  fi
+  if [[ "${1}" == -* ]]; then
+    exec "${ASPECT_TEST_REAL_RUNNER:?}" "$@"
+  fi
+  local receipt
+  receipt="$("${ASPECT_TEST_REAL_RUNNER:?}" "$@")"
+  if [[ "${ASPECT_TEST_BOUNDARY:-}" == receipt ]]; then
+    printf ' \n' >> "${receipt%/*}/reply"
+  fi
+  printf '%s\n' "${receipt}"
+}
+
+main "$@"

@@ -13,6 +13,9 @@ readonly ROOT
 case_file="${ROOT}/tests/data/anti-patterns-runner-plant-cases"
 runner="${ROOT}/plugins/review-anti-patterns/scripts/run-codex-review"
 real_git="$(command -v git)"
+export ASPECT_TEST_REAL_MKTEMP RUNNER_TEST_REAL_PERL
+ASPECT_TEST_REAL_MKTEMP="$(command -v mktemp)"
+RUNNER_TEST_REAL_PERL="$(command -v perl)"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/anti-patterns-test.XXXXXX")"
 readonly scratch
 trap 'rm -r -- "${scratch}"' EXIT
@@ -23,7 +26,13 @@ for tool in git codex; do
   [[ -x "${stub}" ]]
   ln -s -- "${stub}" "${work}/bin/${tool}"
 done
+ln -s -- "${ROOT}/tests/fixtures/aspect-mktemp-stub" "${work}/bin/mktemp"
+ln -s -- "${ROOT}/tests/fixtures/review-artifact-perl-stub" "${work}/bin/perl"
 export PATH="${work}/bin:${PATH}"
+[[ "$(command -v mktemp)" == "${work}/bin/mktemp" &&
+"${work}/bin/mktemp" -ef "${ROOT}/tests/fixtures/aspect-mktemp-stub" &&
+"$(command -v perl)" == "${work}/bin/perl" &&
+"${work}/bin/perl" -ef "${ROOT}/tests/fixtures/review-artifact-perl-stub" ]]
 for tool in git codex; do
   expected="${work}/bin/${tool}"
   if [[ "$(command -v "${tool}")" != "${expected}" || ! "${expected}" -ef "${ROOT}/tests/fixtures/anti-patterns-${tool}-stub" ]]; then
@@ -130,6 +139,10 @@ FILES
   if [[ -n "${expect_child_exit:-}" ]]; then
     grep -Fxq -- "${expect_child_exit}" "${RUNNER_TEST_CAPTURE}/child-exit" || fail_case "${label}"
   fi
+  if [[ -d "${RUNNER_TEST_CAPTURE}" ]] \
+    && [[ -n "$(find "${RUNNER_TEST_CAPTURE}" -mindepth 1 -maxdepth 1 -name 'codex-stage.*' -print)" ]]; then
+    fail_case "${label}: staging was retained"
+  fi
   printf 'PASS: %s\n' "${label}"
 }
 
@@ -184,7 +197,7 @@ check_prepare worktree-temp "${RUNNER_TEST_SOURCE}/empty temp" "${RUNNER_TEST_SO
 check_prepare worktree-temp-alias "${work}/inside temp alias" "${RUNNER_TEST_SOURCE}/empty temp" 2
 RUNNER_TEST_CAPTURE="${work}/capture dir/usage"
 run_case usage 2 'usage:' "${RUNNER_TEST_CAPTURE}" "${runner}"
-RUNNER_TEST_PROFILE=simplify check profile 2 'invalid review profile'
+RUNNER_TEST_PROFILE=unknown check profile 2 'invalid review profile'
 saved_head="${RUNNER_TEST_HEAD}"
 RUNNER_TEST_HEAD=HEAD check short-head 2 'head must be a full commit SHA'
 blob="$(git rev-parse HEAD:sample)"
@@ -288,8 +301,33 @@ expect_child_exit=42 RUNNER_TEST_MODE=forward-term \
   fixture_program tests/review_runner_deadline.py \
   "${runner}" "${RUNNER_TEST_PROFILE}" "${RUNNER_TEST_HEAD}" "${RUNNER_TEST_PROMPT}" "${prompt_sha}" \
   "${RUNNER_TEST_SCOPE}" gpt-6.1-sol high 872000 "${RUNNER_TEST_CAPTURE}"
-for mode in missing-reply empty-reply reply-link; do
-  RUNNER_TEST_MODE="${mode}" check "${mode}" 3 'reply is missing or empty'
+for mode in missing-reply reply-link reply-fifo; do
+  RUNNER_TEST_MODE="${mode}" check "${mode}" 3 'reply is missing or unsafe'
+done
+RUNNER_TEST_MODE=empty-reply check empty-reply 3 'reply is missing or empty'
+RUNNER_TEST_MODE=staging-mode check staging-mode 2 'directory must be owned by the current user and mode 0700'
+RUNNER_TEST_MODE=digest-drift check digest-drift 3 'published reply digest differs from staging'
+RUNNER_TEST_MODE=writer-link-reply check writer-link-reply 3 'cannot publish Codex reply'
+[[ ! -e "${work}/unwritten" ]] || fail_case writer-link-reply
+for output in prompt.md scope.json paths schema.json pr-body.md; do
+  case "${output}" in
+    prompt.md) diagnosis='cannot copy prompt' ;;
+    scope.json) diagnosis='cannot copy scope' ;;
+    paths) diagnosis='cannot write scope paths' ;;
+    schema.json) diagnosis='cannot copy schema' ;;
+    pr-body.md) diagnosis='cannot copy PR body' ;;
+    *) fail_case "unknown fixture output ${output}" ;;
+  esac
+  RUNNER_TEST_MODE="writer-link-${output}" check "writer-link-${output}" 2 "${diagnosis}"
+  [[ ! -e "${work}/unwritten" ]] || fail_case "writer-link-${output}"
+done
+for output in events.jsonl codex.stderr receipt.pending; do
+  case "${output}" in
+    receipt.pending) diagnosis='cannot write receipt' ;;
+    *) diagnosis='cannot record child exit or publish child logs' ;;
+  esac
+  RUNNER_TEST_MODE="writer-link-${output}" check "writer-link-${output}" 3 "${diagnosis}"
+  [[ ! -e "${work}/unwritten" ]] || fail_case "writer-link-${output}"
 done
 for output in reply events.jsonl codex.stderr; do
   RUNNER_TEST_MODE="launch-link-${output}" check "launch-link-${output}" 2 'launch outputs must be fresh'
@@ -308,19 +346,47 @@ done
 RUNNER_TEST_MODE=result-link-signal check result-link-signal 143 'cannot record child exit'
 [[ ! -e "${work}/unwritten" ]] || fail_case result-link-signal
 
-: > "${work}/empty"
-printf 'other prompt\n' > "${work}/changed"
-for profile in review-anti-patterns trim-comments trim-text; do
+: > "${work}/inputs/empty"
+printf 'other prompt\n' > "${work}/inputs/changed"
+"${ROOT}/plugins/review-pr-with-codex/scripts/codex-aspects" schema > "${work}/inputs/schema.json"
+for profile in review-anti-patterns trim-comments trim-text aspect simplify direct; do
   if [[ "${1:-}" == --bundled ]]; then
-    runner="${ROOT}/plugins/${profile}/scripts/run-codex-review"
+    plugin="${profile}"
+    case "${profile}" in
+      aspect | simplify) plugin=review-pr-with-codex ;;
+      direct) plugin=review-until-clean ;;
+      *) ;;
+    esac
+    runner="${ROOT}/plugins/${plugin}/scripts/run-codex-review"
   fi
   export RUNNER_TEST_PROFILE="${profile}"
   set_scope false
+  if [[ "${profile}" == simplify ]]; then
+    for output in untracked edits patch; do
+      RUNNER_TEST_MODE="writer-link-${output}" check "writer-link-${output}" 3 'outside the allowed content scope'
+      [[ ! -e "${work}/unwritten" ]] || fail_case "writer-link-${output}"
+    done
+  fi
   check "${profile}-success" 0 ''
-  RUNNER_TEST_PROMPT="${work}/empty" check "${profile}-empty" 2 'nonregular prompt'
-  RUNNER_TEST_PROMPT="${work}/changed" check "${profile}-hash" 2 'prompt hash mismatch'
+  RUNNER_TEST_PROMPT="${work}/inputs/empty" check "${profile}-empty" 2 'nonregular prompt'
+  RUNNER_TEST_PROMPT="${work}/inputs/changed" check "${profile}-hash" 2 'prompt hash mismatch'
   expect_launch=no RUNNER_TEST_MODE=prepare-head check "prepare-${profile}" 4 'changed during preparation'
   git update-ref HEAD "${RUNNER_TEST_HEAD}"
   RUNNER_TEST_MODE=run-head check "run-${profile}" 4 'changed during execution'
   git update-ref HEAD "${RUNNER_TEST_HEAD}"
 done
+
+# The direct reply reaches the completion gate only after receipt verification.
+if [[ ! -f "${case_file}" ]] || grep -Fxq direct-receipt "${case_file}"; then
+  capture="${work}/capture dir/direct-success"
+  args=(direct "${RUNNER_TEST_HEAD}" "${RUNNER_TEST_PROMPT}" "${prompt_sha}"
+    "${RUNNER_TEST_SCOPE}" gpt-6.1-sol high 872000 "${capture}")
+  "${runner}" --verify "${args[@]}"
+  "${ROOT}/plugins/review-until-clean/scripts/check-completion" 0 "${capture}/reply" text > /dev/null
+  printf 'changed reply\n' >> "${capture}/reply"
+  actual=0
+  capture_child diagnostic --stdout "${work}/stdout" --error-stdout -- "${runner}" --verify "${args[@]}" > /dev/null || actual=$?
+  [[ "${actual}" == 4 && ! -s "${work}/stdout" ]] || fail_case direct-receipt
+  grep -Fq 'receipt does not match' <<< "${diagnostic}" || fail_case direct-receipt
+  printf 'PASS: direct-receipt\n'
+fi
