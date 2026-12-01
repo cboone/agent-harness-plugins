@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # codex-aspects -- Render, run and validate the review-pr-with-codex aspects.
 set -euo pipefail
+unset CDPATH
 
 # Only the child wrapper establishes aspect process groups.
 set +m
@@ -15,7 +16,8 @@ readonly SCRIPT_NAME
 # CLI does not substitute in skills.
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd -P)"
 ASPECTS_DIR="${CODEX_ASPECTS_DIR:-${SCRIPT_DIR}/../skills/review-pr-with-codex/references/aspects}"
-readonly SCRIPT_DIR ASPECTS_DIR
+RUNNER="${SCRIPT_DIR}/run-codex-review"
+readonly SCRIPT_DIR ASPECTS_DIR RUNNER
 # shellcheck source=plugins/review-pr-with-codex/scripts/review-git.bash
 source "${SCRIPT_DIR}/review-git.bash"
 
@@ -47,8 +49,8 @@ PROMPT_GIT_DIFF_ARGS="$(review_prompt_diff_args)"
 PROMPT_GIT_DIFF_ARGS="${PROMPT_GIT_DIFF_ARGS% }"
 readonly PROMPT_GIT_DIFF_ARGS
 
-# The `codex exec` processes `run` has started and not yet waited for. Global,
-# because the EXIT trap runs after cmd_run's locals are gone.
+# Aspect runner processes started by `run` and not yet waited for.
+# Global because the EXIT trap outlives cmd_run's locals.
 RUNNING_PIDS=()
 GUIDE_NAMES=()
 RUNNING_GROUPS=()
@@ -60,14 +62,15 @@ readonly STOP_POLL_LIMIT
 # Set the group in the child only. After acquiring its lock, the anchor lives
 # until signal_group ends it; setup failures never end it in the wrapper.
 function run_in_group() {
-  exec perl -MPOSIX -MFcntl=:flock -e '
+  exec perl -MPOSIX -MFcntl=:DEFAULT,:flock -e '
     $SIG{INT} = $SIG{QUIT} = "DEFAULT";
     defined POSIX::setpgid(0, 0)
       or die "codex-aspects: setpgid: $!\n";
     my $directory = shift @ARGV;
     my $path = "$directory/anchor.$$";
     $SIG{TERM} = $SIG{INT} = $SIG{QUIT} = $SIG{HUP} = "IGNORE";
-    open my $anchor, "+>", $path or die "codex-aspects: anchor: $!\n";
+    sysopen(my $anchor, $path, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW, 0600)
+      or die "codex-aspects: anchor: $!\n";
     pipe(my $reader, my $writer) or die "codex-aspects: anchor pipe: $!\n";
     $SIG{CHLD} = "DEFAULT";
     my $child = fork();
@@ -120,13 +123,18 @@ function run_in_group() {
 # A held lock proves continuity even before PID publication (reported as 0).
 # Return 1 if released, 2 on an inspection error.
 function read_anchor() {
-  perl -MFcntl=:flock -e '
+  perl -MFcntl=:flock -MFcntl=:DEFAULT -e '
     my $path = shift;
-    exit 1 unless -e $path;
-    open my $anchor, "+<", $path or do {
+    my $anchor;
+    sysopen($anchor, $path, O_RDWR | O_NOFOLLOW | O_NONBLOCK) or do {
+      exit 1 if $!{ENOENT};
       warn "codex-aspects: open anchor $path: $!\n";
       exit 2;
     };
+    unless (-f $anchor) {
+      warn "codex-aspects: open anchor $path: not a regular file\n";
+      exit 2;
+    }
     if (flock($anchor, LOCK_EX | LOCK_NB)) { exit 1; }
     $!{EWOULDBLOCK} || $!{EAGAIN} or do {
       warn "codex-aspects: inspect anchor lock $path: $!\n";
@@ -289,10 +297,10 @@ Commands:
   finish    Classify final review completeness after project validation
   prompt    Print the prompt for one aspect over the scope that review-scope
             wrote to <file>
-  run       Run one `codex exec` per aspect, in parallel, and print a JSON
-            array with one status per aspect. Review aspects run in a
-            read-only sandbox; simplify runs alone, with workspace-write,
-            only after it passes the gate and the scope still matches
+  run       Preflight a committed snapshot, then run the bundled reviewer
+            in parallel and print one JSON status per aspect. Simplify runs
+            alone and applies its checked patch to the source without staging.
+  prepare   Allocate a private input directory outside Git repositories
   validate  Check one aspect's saved output and print its status
   changes   Compare two review-scope results and print the paths that changed
             between them, and those outside the first one's scope
@@ -515,11 +523,11 @@ readonly VALIDATE_DEFS
 # `exit_code` is empty when the output came from a subagent, which has no
 # process status of its own; the remaining checks then carry the weight.
 function aspect_status() {
-  local aspect="${1}" output="${2}" snapshot="${3}" exit_code="${4}" log="${5}" members="${6}"
+  local aspect="${1}" output="${2}" snapshot="${3}" exit_code="${4}" log="${5}" members="${6}" capture="${7:-}"
   local reason=""
 
   if [[ -n "${exit_code}" && "${exit_code}" != "0" ]]; then
-    reason="codex exited with status ${exit_code}"
+    reason="review runner exited with status ${exit_code}"
   elif [[ ! -e "${output}" ]]; then
     reason="no output file was written"
   elif [[ ! -s "${output}" ]]; then
@@ -545,6 +553,7 @@ function aspect_status() {
     --arg exit_code "${exit_code}" \
     --arg output "${output}" \
     --arg log "${log}" \
+    --arg capture "${capture}" \
     --slurpfile members "${members}" \
     '{
       aspect: $aspect,
@@ -554,7 +563,7 @@ function aspect_status() {
       output: $output,
       log: (if $log == "" then null else $log end),
       membership_paths: ($members[0] | map(.path))
-    }' \
+    } + (if $capture == "" then {} else {capture: $capture} end)' \
     || die "could not build the status for the ${aspect} aspect"
 }
 
@@ -567,7 +576,7 @@ function aspect_status() {
 # listed, because naming a command that returns nothing invites the reviewer to
 # conclude the scope is smaller than it is.
 function render_scope() {
-  local scope="${1}" top_level="${2}"
+  local scope="${1}" top_level="${2}" checkout="${3:-${2}}"
   local diff_lines membership_file link_info scope_path="${scope}"
   membership_file="$(mktemp "${TMP_DIR}/prompt-members.XXXXXX")" || die "could not create prompt membership"
   review_read_membership "${scope}" > "${membership_file}" || die "could not read prompt membership"
@@ -580,7 +589,7 @@ function render_scope() {
   # runs these commands, so they disable external diff drivers, textconv
   # filters, color and diff.relative: a repository's configuration could
   # otherwise run a helper or show the reviewer something other than the change.
-  diff_lines="$(jq -r --arg root "${top_level}" --arg args "${PROMPT_GIT_DIFF_ARGS}" "${REVIEW_MEMBERSHIP_DEFS}"'
+  diff_lines="$(jq -r --arg root "${checkout}" --arg args "${PROMPT_GIT_DIFF_ARGS}" "${REVIEW_MEMBERSHIP_DEFS}"'
     def scopes($root): {root: $root, scope: .},
       ((.submodules // [])[] | select(.initialized) | .path as $path
        | .scope | scopes($root + "/" + $path));
@@ -592,7 +601,11 @@ function render_scope() {
   ' "${scope}")" || die "could not read the recursive scope buckets from ${scope}"
 
   echo "The scope is all of the following, and you must read all of it:"
-  printf -- '- Review membership (JSON): %s\n' "$(jq -cn --arg file "${scope_path}" '{file: $file, pointer: "/membership"}')"
+  if [[ "${checkout}" == "${top_level}" ]]; then
+    printf -- '- Review membership (JSON): %s\n' "$(jq -cn --arg file "${scope_path}" '{file: $file, pointer: "/membership"}')"
+  else
+    printf -- '- Review membership (JSON): %s\n' "$(jq -c . "${membership_file}")"
+  fi
   echo "Read every path in that canonical membership; buckets identify the required diff views."
   jq -r 'if (.links | length) > 0 then
     "- Symlink members (JSON): \(.links | @json)",
@@ -741,12 +754,6 @@ function add_guide_name() {
 function require_trusted_aspects() {
   local top_level="${1}" aspects_physical
 
-  local tmp_physical
-  tmp_physical="$(physical_dir "${TMP_DIR}")" || die "could not resolve the temporary directory"
-  if [[ "${tmp_physical}" == "${top_level}" || "${tmp_physical}" == "${top_level}/"* ]]; then
-    die "TMPDIR must point outside the working tree"
-  fi
-
   if [[ "${SCRIPT_DIR}" == "${top_level}" || "${SCRIPT_DIR}" == "${top_level}/"* ]]; then
     die "codex-aspects at ${SCRIPT_DIR} is inside the repository under review, so the change could rewrite the helper its own review runs with; run an installed copy instead"
   fi
@@ -779,7 +786,7 @@ function aspect_body() {
 }
 
 function render_prompt() {
-  local aspect="${1}" scope="${2}" top_level="${3}" snapshot="${4}" cleanup_dir="${5:-}"
+  local aspect="${1}" scope="${2}" top_level="${3}" snapshot="${4}" cleanup_dir="${5:-}" checkout="${6:-${3}}"
 
   if [[ "${aspect}" == "simplify" ]]; then
     cat << 'WRITE_RULES'
@@ -813,9 +820,13 @@ CLEANUP_RULES
   echo
   echo "## Scope"
   echo
-  printf 'Repository root (JSON string): %s\n' "$(jq -nr --arg root "${top_level}" '$root | @json')"
+  printf 'Repository root (JSON string): %s\n' "$(jq -nr --arg root "${checkout}" '$root | @json')"
+  if [[ "${checkout}" != "${top_level}" ]]; then
+    printf 'Review full commit %s. Use only the private checkout for repository reads and edits.\n' "$(jq -r .head "${scope}")"
+    echo "Resolve the checkout path from the initial working directory before reading or editing files."
+  fi
   echo "Keep the session working directory outside that repository. Use git -C and absolute file paths."
-  render_scope "${scope}" "${top_level}" || die "could not render the scope from ${scope}"
+  render_scope "${scope}" "${top_level}" "${checkout}" || die "could not render the scope from ${scope}"
 
   render_guides "${scope}" "${top_level}" || die "could not render historical project guidelines"
   cat << 'GUIDE_TEXT'
@@ -1097,6 +1108,112 @@ function physical_dir() {
   (cd "${1}" && pwd -P)
 }
 
+function scope_matches() {
+  local current
+  current="$(cd "${top_level}" && TMPDIR="${TMP_DIR}" "${SCRIPT_DIR}/review-scope" ${base_args[@]+"${base_args[@]}"})" || return 1
+  jq -e --slurpfile expected "${scope}" '. == $expected[0]' <<< "${current}" > /dev/null
+}
+
+function run_aspect_worker() {
+  local batch="${1}" batch_id="${2}" aspect="${3}"
+  shift 3
+  cd -P -- "${batch}" && [[ "$(pwd -P)" == "${batch}" ]] \
+    && "${RUNNER}" --artifact private "${batch}" "${batch_id}" || return 1
+  set -o noclobber
+  {
+    cd -- "${top_level}" || return 1
+    run_in_group "${RUNNER}" "$@"
+  } > "${aspect}.receipt-path" 2> "${aspect}.log" # error-output-allow: retain the receipt path and diagnostics separately
+}
+
+function simplify_postimages_match() {
+  local path actual
+  for path in "${files[@]}"; do
+    [[ -f "${top_level}/${path}" && ! -L "${top_level}/${path}" ]] || return 1
+  done
+  actual="$(review_git -C "${top_level}" hash-object --no-filters -- "${files[@]}")" || return 1
+  [[ "${actual}" == "$(printf '%s\n' "${postimages[@]}")" ]]
+}
+
+# Compare patch effects independently of the repository's diff display settings.
+function simplify_diff_matches() {
+  local raw="${1}" entry path index=0
+  shift
+  review_git -C "${top_level}" diff "${REVIEW_DIFF_OPTIONS[@]}" \
+    --raw --no-abbrev -z -O /dev/null "${head}" -- "$@" > "${raw}" || return 1
+  while IFS= read -r -d '' entry; do
+    IFS= read -r -d '' path || return 1
+    [[ "${entry}" =~ ^:(100644|100755)\ (100644|100755)\ [0-9a-f]+\ [0-9a-f]+\ M$ &&
+      "${BASH_REMATCH[1]}" == "${BASH_REMATCH[2]}" && "${path}" == "${files[${index}]:-}" ]] || return 1
+    index=$((index + 1))
+  done < "${raw}"
+  [[ -z "${entry}" && "${index}" -eq "${#files[@]}" ]] && simplify_postimages_match
+}
+
+# Only reverse when the patched files still match the editor's result. Git may
+# otherwise find matching context for a reverse hunk at a different location.
+function apply_simplify() {
+  local patch="${1}" gate expected_sha sum source_status patch_paths entry path actual_diff
+  local paths=() files=() postimages=()
+  expected_sha="$(jq -er '.patch_sha256 | select(test("^[a-f0-9]{64}$"))' "${patch%/*}/receipt.json")" \
+    || die "cannot read the simplify patch digest"
+  gate="$(cmd_gate "${gate_inputs[@]}" --after "${scope}" "${reviewed_aspects[@]}")" \
+    || die "could not recheck the review gate before applying simplify"
+  [[ "$(jq -r .eligible <<< "${gate}")" == true ]] || die "simplify is no longer eligible"
+  [[ -f "${patch}" && ! -L "${patch}" ]] || die "simplify patch is missing or unsafe"
+  if [[ -s "${patch}" ]]; then
+    patch_paths="$(mktemp "${TMP_DIR}/patch-paths.XXXXXX")" || die "could not allocate simplify patch paths"
+    actual_diff="$(mktemp "${TMP_DIR}/patch-diff.XXXXXX")" || die "could not allocate simplify diff"
+    review_git -C "${top_level}" apply --numstat -z -- "${patch}" > "${patch_paths}" \
+      || die "cannot list simplify patch paths"
+    while IFS= read -r -d '' entry; do
+      path="${entry#*$'\t'}"
+      path="${path#*$'\t'}"
+      [[ -n "${path}" ]] || die "simplify patch has an unsupported path"
+      paths+=(":(top,literal)${path}")
+      files+=("${path}")
+    done < "${patch_paths}"
+    while IFS= read -r entry; do
+      if [[ "${entry}" =~ ^index\ [a-f0-9]+\.\.([a-f0-9]+)\ (100644|100755)$ ]]; then
+        postimages+=("${BASH_REMATCH[1]}")
+      fi
+    done < "${patch}"
+    ((${#paths[@]} > 0 && ${#paths[@]} == ${#postimages[@]})) || die "simplify patch has invalid postimages"
+    review_git -C "${top_level}" apply --check --index --whitespace=nowarn -- "${patch}" \
+      || die "simplify patch does not apply cleanly"
+  fi
+
+  [[ "$(review_git -C "${top_level}" rev-parse --verify HEAD)" == "${head}" ]] \
+    && scope_matches \
+    && source_status="$(review_git -C "${top_level}" status --porcelain=v1 --untracked-files=all)" \
+    && [[ -z "${source_status}" ]] || die "source changed before applying simplify"
+  sum="$(shasum -a 256 < "${patch}")" || die "cannot hash simplify patch"
+  [[ "${sum%% *}" == "${expected_sha}" ]] || die "simplify patch changed before applying"
+  [[ -s "${patch}" ]] || return 0
+  review_git -C "${top_level}" apply --whitespace=nowarn -- "${patch}" || die "could not apply the simplify patch"
+
+  if [[ "$(review_git -C "${top_level}" rev-parse --verify HEAD)" == "${head}" ]] \
+    && simplify_diff_matches "${actual_diff}" \
+    && review_git -C "${top_level}" diff "${REVIEW_DIFF_OPTIONS[@]}" --cached --quiet "${head}" -- \
+    && source_status="$(review_git -C "${top_level}" ls-files --others --exclude-standard)" \
+    && [[ -z "${source_status}" ]]; then
+    return 0
+  fi
+
+  printf 'codex-aspects: source differs from simplify patch %s\n' "${patch}" >&2
+  review_git -C "${top_level}" status --porcelain=v1 --untracked-files=all >&2 || :
+  if [[ "$(review_git -C "${top_level}" rev-parse --verify HEAD)" == "${head}" ]] \
+    && review_git -C "${top_level}" diff "${REVIEW_DIFF_OPTIONS[@]}" --cached --quiet "${head}" -- "${paths[@]}" \
+    && simplify_diff_matches "${actual_diff}" "${paths[@]}" \
+    && sum="$(shasum -a 256 < "${patch}")" && [[ "${sum%% *}" == "${expected_sha}" ]] \
+    && review_git -C "${top_level}" apply -R --check --whitespace=nowarn -- "${patch}" \
+    && simplify_postimages_match \
+    && review_git -C "${top_level}" apply -R --whitespace=nowarn -- "${patch}"; then
+    die "source changed after applying simplify; reversed the simplify patch"
+  fi
+  die "source changed after applying simplify; stopped without reversing the patch"
+}
+
 function cmd_run() {
   local scope="" out_dir="" model="${DEFAULT_MODEL}" effort="${DEFAULT_EFFORT}"
   local window="${DEFAULT_WINDOW}" cleanup_dir=""
@@ -1198,116 +1315,144 @@ function cmd_run() {
   [[ -n "${out_dir}" ]] || die "--out-dir is required"
   [[ -d "${out_dir}" ]] || die "--out-dir '${out_dir}' is not an existing directory"
   require_command codex
+  require_command shasum
   require_command perl
   require_command ps
 
-  local top_level out_physical
+  local top_level out_physical out_id
   top_level="$(git rev-parse --show-toplevel 2> /dev/null)" \
     || die "not inside a git work tree" # error-output-allow: missing checkout produces the explicit repository diagnostic
   top_level="$(physical_dir "${top_level}")"
   require_trusted_aspects "${top_level}"
-  out_physical="$(physical_dir "${out_dir}")"
+  out_physical="$(physical_dir "${out_dir}")" || die "could not resolve --out-dir"
+  out_id="$("${RUNNER}" --artifact identity "${out_physical}" '')" || die "cannot identify --out-dir"
 
   # Prompts, outputs and logs written inside the work tree would join the scope
   # under review.
   if [[ "${out_physical}" == "${top_level}" || "${out_physical}" == "${top_level}/"* ]]; then
     die "--out-dir must be outside the working tree"
   fi
-
-  local snapshot members
-  members="$(mktemp "${TMP_DIR}/run-members.XXXXXX")" || die "could not create run membership"
-  review_read_membership "${scope}" > "${members}" || die "could not read run membership"
-  snapshot="$(jq -r '.snapshot' "${scope}")"
-  # Each file is removed before it is written, because a write follows a
-  # symlink already at that path and could land inside the working tree.
-  rm -f "${out_physical}/schema.json" \
-    || die "could not clear ${out_physical}/schema.json"
-  print_schema > "${out_physical}/schema.json"
-
-  # Render every prompt before starting any run, so a prompt that cannot be
-  # built stops the command while nothing is running yet. Each prompt is also
-  # written beside its output, as the record of what the reviewer was asked.
-  local prompt prompt_bytes prompts=()
-  for aspect in "${aspects[@]}"; do
-    prompt="$(render_prompt "${aspect}" "${scope}" "${top_level}" "${snapshot}" "${cleanup_dir}")"
-    prompt_bytes="$(printf '%s' "${prompt}" | wc -c | tr -d ' ')"
-    if [[ "${prompt_bytes}" -gt "${MAX_PROMPT_BYTES}" ]]; then
-      die "the ${aspect} prompt is ${prompt_bytes} bytes, above the ${MAX_PROMPT_BYTES}-byte limit for one argument; untracked files are listed one by one, so commit or ignore some of them"
-    fi
-    rm -f "${out_physical}/${aspect}".{prompt.md,json,log} \
-      || die "could not clear the ${aspect} files in ${out_physical}"
-    printf '%s\n' "${prompt}" > "${out_physical}/${aspect}.prompt.md"
-    prompts+=("${prompt}")
-  done
-
-  # `< /dev/null` is required: `codex exec` appends a non-terminal stdin to the
-  # prompt, and an agent harness's stdin is a pipe that never closes, so the
-  # run would wait forever and never write its output file. --ephemeral keeps
-  # each run from persisting a session. approval_policy="never" stops a run
-  # from asking to leave its sandbox. web_search="disabled" turns off web
-  # search, which no sandbox covers. simplify's writable sandbox also gets
-  # network access off, which the user's configuration could allow.
-  # Recapture the scope immediately before the writable launch. Another
-  # session can still edit between this check and the launch; nothing here
-  # locks the tree.
-  if [[ "${seen}" == " simplify " ]]; then
-    local base_ref current base_args=()
-    base_ref="$(jq -r '.base_ref // empty' "${scope}")"
-    [[ -z "${base_ref}" ]] || base_args=(--base "${base_ref}")
-    current="$(cd "${top_level}" && "${SCRIPT_DIR}/review-scope" ${base_args[@]+"${base_args[@]}"})" \
-      || die "could not recapture the scope before simplify"
-    [[ "$(jq -r '.snapshot' <<< "${current}")" == "${snapshot}" ]] \
-      || die "scope validity check failed; see scope-validity.md; capture again and rerun the gate"
+  if git -C "${out_physical}" rev-parse --git-dir > /dev/null 2>&1; then # error-output-allow: probe whether output belongs to another Git repository
+    die "--out-dir must be outside Git repositories"
   fi
 
-  local sandbox extra_args=()
-  mkdir "${TMP_DIR}/work"
+  local batch batch_id snapshot head base_ref profile=aspect prompt prompt_bytes sum
+  local base_args=() prompt_hashes=()
+  snapshot="$(jq -r .snapshot "${scope}")"
+  base_ref="$(jq -r '.base_ref // empty' "${scope}")"
+  [[ -z "${base_ref}" ]] || base_args=(--base "${base_ref}")
+  # The supplied gate and recapture must agree before any standalone run.
+  scope_matches || die "scope validity check failed; see scope-validity.md; capture again and rerun the gate"
+  head="$(jq -r .head "${scope}")"
+  if [[ "${seen}" == " simplify " ]]; then profile=simplify; fi
+
+  local tree
+  tree="$(git -C "${top_level}" rev-parse "${head}^{tree}")" || die "cannot resolve the committed tree"
+  jq -e --arg tree "${tree}" '
+    .committed_covered and (.membership | length > 0 and all(.buckets == ["committed"]))
+    and .tree == $tree and .raw_tree == $tree
+  ' "${scope}" > /dev/null || die "scope requires a committed checkpoint or a disclosed fallback"
+
+  umask 077
+  batch="$("${RUNNER}" --artifact temp "${out_physical}" "${out_id}" batch)" || die "could not allocate aspect capture"
+  batch_id="$("${RUNNER}" --artifact identity "${batch}" '')" || die "cannot identify aspect capture"
+  local members="${TMP_DIR}/run-members.json" runner_scope="${batch}/scope.json"
+  review_read_membership "${scope}" > "${members}" || die "could not read run membership"
+  jq '{base, paths: [.membership[].path], pr_body: false}' "${scope}" \
+    | "${RUNNER}" --artifact write "${batch}" "${batch_id}" scope.json || die "could not write runner scope"
+  print_schema | "${RUNNER}" --artifact write "${batch}" "${batch_id}" schema.json || die "could not write runner schema"
+
+  for aspect in "${aspects[@]}"; do
+    prompt="$(render_prompt "${aspect}" "${scope}" "${top_level}" "${snapshot}" "${cleanup_dir}" ../checkout)"
+    prompt_bytes="$(printf '%s\n' "${prompt}" | wc -c | tr -d ' ')"
+    if [[ "${prompt_bytes}" -gt "${MAX_PROMPT_BYTES}" ]]; then
+      die "the ${aspect} prompt is ${prompt_bytes} bytes, above the ${MAX_PROMPT_BYTES}-byte limit for one argument"
+    fi
+    printf '%s\n' "${prompt}" | "${RUNNER}" --artifact write "${batch}" "${batch_id}" "${aspect}.prompt.md" \
+      || die "could not write the ${aspect} prompt"
+    sum="$(shasum -a 256 < "${batch}/${aspect}.prompt.md")"
+    prompt_hashes+=("${sum%% *}")
+  done
+
+  local args=()
   for index in "${!aspects[@]}"; do
     aspect="${aspects[${index}]}"
-    sandbox="read-only"
-    extra_args=()
-    if [[ "${aspect}" == "simplify" ]]; then
-      sandbox="workspace-write"
-      extra_args=(--config 'sandbox_workspace_write.network_access=false' --add-dir "${top_level}")
-    fi
+    args=("${profile}" "${head}" "${batch}/${aspect}.prompt.md" "${prompt_hashes[${index}]}"
+      "${runner_scope}" "${model}" "${effort}" "${window}")
+    "${RUNNER}" --preflight "${args[@]}" "${TMP_DIR}/${aspect}" \
+      || die "runner preflight refused ${aspect}"
+  done
+  scope_matches || die "source scope changed during aspect preflight"
 
-    # The wrapper preserves $! through group setup and exec.
-    # Keep codex at line start so rule 23 recognizes the wrapped run.
+  # Keep the existing flat report paths for callers. Captures are always fresh.
+  "${RUNNER}" --artifact clear "${out_physical}" "${out_id}" schema.json || die "could not clear the aspect schema"
+  "${RUNNER}" --artifact write "${out_physical}" "${out_id}" schema.json < "${batch}/schema.json" \
+    || die "could not publish the aspect schema"
+  for aspect in "${aspects[@]}"; do
+    local suffix
+    for suffix in prompt.md json log; do
+      "${RUNNER}" --artifact clear "${out_physical}" "${out_id}" "${aspect}.${suffix}" \
+        || die "could not clear the ${aspect} files in ${out_physical}"
+    done
+    "${RUNNER}" --artifact write "${out_physical}" "${out_id}" "${aspect}.prompt.md" < "${batch}/${aspect}.prompt.md" \
+      || die "could not publish the ${aspect} prompt"
+  done
+
+  for index in "${!aspects[@]}"; do
+    aspect="${aspects[${index}]}"
     LAUNCHING=true
-    run_in_group \
-      codex exec \
-      --cd "${TMP_DIR}/work" \
-      --skip-git-repo-check \
-      --sandbox "${sandbox}" \
-      --config 'approval_policy="never"' \
-      --config 'web_search="disabled"' \
-      --ephemeral \
-      --model "${model}" \
-      --config "model_reasoning_effort=\"${effort}\"" \
-      --config "model_context_window=${window}" \
-      --output-schema "${out_physical}/schema.json" \
-      --output-last-message "${out_physical}/${aspect}.json" \
-      ${extra_args[@]+"${extra_args[@]}"} \
-      "${prompts[${index}]}" \
-      < /dev/null > "${out_physical}/${aspect}.log" 2>&1 & # error-output-allow: standalone runner checks status and reply after wait and retains logs
+    run_aspect_worker "${batch}" "${batch_id}" "${aspect}" "${profile}" "${head}" "${batch}/${aspect}.prompt.md" \
+      "${prompt_hashes[${index}]}" "${runner_scope}" "${model}" "${effort}" "${window}" "${batch}/${aspect}" \
+      < /dev/null &
     RUNNING_PIDS+=("$!")
     RUNNING_GROUPS+=("$!")
     LAUNCHING=false
     if ((CANCEL_STATUS != 0)); then exit "${CANCEL_STATUS}"; fi
   done
 
-  # `wait PID` returns that run's own exit status, which `|| exit_code=$?`
-  # captures without tripping `set -e`.
-  local exit_code statuses=()
+  local exit_code statuses=() exits=() capture status reply verify_log
   for index in "${!aspects[@]}"; do
-    aspect="${aspects[${index}]}"
     exit_code=0
     wait "${RUNNING_PIDS[${index}]}" || exit_code=$?
     unset 'RUNNING_PIDS[index]'
-    statuses+=("$(aspect_status "${aspect}" "${out_physical}/${aspect}.json" "${snapshot}" \
-      "${exit_code}" "${out_physical}/${aspect}.log" "${members}")")
+    exits+=("${exit_code}")
   done
-  RUNNING_PIDS=()
+  stop_running_codex || exit "${EXIT_CANCELLATION_INCOMPLETE}"
+  scope_matches || die "source scope changed during aspect execution"
+
+  for index in "${!aspects[@]}"; do
+    aspect="${aspects[${index}]}"
+    capture="${batch}/${aspect}"
+    exit_code="${exits[${index}]}"
+    reply="${out_physical}/${aspect}.json"
+    verify_log=''
+    if [[ "${exit_code}" == 0 ]]; then
+      args=("${profile}" "${head}" "${batch}/${aspect}.prompt.md" "${prompt_hashes[${index}]}"
+        "${runner_scope}" "${model}" "${effort}" "${window}" "${capture}")
+      if [[ "$(cat -- "${batch}/${aspect}.receipt-path")" == "${capture}/receipt.json" ]] \
+        && verify_log="$("${RUNNER}" --verify "${args[@]}" 2>&1)"; then # error-output-allow: feed receipt rejection diagnostics to the checked log writer
+        "${RUNNER}" --artifact write "${out_physical}" "${out_id}" "${aspect}.json" < "${capture}/reply" \
+          || die "could not publish the ${aspect} reply"
+      else
+        exit_code=4
+      fi
+    fi
+    {
+      cat -- "${batch}/${aspect}.log" || exit 1
+      if [[ -n "${verify_log}" ]]; then printf '%s\n' "${verify_log}" || exit 1; fi
+      if [[ -f "${capture}/codex.stderr" && ! -L "${capture}/codex.stderr" ]]; then
+        cat -- "${capture}/codex.stderr" || exit 1
+      fi
+    } | "${RUNNER}" --artifact write "${out_physical}" "${out_id}" "${aspect}.log" \
+      || die "could not publish the ${aspect} log"
+    status="$(aspect_status "${aspect}" "${reply}" "${snapshot}" \
+      "${exit_code}" "${out_physical}/${aspect}.log" "${members}" "${capture}")"
+    if [[ "${aspect}" == simplify && "$(jq -r .status <<< "${status}")" == ok ]]; then
+      apply_simplify "${capture}/patch"
+      status="$(jq --arg patch "${capture}/patch" '. + {patch: $patch}' <<< "${status}")"
+    fi
+    statuses+=("${status}")
+  done
 
   local combined
   combined="$(printf '%s\n' "${statuses[@]}" | jq -s '.')"
@@ -1441,6 +1586,10 @@ function main() {
       usage
       return 0
       ;;
+    prepare)
+      "${RUNNER}" --prepare
+      return
+      ;;
     schema)
       cmd_schema "$@"
       return 0
@@ -1451,7 +1600,20 @@ function main() {
   require_command jq
   require_command git
 
-  TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/codex-aspects.XXXXXX")" \
+  local variable temp_root temp_id source
+  while IFS= read -r variable; do unset "${variable}"; done < <(compgen -e GIT_)
+  export GIT_NO_REPLACE_OBJECTS=1 GIT_OPTIONAL_LOCKS=0
+  if [[ "${command}" == prompt || "${command}" == run ]] \
+    && source="$(git rev-parse --show-toplevel 2> /dev/null)"; then # error-output-allow: the command reports a missing checkout
+    source="$(physical_dir "${source}")" || die "could not resolve the source worktree"
+    require_trusted_aspects "${source}"
+  fi
+  temp_root="$(physical_dir "${TMPDIR:-/tmp}")" || die "could not resolve TMPDIR"
+  temp_id="$("${RUNNER}" --artifact identity "${temp_root}" '')" || die "cannot identify TMPDIR"
+  if git -C "${temp_root}" rev-parse --git-dir > /dev/null 2>&1; then # error-output-allow: probe before allocating scratch files
+    die "TMPDIR must point outside the working tree"
+  fi
+  TMP_DIR="$("${RUNNER}" --artifact temp "${temp_root}" "${temp_id}" codex-aspects)" \
     || die "could not create a temporary directory"
 
   case "${command}" in

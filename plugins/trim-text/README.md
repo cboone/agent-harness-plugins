@@ -35,7 +35,7 @@ How it applies the result depends on the input:
 - The [GitHub CLI](https://cli.github.com/), authenticated, for PR and issue bodies and current-branch PR lookups.
 - A Git repository for file paths.
 - `realpath` (GNU coreutils, or macOS 13 and later) for a symlinked instruction file such as `CLAUDE.md`.
-- Optional: [`codex`](https://github.com/openai/codex), authenticated, for the Codex dry run on file paths.
+- Optional: authenticated [`codex`](https://github.com/openai/codex) and Perl for the Codex dry run on file paths.
 
 ## Usage
 
@@ -55,7 +55,7 @@ With no scope argument, a branch with an open PR offers its body (default) or br
 
 `--profile` overrides the profile detected from the input. `--dry-run` reports the proposed changes without editing anything. `--no-commit` edits files and verifies them but leaves the edits uncommitted. `--no-codex` classifies file paths in the current session instead of through Codex.
 
-When `codex` is installed, file paths first get a read-only Codex dry run (`codex exec` in a read-only sandbox with `approval_policy="never"` and `web_search="disabled"`, on `gpt-6.1-sol` at `low` effort with an 872k context window, set on the run so your own Codex settings never apply). The sandbox holds only with `approval_policy="never"`, which stops the run from asking to leave it. `web_search="disabled"` turns off Codex's web search, which the sandbox does not cover. Together they keep the run's commands and web search offline. MCP servers in your Codex configuration are not covered and can still reach the network. Started from a Codex session, the skill runs in that session instead, on that session's model and settings. The current session checks each proposal against the standard and the profile before applying it. PR and issue bodies and pasted text always run in the current session. When Codex is missing or its run fails a completion check, the session classifies the text itself and says so.
+For Codex proposals, the skill supplies the `trim-text` profile, `gpt-6.1-sol`, `low` effort and an 872k context window. The runner maps the profile to `read-only` and sets `approval_policy="never"` and `web_search="disabled"`. Configured MCP servers can still reach the network. The current session checks proposals before applying them. Proposals for PR and issue bodies and pasted text run in the current session. In a Codex session, or if the standalone run is unavailable or fails a completion check, the current session classifies the text and reports that path.
 
 ## Recommended Permissions
 

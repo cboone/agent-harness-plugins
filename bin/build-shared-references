@@ -27,6 +27,8 @@ SHARED_REFERENCES=(
   "plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md|plugins/trim-text/skills/trim-text/references/codex-exec.md"
   "plugins/review-anti-patterns/scripts/run-codex-review|plugins/trim-comments/scripts/run-codex-review"
   "plugins/review-anti-patterns/scripts/run-codex-review|plugins/trim-text/scripts/run-codex-review"
+  "plugins/review-anti-patterns/scripts/run-codex-review|plugins/review-pr-with-codex/scripts/run-codex-review"
+  "plugins/review-anti-patterns/scripts/run-codex-review|plugins/review-until-clean/scripts/run-codex-review"
   "plugins/notify/scripts/claude-transcript.jq|plugins/attention-log/scripts/claude-transcript.jq"
 )
 readonly SHARED_REFERENCES
