@@ -16,8 +16,7 @@ mutation. These cases have their own document, apart from
 
 ## Validator rejects runs without both settings
 
-The fixture drops the approval setting from `codex-aspects` and the web search
-setting from the fenced invocation documented by `review-pr-with-codex`. It also adds four runs. The first two are
+The fixture adds four invalid runs. The first two are
 each followed by another command holding the setting they lack: a run ends at
 its first line without a trailing backslash, so that command does not count for
 it. The third sets another approval policy, and the fourth, which starts with
@@ -34,9 +33,7 @@ Codex skill inventory: * (glob)
 ::error::plugins/release/skills/release/SKILL.md:* runs codex exec without web_search="disabled"; pass --config 'approval_policy="never"' and --config 'web_search="disabled"' so it stays sandboxed with web search off (glob)
 ::error::plugins/release/skills/release/SKILL.md:* runs codex exec without approval_policy="never"; pass --config 'approval_policy="never"' and --config 'web_search="disabled"' so it stays sandboxed with web search off (glob)
 ::error::plugins/release/skills/release/SKILL.md:* runs codex exec without approval_policy="never" and web_search="disabled"; pass --config 'approval_policy="never"' and --config 'web_search="disabled"' so it stays sandboxed with web search off (glob)
-::error::plugins/review-pr-with-codex/scripts/codex-aspects:* runs codex exec without approval_policy="never"; pass --config 'approval_policy="never"' and --config 'web_search="disabled"' so it stays sandboxed with web search off (glob)
-::error::plugins/review-pr-with-codex/skills/review-pr-with-codex/references/invocation.md:* runs codex exec without web_search="disabled"; pass --config 'approval_policy="never"' and --config 'web_search="disabled"' so it stays sandboxed with web search off (glob)
-6 plugin validation error(s) found.
+4 plugin validation error(s) found.
 [1]
 ```
 

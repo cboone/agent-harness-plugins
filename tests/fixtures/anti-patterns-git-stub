@@ -2,6 +2,47 @@
 # Delegate to Git inside a disposable fixture and inject preparation drift.
 set -euo pipefail
 
+case "${RUNNER_TEST_MODE:-}: $* " in
+  *'apply-before:'*' apply --check --index '*)
+    "${RUNNER_TEST_REAL_GIT:?}" "$@"
+    printf 'user edit before apply\n' >> "${ASPECT_TEST_SOURCE_DRIFT:?}"
+    exit 0
+    ;;
+  *'apply-after:'*' apply --whitespace=nowarn '* | *'apply-no-reverse:'*' apply --whitespace=nowarn '*)
+    "${RUNNER_TEST_REAL_GIT:?}" "$@"
+    printf 'user edit after apply\n' >> "${ASPECT_TEST_SOURCE_DRIFT:?}"
+    exit 0
+    ;;
+  *'apply-edit-line:'*' apply --whitespace=nowarn '*)
+    "${RUNNER_TEST_REAL_GIT:?}" "$@"
+    printf 'base\nfeature\nuser edit on patched line\n' > "${ASPECT_TEST_SOURCE_DRIFT:?}"
+    exit 0
+    ;;
+  *'apply-raw-'*': '*' apply --whitespace=nowarn '*)
+    "${RUNNER_TEST_REAL_GIT:?}" "$@"
+    printf 'base\r\nfeature\r\n# simplified\r\n' > "${ASPECT_TEST_SOURCE_DRIFT:?}"
+    if [[ "${RUNNER_TEST_MODE}" == apply-raw-reverse ]]; then
+      printf 'user edit after apply\n' >> "${ASPECT_TEST_SOURCE_DRIFT%/*}/other.sh"
+    fi
+    exit 0
+    ;;
+  *'apply-quote-path:'*' clone '*)
+    "${RUNNER_TEST_REAL_GIT:?}" "$@"
+    "${RUNNER_TEST_REAL_GIT}" -C "${!#}" config --local core.quotePath true
+    exit 0
+    ;;
+  *'apply-no-reverse:'*' apply -R --check '*) exit 1 ;;
+  *) ;;
+esac
+
+if [[ "${RUNNER_TEST_MODE:-}" == fail-errors && "${!#}" == */codex-aspects.*/errors/codex-stage.*/checkout ]]; then
+  exit 1
+fi
+if [[ "${RUNNER_TEST_MODE:-}" == preflight-drift && "${!#}" == */codex-aspects.*/errors/codex-stage.*/checkout ]]; then
+  "${RUNNER_TEST_REAL_GIT:?}" "$@"
+  printf 'out-of-scope source drift\n' >> "${ASPECT_TEST_SOURCE_DRIFT:?}"
+  exit 0
+fi
 if [[ "${RUNNER_TEST_MODE:-}" == prepare-head && " $* " == *' clone '* ]]; then
   "${RUNNER_TEST_REAL_GIT:?}" "$@"
   "${RUNNER_TEST_REAL_GIT}" -C "${RUNNER_TEST_SOURCE:?}" update-ref HEAD "${RUNNER_TEST_NEXT_HEAD:?}"

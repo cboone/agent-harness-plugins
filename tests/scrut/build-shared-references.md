@@ -39,7 +39,7 @@ $ function tree() {
 
 ```scrut
 $ cd "$(tree)" && "${BUILD_SHARED_REFERENCES_BIN}" && cmp "${source_file}" "${copy_file}" && echo identical
-Shared references: 11 copied (11 written).
+Shared references: 13 copied (13 written).
 identical
 ```
 
@@ -47,14 +47,14 @@ identical
 
 ```scrut
 $ cd "$(tree)" && "${BUILD_SHARED_REFERENCES_BIN}" > /dev/null && "${BUILD_SHARED_REFERENCES_BIN}"
-Shared references: 11 copied (0 written).
+Shared references: 13 copied (0 written).
 ```
 
 ## Rewrites a copy edited by hand
 
 ```scrut
 $ cd "$(tree)" && "${BUILD_SHARED_REFERENCES_BIN}" > /dev/null && printf '%s\n' 'edited' >> "${copy_file}" && "${BUILD_SHARED_REFERENCES_BIN}" && cmp "${source_file}" "${copy_file}" && echo identical
-Shared references: 11 copied (1 written).
+Shared references: 13 copied (1 written).
 identical
 ```
 
@@ -79,8 +79,10 @@ $ cd "$(tree)" && { "${BUILD_SHARED_REFERENCES_BIN}" --check; echo "exit ${?}"; 
 ::error::Shared reference copy 'plugins/trim-text/skills/trim-text/references/codex-exec.md' is missing; run make build
 ::error::Shared reference copy 'plugins/trim-comments/scripts/run-codex-review' is missing; run make build
 ::error::Shared reference copy 'plugins/trim-text/scripts/run-codex-review' is missing; run make build
+::error::Shared reference copy 'plugins/review-pr-with-codex/scripts/run-codex-review' is missing; run make build
+::error::Shared reference copy 'plugins/review-until-clean/scripts/run-codex-review' is missing; run make build
 ::error::Shared reference copy 'plugins/attention-log/scripts/claude-transcript.jq' is missing; run make build
-11 shared reference error(s) found.
+13 shared reference error(s) found.
 exit 1
 not written
 ```
@@ -126,5 +128,5 @@ $ cd "$(tree)" && "${BUILD_SHARED_REFERENCES_BIN}" > /dev/null \
 >   && chmod -x plugins/trim-comments/scripts/run-codex-review \
 >   && "${BUILD_SHARED_REFERENCES_BIN}" \
 >   && test -x plugins/trim-comments/scripts/run-codex-review
-Shared references: 11 copied (1 written).
+Shared references: 13 copied (1 written).
 ```

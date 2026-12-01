@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Record a requested allocation inside the fixture's forbidden root.
+set -euo pipefail
+
+function main() {
+  if [[ -n "${ASPECT_TEST_FORBIDDEN:-}" ]] \
+    && [[ "${2:-}" == "${ASPECT_TEST_FORBIDDEN}/"* || "${PWD}" == "${ASPECT_TEST_FORBIDDEN}/"* ]]; then
+    : > "${ASPECT_TEST_TEMP_MARKER:?}"
+  fi
+  if [[ "${RUNNER_TEST_MODE:-}" == staging-mode && "${2:-}" == ./codex-stage.XXXXXX ]]; then
+    local directory
+    directory="$("${ASPECT_TEST_REAL_MKTEMP:?}" "$@")"
+    chmod 0755 "${directory}"
+    printf '%s\n' "${directory}"
+    return
+  fi
+  exec "${ASPECT_TEST_REAL_MKTEMP:?}" "$@"
+}
+
+main "$@"

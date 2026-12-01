@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Inject changes at the artifact writer inside the disposable test capture.
+set -euo pipefail
+
+function main() {
+  if [[ "${1:-}" == -MFcntl=:DEFAULT,:mode && "${PWD}" == "${RUNNER_TEST_CAPTURE:-}" ]]; then
+    local operation="${5}" name="${7}"
+    if [[ "${operation}" == write && "${RUNNER_TEST_MODE:-}" == "writer-link-${name}" ]]; then
+      local marker="${RUNNER_TEST_STARTED:?}"
+      ln -s -- "${marker%/*}/unwritten" "${name}"
+    fi
+    if [[ "${operation}" == write && "${name}" == reply && "${RUNNER_TEST_MODE:-}" == digest-drift ]]; then
+      "${RUNNER_TEST_REAL_PERL:?}" "$@"
+      printf ' \n' >> "${name}"
+      return
+    fi
+  fi
+  exec "${RUNNER_TEST_REAL_PERL:?}" "$@"
+}
+
+main "$@"

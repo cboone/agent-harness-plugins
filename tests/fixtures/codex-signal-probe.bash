@@ -95,6 +95,15 @@ function run_signal_probe() {
   [[ "$(type -t ps)" == function && "$(type -t kill)" == function ]] || exit 2
   TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/signal-probe.XXXXXX")"
   : > "${SIGNAL_PROBE_LOG}"
+  if [[ "${SIGNAL_PROBE_CASE}" == inspect-link ]]; then
+    printf '12345\n' > "${TMP_DIR}/target"
+    ln -s -- "${TMP_DIR}/target" "${TMP_DIR}/anchor.999999"
+    local result=0
+    read_anchor 999999 2> "${SIGNAL_PROBE_LOG}" || result=$? # error-output-allow: fixture checks the unsafe anchor diagnostic
+    [[ "${result}" == 2 && "$(cat "${TMP_DIR}/target")" == 12345 ]] || exit 1
+    grep -Fq 'open anchor ' "${SIGNAL_PROBE_LOG}" || exit 1
+    exit 0
+  fi
   if [[ "${SIGNAL_PROBE_CASE}" == inspect ]]; then
     mkdir "${TMP_DIR}/anchor.999999"
     local result=0
