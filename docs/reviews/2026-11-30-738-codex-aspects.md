@@ -531,4 +531,10 @@ restored; green exit 0. Evidence is in
 
 ## Step 5 tidy
 
-Recorded below once the branch is rebuilt.
+The 24 commits through `0752d261` are backed up as
+`fix/738-codex-aspects-runner-pre-tidy`. The branch was rebuilt from
+`53b58594` as three signed commits: the feature with its plugin docs
+and built copies (`f1059abe`), the tests (`9562d0a2`) and the review
+records and plants (`12df509f`). `git diff --quiet` against the backup
+exited 0, so the tree is unchanged and the step 4 results stand.
+This record follows as its own commit. Step 6 stays with TOOLING.
