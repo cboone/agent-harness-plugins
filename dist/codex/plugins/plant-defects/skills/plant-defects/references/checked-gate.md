@@ -40,9 +40,14 @@ unrun, timed out, truncated or incompletely cleaned commands cannot pass.
 The action always requires exit zero and runs at most once.
 
 Each check records its declared inputs at its start and end as journal facts.
-Every boundary must match the initial inputs. A different or unknown boundary
-refuses the action even if a later check restores the original inputs; all
-checks are still attempted. Verification applies the same boundary rule.
+The final pre-action fingerprint must match the initial fingerprint. A
+persistent change reports `inputs changed between checks and action`.
+When those fingerprints match, each recorded boundary must still match the
+initial inputs. The receipt reports `check input boundary changed` or
+`check input boundary unavailable` with the affected check and phase. Either
+condition refuses the action even if a later check restores the original inputs.
+All checks are still attempted after a per-check refusal. Verification
+requires the same input evidence.
 These are boundary samples, not continuous observation inside an opaque argv.
 
 HEAD and the entire working tree are always fingerprinted. `HEAD` and `tree`
@@ -59,6 +64,9 @@ tree. The real index is not used to build that tree. Normal Git clean filters,
 ignore rules and submodule representation apply. Declared `index` state includes
 its tree, staged entries and status flags, not volatile index cache bytes. Ignored inputs
 must be declared as files when they affect checks.
+Each fingerprint Git command has an inclusive 60-second limit for execution
+and cleanup, capped by the enclosing supervised call's declared limit when
+nested.
 
 Each argv is an opaque program. The runner records its arguments verbatim and
 uses its own exit status. This includes interpreters with `-c`: a program that

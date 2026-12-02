@@ -64,12 +64,51 @@ def failure_cause(error):
             if isinstance(value, bytes):
                 value = value.decode("utf-8", errors="replace")
             cause += f"; {name}: {value!r}"
-    return cause
+    return "; ".join([cause, *getattr(error, "__notes__", [])])
+
+
+def attempt_cleanup(cleanup, label, causes=None, *, failure=None):
+    try:
+        cleanup()
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        cause = label + ": " + failure_cause(error)
+        if failure is not None:
+            failure.add_note(cause)
+        elif causes is not None:
+            causes.append(cause)
+        else:
+            raise
+
+
+@contextmanager
+def cleanup_after(cleanup, label, causes=None):
+    try:
+        yield
+    except BaseException:
+        attempt_cleanup(cleanup, label, causes, failure=sys.exception())
+        raise
+    else:
+        attempt_cleanup(cleanup, label, causes)
+
+
+@contextmanager
+def temporary_directory(*, prefix, cleanup_causes=None):
+    work = tempfile.TemporaryDirectory(prefix=prefix)
+    with cleanup_after(work.cleanup, "temporary directory cleanup", cleanup_causes):
+        yield work.name
+
+
+def write_temporary_bytes(path, content):
+    stream = path.open("wb")
+    with cleanup_after(stream.close, "temporary file close"):
+        stream.write(content)
+        stream.flush()
 
 
 def write_json(path, value):
+    content = (encode_json(value, indent=2) + "\n").encode("utf-8")
     temporary = path.with_suffix(".tmp")
-    temporary.write_text(encode_json(value, indent=2) + "\n")
+    write_temporary_bytes(temporary, content)
     temporary.replace(path)
 
 
@@ -101,7 +140,7 @@ def regular_file(path, *, root=None, reserve=False, write=False, read=True, lock
             descriptor = os.open(current, os.O_RDWR | os.O_NONBLOCK)
         else:
             descriptor = os.open(current, os.O_RDONLY | os.O_NONBLOCK)
-        try:
+        with cleanup_after(lambda: os.close(descriptor), "regular file descriptor close"):
             info = os.fstat(descriptor)
             require(stat.S_ISREG(info.st_mode), "input must be a regular file")
             if lock is not None:
@@ -119,13 +158,12 @@ def regular_file(path, *, root=None, reserve=False, write=False, read=True, lock
                         if time.monotonic() >= deadline:
                             raise TimeoutError("journal lock deadline exceeded")
                         time.sleep(0.001)
-            with os.fdopen(descriptor, "r+b" if reserve or write else "rb", closefd=False) as stream:
+            stream = os.fdopen(descriptor, "r+b" if reserve or write else "rb", closefd=False)
+            with cleanup_after(stream.close, "regular file stream close"):
                 require(type(offset) is int and 0 <= offset <= info.st_size, "regular input was truncated")
                 stream.seek(offset)
                 data = stream.read() if read else b""
                 yield stream, data, stat.S_IMODE(info.st_mode), created
-        finally:
-            os.close(descriptor)
     except RuntimeError as error:
         raise ValueError(failure_cause(error)) from error
 
@@ -222,9 +260,13 @@ def stop_group(pid, deadline, *, phase_expirations=None, term_deadline=None):
             try:
                 terminate_group(pid, requested_signal)
             except PermissionError as failure:
-                if failure.errno == errno.EPERM and not live_group(pid, signal_deadline):
-                    remaining(signal_deadline, "signal observation")
-                    return [], None
+                if failure.errno == errno.EPERM:
+                    try:
+                        if not live_group(pid, signal_deadline):
+                            remaining(signal_deadline, "signal observation")
+                            return [], None
+                    except (OSError, ValueError, subprocess.SubprocessError) as inspection:
+                        failure.add_note("signal observation: " + failure_cause(inspection))
                 raise
             while True:
                 if time.monotonic() >= signal_deadline:
@@ -290,7 +332,8 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
     target = target or "aux/" + uuid.uuid4().hex
     observe(journal, "command", target, argv=argv)
     deadline, execution_deadline = allocation["deadline"], allocation["execution_deadline"]
-    with tempfile.TemporaryDirectory(prefix="checked-plant-cache-") as cache:
+    cache_cleanup = []
+    with temporary_directory(prefix="checked-plant-cache-", cleanup_causes=cache_cleanup) as cache:
         env = dict(os.environ, PYTHONPYCACHEPREFIX=cache, PYTHONDONTWRITEBYTECODE="1",
                    CHECKED_STEP_LIMIT=str(timeout), CHECKED_SUPERVISION_AUDIT=str(runtime.journal.path),
                    CHECKED_SUPERVISION_SCOPE=allocation["scope"])
@@ -300,7 +343,11 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
             env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_SYSTEM=os.devnull,
                        GIT_CONFIG_NOSYSTEM="1", GIT_CEILING_DIRECTORIES=str(root.parent.resolve()),
                        GIT_TERMINAL_PROMPT="0")
-        with (Path(cache) / "stdout").open("w+b") as stdout_file, (Path(cache) / "stderr").open("w+b") as stderr_file:
+        with ExitStack() as spools:
+            stdout_file = (Path(cache) / "stdout").open("w+b")
+            spools.enter_context(cleanup_after(stdout_file.close, "stdout spool close", cache_cleanup))
+            stderr_file = (Path(cache) / "stderr").open("w+b")
+            spools.enter_context(cleanup_after(stderr_file.close, "stderr spool close", cache_cleanup))
             interruption["protected"] = True
             runtime.record(allocation["scope"], "reserved", reserved=True)
             registration_error = None
@@ -309,7 +356,10 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
                                            start_new_session=True)
             except OSError as error:
                 interruption["protected"] = False
-                runtime.record(allocation["scope"], "spawn-error", gone=True)
+                try:
+                    runtime.record(allocation["scope"], "spawn-error", gone=True)
+                except (OSError, ValueError) as audit_error:
+                    error.add_note("spawn audit: " + failure_cause(audit_error))
                 observe(journal, "error", target, cause=failure_cause(error))
                 raise
             try:
@@ -327,7 +377,8 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
                 if interruption["requested"]:
                     raise SupervisorTerminated()
                 require(registration_error is None, "group registration failed: " + str(registration_error))
-                with selectors.DefaultSelector() as selector:
+                selector = selectors.DefaultSelector()
+                with cleanup_after(selector.close, "capture selector close", cache_cleanup):
                     for transport, destination in ((process.stdout, stdout_file), (process.stderr, stderr_file)):
                         os.set_blocking(transport.fileno(), False)
                         selector.register(transport, selectors.EVENT_READ, destination)
@@ -373,8 +424,12 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
                 observe(journal, "error", target, cause=capture_error)
             finally:
                 interruption["protected"] = True
-                process.stdout.close()
-                process.stderr.close()
+                cleanup_causes = []
+                for stream in (process.stdout, process.stderr):
+                    try:
+                        stream.close()
+                    except OSError as error:
+                        cleanup_causes.append("pipe close: " + failure_cause(error))
                 # Keep the leader unreaped until its owned group is stopped and checked.
                 termination_requested = True
                 observe(journal, "flags", target, timed_out=timed_out, output_truncated=output_truncated,
@@ -385,6 +440,7 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
                 remaining_pids, cleanup_error = stop_group(process.pid, cleanup["group_deadline"],
                                                           term_deadline=cleanup["term_deadline"],
                                                           phase_expirations=phase_expirations)
+                cleanup_error = "; ".join(filter(None, (cleanup_error, *cleanup_causes))) or None
                 observe(journal, "cleanup", target, remaining_pids=remaining_pids, cause=cleanup_error,
                         phase_expirations=phase_expirations)
                 if not reaped:
@@ -392,8 +448,8 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
                         process.wait(timeout=remaining(cleanup_deadline, "leader reap"))
                         reaped = True
                         observe(journal, "exit", target, code=process.returncode)
-                    except (subprocess.TimeoutExpired, TimeoutError) as error:
-                        cause = "leader reap deadline exceeded: " + failure_cause(error)
+                    except (OSError, subprocess.SubprocessError) as error:
+                        cause = "leader reap: " + failure_cause(error)
                         cleanup_error = "; ".join(filter(None, (cleanup_error, cause)))
                         observe(journal, "cleanup", target, remaining_pids=remaining_pids, cause=cleanup_error)
                 observe(journal, "reap", target, reaped=reaped)
@@ -419,12 +475,16 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
                     output.append(data)
                     observe(journal, "loaded", target, channel=channel, sha256=digest(data), size=len(data))
                 except OSError as error:
-                    capture_error = failure_cause(error)
+                    cause = failure_cause(error)
+                    capture_error = "; ".join(filter(None, (capture_error, cause)))
                     output.append(b"")
-                    observe(journal, "capture-error", target, channel=channel, cause=capture_error)
+                    observe(journal, "capture-error", target, channel=channel, cause=cause)
             output_truncated = output_truncated or any(len(data) > OUTPUT_LIMIT for data in output)
             observe(journal, "flags", target, output_truncated=output_truncated)
             stdout, stderr = [data[:OUTPUT_LIMIT].decode("utf-8", errors="replace") for data in output]
+    if cache_cleanup:
+        cleanup_error = "; ".join(filter(None, (cleanup_error, *cache_cleanup)))
+        observe(journal, "cleanup", target, remaining_pids=remaining_pids, cause=cleanup_error)
     return dict(exit_code=process.returncode, stdout=stdout, stderr=stderr, timed_out=timed_out,
                 termination_requested=termination_requested, terminated=process.returncode is not None and process.returncode < 0,
                 reaped=reaped, output_truncated=output_truncated, capture_error=capture_error,
@@ -446,8 +506,21 @@ def identity(info):
 def reserve_outputs(paths, protected):
     streams, contents, created = [], [], []
     published = False
+
+    def discard():
+        if not published:
+            errors = []
+            for path, reserved in created:
+                try:
+                    if path.exists() and identity(path.stat()) == reserved:
+                        path.unlink()
+                except OSError as error:
+                    errors.append(f"{path}: {failure_cause(error)}")
+            if errors:
+                raise OSError("; ".join(errors))
+
     with ExitStack() as stack:
-        try:
+        with cleanup_after(discard, "output reservation cleanup"):
             for path in paths:
                 stream, data, _, is_new = stack.enter_context(regular_file(path, reserve=True))
                 if is_new:
@@ -460,11 +533,6 @@ def reserve_outputs(paths, protected):
                     "record destination aliases evidence, input or another record")
             yield streams, contents
             published = True
-        finally:
-            if not published:
-                for path, reserved in created:
-                    if path.exists() and identity(path.stat()) == reserved:
-                        path.unlink()
 
 
 ROW_STATES = {"not-run", "setup-error", "exited", "exit-unknown"}
@@ -801,15 +869,16 @@ def root_supervision(directory=None):
         if parent is not None:
             require(runtime.states().get(parent, {}).get("reserved"), "inherited context has no held enclosing group")
         runtime.record(runtime.scope, "root" if audit is None else "inherited", parent=parent)
+    def finish():
+        if not runtime.sealed:
+            runtime.finish()
+
     token = ACTIVE_RUNTIME.set(runtime)
     try:
-        yield runtime
+        with cleanup_after(finish, "supervision cleanup"):
+            yield runtime
     finally:
-        try:
-            if not runtime.sealed:
-                runtime.finish()
-        finally:
-            ACTIVE_RUNTIME.reset(token)
+        ACTIVE_RUNTIME.reset(token)
 
 
 class StepPlan:
@@ -1008,22 +1077,33 @@ def fold_command(facts, target, args, pipeline=None):
     return row
 
 
-def boundaries_match(value):
+def boundary_failure(value):
+    changed = None
     try:
         before, checks = value["before"], value["manifest"]["checks"]
         if before is None or len(value["checks"]) != len(checks):
-            return False
-        for row, declaration in zip(value["checks"], checks, strict=True):
+            return "check input boundary unavailable: missing initial or check evidence"
+        for number, (row, declaration) in enumerate(zip(value["checks"], checks, strict=True), 1):
             names = set(declaration["inputs"])
             expected = dict(before, index=before["index"] if "index" in names else None,
                             files={name: before["files"][name] for name in names - {"HEAD", "tree", "index"}})
             for phase in ("start", "end"):
                 observations = row["input_fingerprints"][phase]
-                if len(observations) != 1 or observations[0]["cause"] is not None or observations[0]["value"] != expected:
-                    return False
-        return True
+                location = f"check {number} {phase}"
+                if len(observations) != 1:
+                    return f"check input boundary unavailable: {location}: missing or repeated observation"
+                observation = observations[0]
+                if observation["cause"] is not None or observation["value"] is None:
+                    return f"check input boundary unavailable: {location}: " + (observation["cause"] or "missing fingerprint")
+                if observation["value"] != expected and changed is None:
+                    changed = f"check input boundary changed: {location}"
+        return changed
     except (KeyError, TypeError):
-        return False
+        return "check input boundary unavailable: invalid fingerprint evidence"
+
+
+def boundaries_match(value):
+    return boundary_failure(value) is None
 
 
 def fold_receipt(facts):
@@ -1127,6 +1207,14 @@ def _pipeline_worker(request, response, interruption):
 
     def pump(transport, destination, spool, row, channel, stage_target):
         count = 0
+        cleanup = []
+        channel_facts = row["streams"][channel]
+
+        def capture_failed(cause):
+            channel_facts["cause"] = "; ".join(filter(None, (channel_facts["cause"], cause)))
+            row["capture_error"] = channel_facts["cause"]
+            observe(journal, "capture-error", stage_target, channel=channel, cause=channel_facts["cause"])
+
         try:
             os.set_blocking(transport.fileno(), False)
             if destination is not None:
@@ -1163,31 +1251,26 @@ def _pipeline_worker(request, response, interruption):
                         except BlockingIOError:
                             if stopping.is_set():
                                 if destination is not sys.stdout.buffer:
-                                    destination.close()
+                                    attempt_cleanup(destination.close, "pipeline destination close", cleanup)
                                 destination = None
                                 break
                             stopping.wait(0.01)
                             continue
                         except BrokenPipeError:
                             if destination is not sys.stdout.buffer:
-                                destination.close()
+                                attempt_cleanup(destination.close, "pipeline destination close", cleanup)
                             destination = None
                             break
                         pending = pending[written:]
         except (OSError, ValueError) as error:
-            row["capture_error"] = failure_cause(error)
-            row["streams"][channel]["cause"] = row["capture_error"]
-            observe(journal, "capture-error", stage_target, channel=channel, cause=row["capture_error"])
+            capture_failed(failure_cause(error))
         finally:
-            transport.close()
+            attempt_cleanup(transport.close, "pipeline transport close", cleanup)
             if destination is not None and destination is not sys.stdout.buffer:
-                destination.close()
-            try:
-                spool.flush()
-            except (OSError, ValueError) as error:
-                row["capture_error"] = failure_cause(error)
-                row["streams"][channel]["cause"] = row["capture_error"]
-                observe(journal, "capture-error", stage_target, channel=channel, cause=row["capture_error"])
+                attempt_cleanup(destination.close, "pipeline destination close", cleanup)
+            attempt_cleanup(spool.flush, "pipeline spool flush", cleanup)
+            if cleanup:
+                capture_failed("; ".join(cleanup))
 
     def cleanup_started():
         collect_exits()
@@ -1221,10 +1304,13 @@ def _pipeline_worker(request, response, interruption):
                 observe(journal, "capture-error", f"{target}/stage/{index}", channel=channel, cause=cause)
         unjoined = any(thread.is_alive() for thread, _, _ in threads)
         for index, process in enumerate(processes):
+            cleanup = []
             if process.stdin is not None and not unjoined:
-                process.stdin.close()
+                attempt_cleanup(process.stdin.close, "pipeline stdin close", cleanup)
             remaining = [] if process.returncode is not None else [process.pid]
-            cause = None if not remaining else "pipeline stage reap deadline exceeded after SIGKILL"
+            if remaining:
+                cleanup.append("pipeline stage reap deadline exceeded after SIGKILL")
+            cause = "; ".join(cleanup) or None
             observe(journal, "cleanup", f"{target}/stage/{index}", remaining_pids=remaining, cause=cause,
                     phase_expirations=report["stages"][index]["phase_expirations"])
             observe(journal, "reap", f"{target}/stage/{index}", reaped=not remaining)
@@ -1299,7 +1385,11 @@ def _pipeline_worker(request, response, interruption):
                     if process.returncode is None:
                         observe(journal, "flags", f"{target}/stage/{index}", timed_out=True)
             unjoined = cleanup_started()
-            write_json(response, report)
+            try:
+                write_json(response, report)
+            except (OSError, ValueError) as error:
+                report["complete"] = False
+                fail("pipeline response finalization: " + failure_cause(error), target)
             if unjoined:
                 # Exit before closing descriptors still owned by capture threads.
                 os._exit(1)
@@ -1330,7 +1420,8 @@ def pipeline_command(stages, root, timeout, *, journal=None, target=None, step=N
     allocation = runtime.allocate(timeout, pipeline=True, step=step)
     token = ACTIVE_DEADLINE.set(allocation["deadline"])
     try:
-        with tempfile.TemporaryDirectory(prefix="checked-gate-pipeline-") as work:
+        cleanup = []
+        with temporary_directory(prefix="checked-gate-pipeline-", cleanup_causes=cleanup) as work:
             request, response = Path(work) / "request.json", Path(work) / "response.json"
             write_json(request, dict(stages=stages, journal=str(journal.path), target=target,
                                      deadline=allocation["worker_deadline"], cleanup_deadline=allocation["execution_deadline"]))
@@ -1356,20 +1447,33 @@ def pipeline_command(stages, root, timeout, *, journal=None, target=None, step=N
                 if stage["started"] is not True:
                     continue
                 for channel in ("stdout", "stderr"):
+                    original = stage["captures"][channel]["cause"]
                     try:
                         data, _ = read_regular(Path(work) / f"stage-{index}-{channel}")
                         journal.append("loaded", stage_target, channel=channel, size=len(data), sha256=digest(data))
+                        if original:
+                            loaded = fold_command(journal.facts(), stage_target, args)
+                            cause = loaded["captures"][channel]["cause"]
+                            if cause != original:
+                                journal.append("capture-error", stage_target, channel=channel,
+                                               cause="; ".join(filter(None, (original, cause))))
                     except (OSError, ValueError) as error:
-                        journal.append("capture-error", stage_target, channel=channel, cause=failure_cause(error))
-            return fold_command(journal.facts(), target, None)["result"]
-
+                        cause = "; ".join(filter(None, (original, failure_cause(error))))
+                        journal.append("capture-error", stage_target, channel=channel, cause=cause)
+        if cleanup:
+            journal.append("error", target, cause="; ".join(cleanup))
+        return fold_command(journal.facts(), target, None)["result"]
     finally:
         ACTIVE_DEADLINE.reset(token)
 
 
-if __name__ == "__main__":
+def main():
     if len(sys.argv) != 4 or sys.argv[1] != "pipeline-worker":
         print("Internal pipeline worker arguments required", file=sys.stderr)
-        raise SystemExit(2)
+        return 2
     with root_supervision():
-        raise SystemExit(pipeline_worker(Path(sys.argv[2]), Path(sys.argv[3])))
+        return pipeline_worker(Path(sys.argv[2]), Path(sys.argv[3]))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

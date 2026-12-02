@@ -11,7 +11,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 
 
 # Keep module bytecode out of the shipped plugin.
@@ -19,6 +18,7 @@ sys.dont_write_bytecode = True
 from checked_core import (
     require, parse_json, digest, failure_cause, write_json, relative, read_regular,
     command, valid_step, reserve_outputs, StepPlan, root_supervision, validate_plan_observations,
+    temporary_directory, write_temporary_bytes,
 )
 
 SCHEMA = 1
@@ -107,7 +107,7 @@ def materialize(root, manifest, contents):
         target = root / name
         target.parent.mkdir(parents=True, exist_ok=True)
         data, mode = contents[name]
-        target.write_bytes(data)
+        write_temporary_bytes(target, data)
         target.chmod(mode)
 
 
@@ -156,7 +156,7 @@ def run_variant(parent, manifest, contents, variant, row):
         check(root, manifest, row, "baseline", plan)
         require(matches(row["baseline"], manifest["green"]), "baseline control failed")
         patch = parent / "variant.patch"
-        patch.write_bytes(contents[variant["patch"]][0])
+        write_temporary_bytes(patch, contents[variant["patch"]][0])
         git_context = parent / "patch.git"
         checked(["git", "init", "--bare", "--quiet", "--template=", str(git_context)],
                 parent, plan, "git_init")
@@ -206,8 +206,11 @@ def run(path, out):
                     "; ".join(contents[k] for k, v in before.items() if v is None))
             require(before["manifest"] == parsed, "manifest changed after parsing")
             for row, (_, variant) in zip(report["results"], declarations(manifest), strict=True):
-                with tempfile.TemporaryDirectory(prefix="checked-plant-") as work:
+                cleanup = []
+                with temporary_directory(prefix="checked-plant-", cleanup_causes=cleanup) as work:
                     run_variant(Path(work), manifest, contents, variant, row)
+                if cleanup:
+                    row.update(status="setup-error", reason="; ".join([row["reason"], *cleanup]))
                 if row["status"] != outcome(row["kind"]) or not row["restored"] or not row["green_passed"]:
                     break
             current, failures = snapshot(path, manifest, retain=False)
@@ -223,11 +226,24 @@ def run(path, out):
         if report["results"] and all(r["status"] == "unrun" for r in report["results"]):
             report["results"][0].update(status="setup-error", reason=report["reason"])
     finally:
-        if sys.exc_info()[0] is not None:
+        pending = sys.exception()
+        if pending is not None:
             report["success"] = False
-            report["reason"] = failure_cause(sys.exc_info()[1])
+            report["reason"] = failure_cause(pending)
         report["complete"] = True
-        write_json(out / "results.json", report)
+        try:
+            write_json(out / "results.json", report)
+        except (OSError, ValueError, TypeError) as error:
+            cause = "result finalization: " + failure_cause(error)
+            if pending is not None:
+                pending.add_note(cause)
+            elif not report["success"]:
+                reasons = [report["reason"], *(r["reason"] for r in report["results"] if r["status"] == "setup-error")]
+                primary = ValueError("; ".join(dict.fromkeys(reasons)))
+                primary.add_note(cause)
+                raise primary from error
+            else:
+                raise
     print(str(out / "results.json"))
     return 0 if report["success"] else 1
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.3
+
+- Allow more time for gate fingerprint Git commands and their process scans.
+- Distinguish unavailable fingerprints from changed inputs, and retain the
+  first failure alongside any cleanup error.
+
 ## 1.3.0
 
 - Route command, pipeline-stage and process-inspection launches through one
