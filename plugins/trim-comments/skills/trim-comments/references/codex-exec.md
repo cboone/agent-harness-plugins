@@ -12,7 +12,14 @@ The aspect helper allocates each private batch relative to the checked external 
 
 1. Record the full source HEAD before resolving scope. Convert any comparison base to a full commit SHA. Keep the resolved file paths literal and repository-relative, including file deletions at the base. For an explicit range whose right endpoint differs from HEAD, report that the runner cannot reproduce the requested round and take the skill's fallback.
 1. If an in-scope input has uncommitted changes, use a committed checkpoint only with caller authorization. After committing, resolve and record the round again. Otherwise report the dirty scope and take the skill's fallback with the original scope and base.
-1. From the source worktree, run `tmp="$("${runner}" --prepare)"` using the installed runner selected by the skill. Proceed only on exit 0 with the returned physical absolute path. The runner resolves `TMPDIR` (defaulting to /tmp) and rejects Git repository locations before allocating a fresh private directory. On refusal, report the reason and take the skill's fallback without writing inputs. Use only fresh names in this directory for review artifacts and reserve `capture` for the runner to create.
+1. From the source worktree, run the installed runner selected by the skill.
+
+   ```bash
+   "${runner}" --prepare
+   ```
+
+   Continue only on exit 0 with a single physical absolute directory in stdout. Use that directory as the literal value of `tmp` in later commands. The runner resolves `TMPDIR` (defaulting to /tmp) and rejects Git repository locations before allocating a fresh private directory. On refusal, report the reason and take the skill's fallback without writing inputs. Use only fresh names in this directory for review artifacts and reserve `capture` for the runner to create.
+
 1. Write `scope.json` as one object with `base` (full SHA or null for trim path scope), `paths` (a nonempty array of distinct literal file paths) and `pr_body` (boolean). For an anti-patterns review, use the pinned base and set `pr_body` to true when a nonempty body is available. Write that body beside the prompt as `pr-body.md`. Both trim profiles set `pr_body` to false.
 1. Write `prompt.md` using the skill's prompt and resolved scope. Give Codex the full HEAD and any base SHA and tell it to review from its current checkout. Give the installed skill file's absolute path and direct Codex to read its adjacent references. Pass `--no-codex` and tell it to do the work itself without another session. Include the user's context and any required preliminary lookups. For a PR body, point the prompt to the runner's copy at `<tmp>/capture/pr-body.md`.
 1. Hash the finished prompt with `shasum -a 256 < "${tmp}/prompt.md"` and record the first field. Record the scope hash the same way. Keep those inputs and the prepared review scope fixed until receipt verification.
@@ -22,8 +29,9 @@ The aspect helper allocates each private batch relative to the checked external 
 Use the runner from the installed plugin root selected by the skill. Set `profile`, `head`, `prompt_sha`, `model`, `effort` and `window` from the prepared round. Run from the source worktree.
 
 ```bash
-if receipt="$("${runner}" "${profile}" "${head}" "${tmp}/prompt.md" "${prompt_sha}" \
-  "${tmp}/scope.json" "${model}" "${effort}" "${window}" "${tmp}/capture")"; then
+if "${runner}" "${profile}" "${head}" "${tmp}/prompt.md" "${prompt_sha}" \
+  "${tmp}/scope.json" "${model}" "${effort}" "${window}" "${tmp}/capture" > "${tmp}/receipt.out" &&
+  receipt="$(cat "${tmp}/receipt.out")"; then
   codex_status=0
 else
   codex_status=$?

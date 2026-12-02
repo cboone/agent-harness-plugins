@@ -51,7 +51,13 @@ The steps below abbreviate the paths to `review-scope` and `codex-aspects`.
 
 ### 1. Resolve the scope
 
-From the source worktree, run `tmp="$(codex-aspects prepare)"`. Continue only on exit 0 with the returned absolute directory. The helper validates the physical temporary root before allocation. Create `<tmp>/out` and use fresh names under `<tmp>` for the prompts, scope, logs and replies. Remove the owned directory when the review ends, including when it fails.
+From the source worktree, run:
+
+```bash
+codex-aspects prepare
+```
+
+Continue only on exit 0 with a single absolute directory in stdout. Use that directory as the literal value of `tmp` in later commands. The helper validates the physical temporary root before allocation. Create `<tmp>/out` and use fresh names under `<tmp>` for the prompts, scope, logs and replies. Remove the owned directory when the review ends, including when it fails.
 
 Run `review-scope [--base <ref>] > <tmp>/scope.json`.
 
