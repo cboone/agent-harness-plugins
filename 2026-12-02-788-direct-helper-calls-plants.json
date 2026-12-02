@@ -1,0 +1,119 @@
+{
+  "inputs": ["plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md", "plugins/review-until-clean/skills/review-until-clean/references/reviewers.md", "plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md", "plugins/trim-comments/skills/trim-comments/references/codex-exec.md", "plugins/trim-text/skills/trim-text/references/codex-exec.md", "plugins/review-pr-with-codex/scripts/codex-aspects", "plugins/review-pr-with-codex/scripts/review-git.bash", "plugins/review-pr-with-codex/scripts/run-codex-review", "plugins/review-until-clean/scripts/run-codex-review", "plugins/review-anti-patterns/scripts/run-codex-review", "plugins/trim-comments/scripts/run-codex-review", "plugins/trim-text/scripts/run-codex-review", "bin/run-scrut", "bin/lib/git-environment.bash", "tests/fixtures/review-skill-examples", "tests/scrut/review-skill-examples.md", "docs/reviews/2026-12-02-788-direct-helper-calls-plants/check.sh", "docs/reviews/2026-12-02-788-direct-helper-calls-plants/patches/aspect-prepare.patch", "docs/reviews/2026-12-02-788-direct-helper-calls-plants/patches/direct-prepare.patch", "docs/reviews/2026-12-02-788-direct-helper-calls-plants/patches/shared-prepare.patch", "docs/reviews/2026-12-02-788-direct-helper-calls-plants/patches/trim-comments-prepare.patch", "docs/reviews/2026-12-02-788-direct-helper-calls-plants/patches/trim-text-prepare.patch", "docs/reviews/2026-12-02-788-direct-helper-calls-plants/patches/direct-launch.patch", "docs/reviews/2026-12-02-788-direct-helper-calls-plants/patches/shared-launch.patch", "docs/reviews/2026-12-02-788-direct-helper-calls-plants/patches/trim-comments-launch.patch", "docs/reviews/2026-12-02-788-direct-helper-calls-plants/patches/trim-text-launch.patch", "bin/lib/capture-child.bash"],
+  "check": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/check.sh",
+  "timeout": 40,
+  "green": {
+    "exit_code": 0,
+    "contains": ["8 succeeded, 0 failed and 0 skipped"]
+  },
+  "variants": [
+    {
+      "name": "aspect-prepare",
+      "patch": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/patches/aspect-prepare.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["review-pr-with-codex: prepare wrote inside the refused root"]
+      },
+      "case": {
+        "plugin": "review-pr-with-codex",
+        "mode": "refused"
+      }
+    },
+    {
+      "name": "direct-prepare",
+      "patch": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/patches/direct-prepare.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["review-until-clean: prepare wrote inside the refused root"]
+      },
+      "case": {
+        "plugin": "review-until-clean",
+        "mode": "refused"
+      }
+    },
+    {
+      "name": "shared-prepare",
+      "patch": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/patches/shared-prepare.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["review-anti-patterns: prepare wrote inside the refused root"]
+      },
+      "case": {
+        "plugin": "review-anti-patterns",
+        "mode": "refused"
+      }
+    },
+    {
+      "name": "trim-comments-prepare",
+      "patch": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/patches/trim-comments-prepare.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["trim-comments: prepare wrote inside the refused root"]
+      },
+      "case": {
+        "plugin": "trim-comments",
+        "mode": "refused"
+      }
+    },
+    {
+      "name": "trim-text-prepare",
+      "patch": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/patches/trim-text-prepare.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["trim-text: prepare wrote inside the refused root"]
+      },
+      "case": {
+        "plugin": "trim-text",
+        "mode": "refused"
+      }
+    },
+    {
+      "name": "direct-launch",
+      "patch": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/patches/direct-launch.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["review-until-clean: launch failure did not stop receipt consumption"]
+      },
+      "case": {
+        "plugin": "review-until-clean",
+        "mode": "launch-failed"
+      }
+    },
+    {
+      "name": "shared-launch",
+      "patch": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/patches/shared-launch.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["review-anti-patterns: launch failure did not stop receipt consumption"]
+      },
+      "case": {
+        "plugin": "review-anti-patterns",
+        "mode": "launch-failed"
+      }
+    },
+    {
+      "name": "trim-comments-launch",
+      "patch": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/patches/trim-comments-launch.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["trim-comments: launch failure did not stop receipt consumption"]
+      },
+      "case": {
+        "plugin": "trim-comments",
+        "mode": "launch-failed"
+      }
+    },
+    {
+      "name": "trim-text-launch",
+      "patch": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/patches/trim-text-launch.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["trim-text: launch failure did not stop receipt consumption"]
+      },
+      "case": {
+        "plugin": "trim-text",
+        "mode": "launch-failed"
+      }
+    }
+  ]
+}

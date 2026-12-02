@@ -1,0 +1,8 @@
+diff --git a/plugins/trim-comments/skills/trim-comments/references/codex-exec.md b/plugins/trim-comments/skills/trim-comments/references/codex-exec.md
+--- a/plugins/trim-comments/skills/trim-comments/references/codex-exec.md
++++ b/plugins/trim-comments/skills/trim-comments/references/codex-exec.md
+@@ -32,3 +32,3 @@
+ if "${runner}" "${profile}" "${head}" "${tmp}/prompt.md" "${prompt_sha}" \
+-  "${tmp}/scope.json" "${model}" "${effort}" "${window}" "${tmp}/capture" > "${tmp}/receipt.out" &&
++  "${tmp}/scope.json" "${model}" "${effort}" "${window}" "${tmp}/capture" > "${tmp}/receipt.out";
+   receipt="$(cat "${tmp}/receipt.out")"; then

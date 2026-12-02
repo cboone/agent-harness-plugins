@@ -1,0 +1,10 @@
+diff --git a/plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md b/plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md
+--- a/plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md
++++ b/plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md
+@@ -17,3 +17,5 @@
+    ```bash
+-   "${runner}" --prepare
++   prepare_dir="$(mktemp -d "${TMPDIR:-/tmp}/review-prepare.XXXXXX")" &&
++     "${runner}" --prepare > "${prepare_dir}/prepare.out" &&
++     tmp="$(cat "${prepare_dir}/prepare.out")"
+    ```
