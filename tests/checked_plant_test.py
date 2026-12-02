@@ -335,6 +335,7 @@ class RunnerTests(unittest.TestCase):
             "os.read(transport.fileno(), 65536)": 1,
             "(Path(cache) / 'stdout').open('w+b')": 1,
             "(Path(cache) / 'stderr').open('w+b')": 1,
+            "path.open('wb')": 1,
             "stream.read(OUTPUT_LIMIT + 1)": 1,
         }
         observed = {}
@@ -360,6 +361,9 @@ class RunnerTests(unittest.TestCase):
                 elif call == "stream.read(OUTPUT_LIMIT + 1)":
                     self.assertEqual(path, CORE)
                     self.assertIs(function, functions.get("read_spool"), "owned spool reader bypass: " + call)
+                elif call == "path.open('wb')":
+                    self.assertEqual(path, CORE)
+                    self.assertIs(function, functions.get("write_temporary_bytes"), "unexpected write path: " + call)
                 else:
                     self.assertIs(function, functions.get("_command"), "external reader bypass: " + call)
                 self.assertIn(call, allowed, "external reader bypass: " + call)
@@ -521,6 +525,16 @@ class RunnerTests(unittest.TestCase):
                     if isinstance(parent, ast.Raise) and parent.cause is node:
                         continue
                     if isinstance(parent, ast.Attribute) and parent.attr == "errno":
+                        continue
+                    if isinstance(parent, ast.Attribute) and parent.attr == "add_note":
+                        call = parents[parent]
+                        self.assertIsInstance(call, ast.Call)
+                        self.assertIs(call.func, parent)
+                        note, = call.args
+                        formatter = note.right if isinstance(note, ast.BinOp) else note
+                        self.assertIsInstance(formatter, ast.Call, "cleanup note bypasses shared formatter")
+                        self.assertIsInstance(formatter.func, ast.Name)
+                        self.assertEqual(formatter.func.id, "failure_cause")
                         continue
                     self.assertIsInstance(parent, ast.Call, "cause recording bypasses shared formatter")
                     self.assertIsInstance(parent.func, ast.Name)
@@ -1236,7 +1250,7 @@ class RunnerTests(unittest.TestCase):
                               + self.patch_for("check.sh", check, check.replace("== valid", "== ignored")))
         self.manifest["variants"] = []
         self.manifest["controls"] = [dict(name="private-git-control", patch="invalid.patch")]
-        with mock.patch.object(runner.tempfile, "tempdir", str(private_tmp)), mock.patch.dict(
+        with mock.patch.object(tempfile, "tempdir", str(private_tmp)), mock.patch.dict(
                 os.environ, TMPDIR=str(private_tmp), GIT_DIR=str(checkout / ".git"),
                 GIT_WORK_TREE=str(checkout), GIT_INDEX_FILE=str(checkout / "external-index")):
             result = self.execute()
@@ -1251,7 +1265,7 @@ class RunnerTests(unittest.TestCase):
         self.manifest["inputs"].append("writer.py")
         (self.root / "setup.sh").write_text('exec "${CHECKED_PLANT_TEST_PYTHON}" writer.py\n')
         self.manifest["timeout"] = 3
-        factory, stored = runner.tempfile.TemporaryDirectory, []
+        factory, stored = core.temporary_directory, []
         @contextlib.contextmanager
         def measured(*args, **kwargs):
             with factory(*args, **kwargs) as folder:
@@ -1262,7 +1276,7 @@ class RunnerTests(unittest.TestCase):
                         path = Path(folder) / name
                         if path.is_file():
                             stored.append(path.stat().st_size)
-        with mock.patch.object(runner.tempfile, "TemporaryDirectory", measured), mock.patch.dict(
+        with mock.patch.object(core, "temporary_directory", measured), mock.patch.dict(
                 os.environ, CHECKED_PLANT_TEST_PYTHON=sys.executable):
             result = self.execute()
         self.assertEqual(self.code, 1)

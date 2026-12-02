@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+function main() {
+  if [[ "${1:-}" == add && "${2:-}" == --all && -n "${GIT_INDEX_FILE:-}" ]]; then
+    case "${FINGERPRINT_GIT_MODE:-}" in
+      slow)
+        if [[ ! -e "${FINGERPRINT_MARKER:?}" ]]; then
+          : > "${FINGERPRINT_MARKER}"
+          sleep 5.5
+        fi
+        ;;
+      unavailable)
+        printf '%s\n' 'fixture add unavailable' >&2
+        exit 42
+        ;;
+      *) ;;
+    esac
+  fi
+  exec "${FINGERPRINT_REAL_GIT:?}" "$@"
+}
+
+main "$@"
