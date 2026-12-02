@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# shellcheck source=bin/lib/git-environment.bash
+source "${REPO_ROOT:?Set REPO_ROOT to the repository under test}/bin/lib/git-environment.bash"
+# shellcheck source=bin/lib/capture-child.bash
+source "${REPO_ROOT}/bin/lib/capture-child.bash"
+
+function codex-aspects() {
+  if [[ "${mode}" == refused ]]; then
+    "${REPO_ROOT}/plugins/review-pr-with-codex/scripts/codex-aspects" "$@"
+    return
+  fi
+  [[ "$#" == 1 && "${1}" == prepare ]] || return 2
+  helper_called=true
+  printf '%s\n' "${prepared}"
+}
+
+function review_stub() {
+  if [[ "$#" == 1 && "${1}" == --prepare ]]; then
+    helper_called=true
+    printf '%s\n' "${prepared}"
+    return
+  fi
+
+  local verify=false
+  if [[ "${1}" == --verify ]]; then
+    verify=true
+    shift
+  fi
+  [[ "$#" == 9 && "${1}" == "${profile}" && "${2}" == "${head}" &&
+    "${3}" == "${prepared}/prompt.md" && "${4}" == "${prompt_sha}" &&
+    "${5}" == "${prepared}/scope.json" && "${6}" == "${model}" &&
+    "${7}" == "${effort}" && "${8}" == "${window}" && "${9}" == "${prepared}/capture" ]] || return 2
+  if [[ "${verify}" == true ]]; then
+    helper_verified=true
+    printf 'receipt verified\n'
+  else
+    helper_called=true
+    printf '%s\n\n' "${prepared}/capture/receipt.json"
+    if [[ "${mode}" == launch-failed ]]; then
+      return 3
+    fi
+  fi
+}
+
+function check_refused_prepare() {
+  local block="${1}" status=0 diagnostic=''
+  local repo="${scratch}/repo"
+  # The extracted preparation block calls this helper through runner.
+  # shellcheck disable=SC2034
+  local runner="${REPO_ROOT}/plugins/${plugin}/scripts/run-codex-review"
+  local -a entries
+  git init --quiet "${repo}"
+  cd -- "${repo}"
+  export TMPDIR="${repo}/tmp"
+  mkdir -- "${TMPDIR}"
+
+  capture_child diagnostic --stdout "${scratch}/prepare.stdout" --error-stdout -- source "${block}" > /dev/null \
+    || status=$?
+  if [[ "${status}" != 2 || -s "${scratch}/prepare.stdout" ||
+    "${diagnostic}" != 'run-codex-review: temporary root must be outside Git repositories' ]]; then
+    printf '%s\n' "${diagnostic}" >&2
+    printf '%s: expected the helper to refuse the Git temporary root, got exit %s\n' "${plugin}" "${status}" >&2
+    return 1
+  fi
+  shopt -s dotglob nullglob
+  entries=("${TMPDIR}"/*)
+  if [[ "${#entries[@]}" != 0 ]]; then
+    printf '%s: prepare wrote inside the refused root\n' "${plugin}" >&2
+    return 1
+  fi
+  printf '%s: helper refused the Git temporary root without writing\n' "${plugin}"
+}
+
+function check_failed_launch() {
+  local launch_status expected_exit=0 expected_codex_status=3
+  if [[ "${profile}" == direct ]]; then
+    expected_exit=3
+    expected_codex_status=0
+  fi
+
+  set +e
+  # shellcheck source=/dev/null
+  source "${1}"
+  launch_status=$?
+  set -e
+  if [[ "${helper_called}" != true ||
+    "$(cat "${tmp}/receipt.out")" != "${tmp}/capture/receipt.json" ]]; then
+    printf '%s: launch failure fixture did not return a receipt-shaped path\n' "${plugin}" >&2
+    return 1
+  fi
+  if [[ "${launch_status}" != "${expected_exit}" || "${codex_status}" != "${expected_codex_status}" ||
+    -n "${receipt}" || "${helper_verified}" == true ]]; then
+    printf '%s: launch failure did not stop receipt consumption\n' "${plugin}" >&2
+    return 1
+  fi
+  printf '%s: receipt launch failure preserved\n' "${plugin}"
+}
+
+function check_examples() {
+  local source="${1}" heading="${2}" expected_blocks="${3}"
+  local prepared="${scratch}/prepared review"
+  # The extracted blocks call the stub through this variable.
+  # shellcheck disable=SC2034
+  local runner=review_stub
+  local profile="${4:-}" head=sample-head prompt_sha=sample-hash
+  local model=sample-model effort=high window=872000
+  local tmp receipt='' codex_status=0 block helper_called=false helper_verified=false
+  local -a blocks
+  awk -v heading="${heading}" -v out="${scratch}" '
+    $0 == heading { active = 1; next }
+    active && /^#+ / && $0 != "## Launch and check the receipt" { exit }
+    active && /^[ ]*```bash$/ { block = out "/block-" ++count; next }
+    block && /^[ ]*```$/ { close(block); block = ""; next }
+    block { print > block }
+  ' "${REPO_ROOT}/${source}"
+  shopt -s nullglob
+  blocks=("${scratch}"/block-*)
+  if [[ "${#blocks[@]}" != "${expected_blocks}" ]]; then
+    printf '%s: expected %s Bash blocks, found %s\n' \
+      "${source}" "${expected_blocks}" "${#blocks[@]}" >&2
+    return 1
+  fi
+  for block in "${blocks[@]}"; do
+    bash -n "${block}"
+  done
+
+  if [[ "${mode}" == refused ]]; then
+    check_refused_prepare "${blocks[0]}"
+    return
+  fi
+
+  mkdir "${prepared}" "${scratch}/sample temp" "${scratch}/bin"
+  ln -s "$(command -v mktemp)" "$(command -v cat)" "${scratch}/bin/"
+  export TMPDIR="${scratch}/sample temp"
+  local PATH="${scratch}/bin"
+  # shellcheck source=/dev/null
+  source "${blocks[0]}" > "${scratch}/prepare.stdout"
+  if [[ "${helper_called}" != true || "$(cat "${scratch}/prepare.stdout")" != "${prepared}" ]]; then
+    printf 'prepare did not print the prepared directory\n' >&2
+    return 1
+  fi
+  printf 'prepared directory matched\n'
+  tmp="${prepared}"
+
+  if [[ "${expected_blocks}" == 2 ]]; then
+    helper_called=false
+    if [[ "${mode}" == launch-failed ]]; then
+      check_failed_launch "${blocks[1]}"
+      return
+    fi
+    # shellcheck source=/dev/null
+    source "${blocks[1]}"
+    if [[ "${helper_called}" != true || ! -f "${tmp}/receipt.out" || "${codex_status}" != 0 ||
+      "${receipt}" != "${tmp}/capture/receipt.json" ||
+      "$(cat "${tmp}/receipt.out")" != "${receipt}" ]]; then
+      printf 'launch did not redirect stdout and return the receipt path\n' >&2
+      return 1
+    fi
+    printf 'receipt path matched\n'
+  fi
+}
+
+function main() {
+  scratch="$(mktemp -d "${TMPDIR:-/tmp}/review-examples.XXXXXX")"
+  cleanup_rm="$(command -v rm)"
+  trap '"${cleanup_rm}" -r -- "${scratch}"' EXIT
+  local plugin="${1}" mode="${2:-success}"
+  local skill="plugins/${plugin}/skills/${plugin}"
+  case "${plugin}" in
+    review-pr-with-codex) check_examples "${skill}/SKILL.md" '### 1. Resolve the scope' 1 ;;
+    review-until-clean) check_examples "${skill}/references/reviewers.md" '### Direct Codex' 2 direct ;;
+    review-anti-patterns | trim-comments | trim-text)
+      check_examples "${skill}/references/codex-exec.md" '## Prepare the round' 2 "${plugin}"
+      ;;
+    *) return 2 ;;
+  esac
+}
+
+main "$@"

@@ -74,6 +74,7 @@ SCRUT_ENV := \
 	PR_BRANCH_ISSUES_BIN="$(CURDIR)/plugins/pr/scripts/branch-issues" \
 	PLAN_MATCHES_BRANCH_BIN="$(CURDIR)/plugins/review-plan/scripts/plan-matches-branch" \
 	GITHUB_SKILL_EXAMPLES_BIN="$(CURDIR)/tests/fixtures/github-skill-examples" \
+	REVIEW_SKILL_EXAMPLES_BIN="$(CURDIR)/tests/fixtures/review-skill-examples" \
 	LIST_SHELL_SCRIPTS_BIN="$(CURDIR)/bin/list-shell-scripts" \
 	MATERIALIZE_CASE_BIN="$(CURDIR)/bin/materialize-case" \
 	VALIDATE_CORPUS_BIN="$(CURDIR)/bin/validate-corpus" \
