@@ -1,0 +1,10 @@
+diff --git a/plugins/review-until-clean/skills/review-until-clean/references/reviewers.md b/plugins/review-until-clean/skills/review-until-clean/references/reviewers.md
+--- a/plugins/review-until-clean/skills/review-until-clean/references/reviewers.md
++++ b/plugins/review-until-clean/skills/review-until-clean/references/reviewers.md
+@@ -74,3 +74,5 @@
+    ```bash
+-   "${runner}" --prepare
++   prepare_dir="$(mktemp -d "${TMPDIR:-/tmp}/review-prepare.XXXXXX")" &&
++     "${runner}" --prepare > "${prepare_dir}/prepare.out" &&
++     tmp="$(cat "${prepare_dir}/prepare.out")"
+    ```

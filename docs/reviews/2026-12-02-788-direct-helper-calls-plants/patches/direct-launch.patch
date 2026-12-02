@@ -1,0 +1,8 @@
+diff --git a/plugins/review-until-clean/skills/review-until-clean/references/reviewers.md b/plugins/review-until-clean/skills/review-until-clean/references/reviewers.md
+--- a/plugins/review-until-clean/skills/review-until-clean/references/reviewers.md
++++ b/plugins/review-until-clean/skills/review-until-clean/references/reviewers.md
+@@ -85,3 +85,3 @@
+   "${model}" "${effort}" "${window}" "${tmp}/capture")
+-"${runner}" "${args[@]}" > "${tmp}/receipt.out" &&
++"${runner}" "${args[@]}" > "${tmp}/receipt.out"
+   receipt="$(cat "${tmp}/receipt.out")" &&

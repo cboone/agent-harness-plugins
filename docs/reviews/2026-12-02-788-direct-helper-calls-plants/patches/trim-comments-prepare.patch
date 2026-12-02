@@ -1,0 +1,10 @@
+diff --git a/plugins/trim-comments/skills/trim-comments/references/codex-exec.md b/plugins/trim-comments/skills/trim-comments/references/codex-exec.md
+--- a/plugins/trim-comments/skills/trim-comments/references/codex-exec.md
++++ b/plugins/trim-comments/skills/trim-comments/references/codex-exec.md
+@@ -17,3 +17,5 @@
+    ```bash
+-   "${runner}" --prepare
++   prepare_dir="$(mktemp -d "${TMPDIR:-/tmp}/review-prepare.XXXXXX")" &&
++     "${runner}" --prepare > "${prepare_dir}/prepare.out" &&
++     tmp="$(cat "${prepare_dir}/prepare.out")"
+    ```

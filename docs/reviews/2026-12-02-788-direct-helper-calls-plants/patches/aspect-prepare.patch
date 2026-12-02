@@ -1,0 +1,10 @@
+diff --git a/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md b/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
+--- a/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
++++ b/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
+@@ -56,3 +56,5 @@
+ ```bash
+-codex-aspects prepare
++prepare_dir="$(mktemp -d "${TMPDIR:-/tmp}/review-prepare.XXXXXX")" &&
++  codex-aspects prepare > "${prepare_dir}/prepare.out" &&
++  tmp="$(cat "${prepare_dir}/prepare.out")"
+ ```
