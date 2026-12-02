@@ -75,7 +75,7 @@ with core.root_supervision():
 """
 
 
-class GateTests(unittest.TestCase):
+class GateFixture(unittest.TestCase):
     def setUp(self):
         self.enterContext(core.root_supervision())
         self.temp = tempfile.TemporaryDirectory(prefix='checked-gate-test-')
@@ -116,6 +116,8 @@ class GateTests(unittest.TestCase):
             gate.render(gate.load(self.receipt))
         return output.getvalue()
 
+
+class GateTests(GateFixture):
     def test_good_action_runs_once(self):
         value = self.run_gate()
         self.assertEqual(self.code, 0, value.get("cause"))
@@ -1031,7 +1033,7 @@ class PlantTests(unittest.TestCase):
                  'files[name] = dict(sha256=digest(b""), mode=mode)', 'test_declared_ignored_file_content_and_mode_gate_action'),
                 ('declared-file-mode', 'files[name] = dict(sha256=digest(data), mode=mode)',
                  'files[name] = dict(sha256=digest(data), mode=0)', 'test_declared_ignored_file_content_and_mode_gate_action'),
-                ('check-boundaries', 'def boundaries_match(value):', 'def boundaries_match(value):\n    return True',
+                ('check-boundaries', 'def boundary_failure(value):', 'def boundary_failure(value):\n    return None',
                  'test_each_check_fingerprint_boundary_is_required'),
                 ('codec-bypass', 'def argv(value):', 'def unused_parser(data):\n    import json\n    return json.loads(data)\n\ndef argv(value):',
                  'test_json_codec_is_centralized'),
@@ -1051,7 +1053,7 @@ class PlantTests(unittest.TestCase):
                     if name in ('verify-complete', 'verify-success', 'verify-membership'):
                         mutated = mutated.replace('strict=True', 'strict=False') if name == 'verify-membership' else mutated
                     if name == 'tree-guard':
-                        mutated = mutated.replace('require(boundaries_match(receipt),', 'require(True,')
+                        mutated = mutated.replace('problem = boundary_failure(receipt)', 'problem = None')
                     if name == 'stage-capture-bound':
                         mutated = mutated.replace('require(len(buffers[channel]) + len(raw) <= OUTPUT_LIMIT,', 'require(True,')
                     patch = ''.join(difflib.unified_diff(sources[target].splitlines(True), mutated.splitlines(True),
@@ -1062,7 +1064,7 @@ class PlantTests(unittest.TestCase):
                     if name in ('verify-complete', 'verify-success', 'verify-membership'):
                         extras['checked_core.py'] = sources['checked_core.py'].replace('require(encode_json(value, sort_keys=True) == encode_json(folded, sort_keys=True),', 'require(True,').replace('    return folded\n', '    return value\n')
                     if name == 'verify-membership':
-                        extras['checked_core.py'] = extras['checked_core.py'].replace('def boundaries_match(value):', 'def boundaries_match(value):\n    return True')
+                        extras['checked_core.py'] = extras['checked_core.py'].replace('def boundary_failure(value):', 'def boundary_failure(value):\n    return None')
                     for extra, alternate in extras.items():
                         patch += ''.join(difflib.unified_diff(sources[extra].splitlines(True), alternate.splitlines(True), fromfile='a/' + extra, tofile='b/' + extra))
                     (root / (name + '.patch')).write_text(patch)

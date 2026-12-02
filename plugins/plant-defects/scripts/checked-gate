@@ -12,16 +12,15 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import tempfile
 import time
 
 # Keep module bytecode out of the shipped plugin.
 sys.dont_write_bytecode = True
 from checked_core import (command, pipeline_command, root_supervision, CLEANUP_MARGIN, StepPlan, ACTIVE_RUNTIME, digest, failure_cause, read_regular, relative,
-                          require, passed, parse_json, encode_json, FactJournal, journal_context, fold_receipt, validate_fold, valid_step, row_complete, row_for, record_result, record_error, validate_row, write_receipt, boundaries_match, validate_plan_observations)
+                          require, passed, parse_json, encode_json, FactJournal, journal_context, fold_receipt, validate_fold, valid_step, row_complete, row_for, record_result, record_error, validate_row, write_receipt, boundary_failure, validate_plan_observations, temporary_directory, observe)
 
 SCHEMA = 1
-FINGERPRINT_LIMIT = 5
+FINGERPRINT_LIMIT = 60
 HEX = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
 
 
@@ -76,11 +75,18 @@ def fingerprint_steps(manifest):
     return steps + [("head_tree", ["rev-parse", "HEAD^{tree}"], False)]
 
 
+def fingerprint_limit():
+    parent = os.environ.get("CHECKED_STEP_LIMIT")
+    return FINGERPRINT_LIMIT if parent is None else min(float(parent), FINGERPRINT_LIMIT)
+
+
 def execution_plan(manifest):
+    limit = fingerprint_limit()
+
     def fingerprint_plan(prefix, value):
-        return [dict(name=prefix + "/" + name, kind="fingerprint", timeout=FINGERPRINT_LIMIT)
+        return [dict(name=prefix + "/" + name, kind="fingerprint", timeout=limit)
                 for name, _, _ in fingerprint_steps(value)]
-    steps = [dict(name="root", kind="fingerprint", timeout=FINGERPRINT_LIMIT), *fingerprint_plan("before", manifest)]
+    steps = [dict(name="root", kind="fingerprint", timeout=limit), *fingerprint_plan("before", manifest)]
     for index, check in enumerate(manifest["checks"]):
         steps.extend(fingerprint_plan(f"check/{index}/start", dict(checks=[check])))
         steps.append(dict(name=f"check/{index}", kind="check", timeout=check.get("timeout", 60)))
@@ -93,14 +99,14 @@ def execution_plan(manifest):
 def git(root, *args, env=None, plan=None, step=None):
     options = dict(env_overrides={"GIT_INDEX_FILE": env} if env is not None else None)
     result = (plan.run(step, ["git", *args], root, runner=command, **options) if plan is not None
-              else command(["git", *args], root, FINGERPRINT_LIMIT, **options))
+              else command(["git", *args], root, fingerprint_limit(), **options))
     require(valid_step(result) and result["exit_code"] == 0, f"Git fingerprint failed: {args}: {result}")
     return result["stdout"].strip()
 
 
 def fingerprint(root, manifest, *, plan=None, prefix=None):
     values = {}
-    with tempfile.TemporaryDirectory(prefix="checked-gate-index-") as work:
+    with temporary_directory(prefix="checked-gate-index-") as work:
         index = str(Path(work) / "index")
         for name, args, private in fingerprint_steps(manifest):
             values[name] = git(root, *args, env=index if private else None,
@@ -141,6 +147,14 @@ def record_boundary(journal, target, root, check, phase, plan=None):
     journal.append("fingerprint", target, phase=phase, value=state, cause=cause)
 
 
+def record_fingerprint(journal, phase, root, manifest, plan):
+    try:
+        state = fingerprint(root, manifest, plan=plan, prefix=phase)
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as error:
+        raise ValueError(f"{phase} fingerprint unavailable: {failure_cause(error)}") from error
+    journal.append("fingerprint", phase=phase, value=state)
+
+
 def run(path, out, root):
     out.mkdir(parents=True, exist_ok=False)
     raw, manifest, plan, failure = None, None, None, None
@@ -151,8 +165,15 @@ def run(path, out, root):
         plan = StepPlan(execution_plan(manifest))
     except (OSError, ValueError, TypeError, KeyError) as error:
         failure = failure_cause(error)
-    with root_supervision(out):
-        return run_supervised(path, out, root, raw, manifest, plan, failure)
+    try:
+        with root_supervision(out):
+            return run_supervised(path, out, root, raw, manifest, plan, failure)
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as error:
+        if failure is not None and failure not in failure_cause(error):
+            primary = ValueError(failure)
+            primary.add_note("receipt setup: " + failure_cause(error))
+            raise primary from error
+        raise
 
 
 def run_supervised(path, out, root, raw, manifest, plan, failure):
@@ -161,6 +182,7 @@ def run_supervised(path, out, root, raw, manifest, plan, failure):
     journal.append("begin", manifest=str(path))
     write_receipt(out / "receipt.json", journal.receipt())
     success = False
+    refusal = failure
     with journal_context(journal):
         try:
             require(raw is not None and manifest is not None, failure)
@@ -168,42 +190,61 @@ def run_supervised(path, out, root, raw, manifest, plan, failure):
             validate(manifest)
             require(plan is not None, failure)
             require(not out.is_relative_to(root), "output directory must be outside the checkout")
-            require(Path(git(root, "rev-parse", "--show-toplevel", plan=plan, step="root")).resolve() == root, "root must be the Git checkout root")
-            journal.append("fingerprint", phase="before", value=fingerprint(root, manifest, plan=plan, prefix="before"))
+            try:
+                checkout = git(root, "rev-parse", "--show-toplevel", plan=plan, step="root")
+            except (OSError, ValueError, subprocess.SubprocessError) as error:
+                raise ValueError(f"root fingerprint unavailable: {failure_cause(error)}") from error
+            require(Path(checkout).resolve() == root, "root must be the Git checkout root")
+            record_fingerprint(journal, "before", root, manifest, plan)
             for index, check in enumerate(manifest["checks"]):
                 record_boundary(journal, f"check/{index}", root, check, "start", plan)
                 receipt = journal.receipt()
                 execute(receipt["checks"][index], root, check.get("timeout", 60), journal=journal, target=f"check/{index}", plan=plan)
                 record_boundary(journal, f"check/{index}", root, check, "end", plan)
-            journal.append("fingerprint", phase="after_checks", value=fingerprint(root, manifest, plan=plan, prefix="after_checks"))
+            record_fingerprint(journal, "after_checks", root, manifest, plan)
             receipt = journal.receipt()
             require(not receipt["journal_errors"], "journal contains unavailable evidence")
             require(receipt["before"] == receipt["after_checks"], "inputs changed between checks and action")
-            require(boundaries_match(receipt), "check input boundary changed or unavailable")
+            problem = boundary_failure(receipt)
+            require(problem is None, problem)
             require(read_regular(path)[0] == raw, "manifest changed during checks")
             require(all(passed(r, c.get("expected_exit", 0)) for r, c in
                         zip(receipt["checks"], manifest["checks"], strict=True)), "check failed, incomplete or unrun")
             journal.append("allow-action")
             execute(receipt["action"], root, manifest.get("action_timeout", 60), journal=journal, target="action", plan=plan)
-            journal.append("fingerprint", phase="after_action", value=fingerprint(root, manifest, plan=plan, prefix="after_action"))
+            record_fingerprint(journal, "after_action", root, manifest, plan)
             receipt = journal.receipt()
             require(passed(receipt["action"], 0), "action failed or incomplete")
             require(not receipt["journal_errors"], "journal contains unavailable evidence")
             validate_plan_observations(plan.steps, plan.observations)
             success = True
         except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as error:
-            journal.append("refused", cause=failure_cause(error))
+            refusal = failure_cause(error)
+            observe(journal, "refused", "root", cause=refusal)
         finally:
-            if sys.exc_info()[0] is not None:
+            pending = sys.exception()
+            if pending is not None:
                 success = False
             try:
-                ACTIVE_RUNTIME.get().finish()
-            except (OSError, ValueError, subprocess.SubprocessError) as error:
-                success = False
-                journal.append("refused", cause=failure_cause(error))
-            journal.append("finished", success=success)
-            receipt = journal.receipt()
-            write_receipt(out / "receipt.json", receipt)
+                try:
+                    ACTIVE_RUNTIME.get().finish()
+                except (OSError, ValueError, subprocess.SubprocessError) as error:
+                    success = False
+                    cleanup = failure_cause(error)
+                    refusal = "; ".join(filter(None, (refusal, cleanup)))
+                    observe(journal, "refused", "root", cause=cleanup)
+                journal.append("finished", success=success)
+                receipt = journal.receipt()
+                write_receipt(out / "receipt.json", receipt)
+            except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as error:
+                if pending is not None:
+                    pending.add_note("receipt finalization: " + failure_cause(error))
+                else:
+                    if refusal:
+                        primary = ValueError(refusal)
+                        primary.add_note("receipt finalization: " + failure_cause(error))
+                        raise primary from error
+                    raise
     print(str(out / "receipt.json"))
     return 0 if receipt["success"] else 1
 
@@ -256,7 +297,8 @@ def verify(value, head=None, tree=None):
     require(value["complete"] is True and value["success"] is True and value["action_refused"] is False
             and value["cause"] is None, "incomplete or failed receipt")
     require(value["before"] == value["after_checks"], "changed check inputs")
-    require(boundaries_match(value), "check input boundary changed or unavailable")
+    problem = boundary_failure(value)
+    require(problem is None, problem)
     for state in (value["before"], value["after_action"]):
         validate_state(state, manifest)
     require(all(passed(r, c.get("expected_exit", 0)) for r, c in
