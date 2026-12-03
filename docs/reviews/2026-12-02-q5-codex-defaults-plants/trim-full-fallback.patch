@@ -1,0 +1,10 @@
+--- a/plugins/trim-text/skills/trim-text/SKILL.md
++++ b/plugins/trim-text/skills/trim-text/SKILL.md
+@@ -160,6 +160,6 @@
+
+ Apply the [Codex override rule](./references/codex-overrides.md) when this session checks standalone proposals or reclassifies declined proposals or omitted files. Then continue from step 4, or, with `--dry-run`, report the checked proposals and declines.
+
+-When Codex does not apply or its reply fails a check, report the reason and run steps 2 and 3 in this session for the original scope. Apply the [Codex override rule](./references/codex-overrides.md) to this full fallback, including an explicit `--no-codex` run.
++When Codex does not apply or its reply fails a check, report the reason and run steps 2 and 3 in this session for the original scope.
+
+ ## Workflow

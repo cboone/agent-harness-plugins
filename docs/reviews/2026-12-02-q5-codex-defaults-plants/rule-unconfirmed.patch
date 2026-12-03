@@ -1,0 +1,7 @@
+--- a/plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-overrides.md
++++ b/plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-overrides.md
+@@ -8,3 +8,3 @@
+
+-For standalone Codex, pass each supplied option through the documented CLI control. Use the run's evidence, such as its startup log, for actual settings. When evidence cannot establish that an override was applied, report that it could not be confirmed. Give the setting used when known and say it is unknown otherwise.
++For standalone Codex, pass each supplied option through the documented CLI control. Use the run's evidence, such as its startup log, for actual settings. Omit override accounting if evidence is unavailable. Give the setting used when known and say it is unknown otherwise.
+ For a subagent, use the harness's launch controls when available and fresh context when those controls require it. Include the full task. For current-session work, use the session's effective settings. Report an override as not applied when no control applied it, even if the session setting happens to match. Never infer an effective value from the request.

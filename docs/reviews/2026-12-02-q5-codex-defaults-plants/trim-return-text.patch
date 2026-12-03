@@ -1,0 +1,9 @@
+--- a/plugins/trim-text/skills/trim-text/SKILL.md
++++ b/plugins/trim-text/skills/trim-text/SKILL.md
+@@ -206,5 +206,5 @@
+ Apply the [Codex override rule](./references/codex-overrides.md) to any further rewrite or editing decisions made in this session, including corrections during verification.
+
+-**Text or a draft:** return the rewritten text in full. Edit nothing. Include the [Codex override rule](./references/codex-overrides.md) accounting outside the rewrite, using the parent continuation format when supplied.
++**Text or a draft:** return the rewritten text in full. Edit nothing.
+
+ **A PR or issue:** show a before-and-after diff and the URL recorded in step 1, then ask before writing. Include the [Codex override rule](./references/codex-overrides.md) accounting with the approval request. Use a structured question tool when the session offers one; otherwise ask in plain text and wait for the reply. On approval:

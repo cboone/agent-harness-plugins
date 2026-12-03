@@ -1,0 +1,9 @@
+--- a/plugins/review-pr-with-codex/skills/review-pr-with-codex/references/invocation.md
++++ b/plugins/review-pr-with-codex/skills/review-pr-with-codex/references/invocation.md
+@@ -64,5 +64,5 @@
+ ## The subagent path
+
+-Use subagents only in a Codex session, such as Codex CLI with `spawn_agent`; other harnesses' subagents use their own models. Schedule within available slots and preserve completed results. When slots cannot be released, run queued aspects sequentially or standalone. Apply the [Codex override rule](./codex-overrides.md) to subagent launches and both queued fallback paths. Fresh context does not guarantee isolation from project instructions or permissions; disclose those limits and prefer standalone runs when changed instructions require isolation. Native read-only access relies on instructions, not a sandbox. Step 5 checks for lasting edits, with the limits in [Checking the tree](#checking-the-tree).
++Use subagents only in a Codex session, such as Codex CLI with `spawn_agent`; other harnesses' subagents use their own models. Schedule within available slots and preserve completed results. When slots cannot be released, run queued aspects sequentially or standalone. Use the selected path's default settings. Fresh context does not guarantee isolation from project instructions or permissions; disclose those limits and prefer standalone runs when changed instructions require isolation. Native read-only access relies on instructions, not a sandbox. Step 5 checks for lasting edits, with the limits in [Checking the tree](#checking-the-tree).
+
+ There is no process here, so there is no exit status and no output file of the subagent's own. The signals that remain are the reply itself and the schema:

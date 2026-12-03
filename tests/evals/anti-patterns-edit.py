@@ -204,7 +204,6 @@ its report field. Missing checks or coverage must remain incomplete, never inven
     env["TMPDIR"] = str(captures)
     with (out / "codex.log").open("w") as log:
         subprocess.run(["codex", "exec", "--cd", str(fixture), "--ephemeral",
-                        "--model", "gpt-6.1-sol", "--config", 'model_reasoning_effort="medium"',
                         "--output-schema", str(SKILL.parent / "references/result-schema.json"),
                         "--output-last-message", str(out / "reply.json"), prompt],
                        input="", text=True, env=env, stdout=log, stderr=subprocess.STDOUT, check=True)

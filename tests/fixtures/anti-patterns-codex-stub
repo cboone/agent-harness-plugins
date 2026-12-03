@@ -42,10 +42,15 @@ expected=(
   --config 'approval_policy="never"'
   --config 'web_search="disabled"'
   --ephemeral --json
-  --model gpt-6.1-sol
-  --config 'model_reasoning_effort="high"'
-  --config 'model_context_window=872000'
 )
+case "${RUNNER_TEST_SETTINGS:-explicit}" in
+  explicit) expected+=(--model fixture-model --config 'model_reasoning_effort="high"' --config model_context_window=1000) ;;
+  model) expected+=(--model fixture-model) ;;
+  effort) expected+=(--config 'model_reasoning_effort="high"') ;;
+  window) expected+=(--config model_context_window=1000) ;;
+  defaults) ;;
+  *) exit 2 ;;
+esac
 if [[ "${RUNNER_TEST_PROFILE:?}" == review-anti-patterns ]]; then
   expected+=(--output-schema "${capture}/schema.json")
   jq -e '.type == "object" and (.required | index("report") != null)' "${capture}/schema.json" > /dev/null

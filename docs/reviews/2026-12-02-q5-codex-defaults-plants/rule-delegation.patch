@@ -1,0 +1,6 @@
+--- a/plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-overrides.md
++++ b/plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-overrides.md
+@@ -11,2 +11,2 @@
+
+-The session that selects the path owns the accounting and includes it in the final report. Keep the original requested values for each phase and fallback. For a delegated copy of the workflow, consume launch overrides at the launch boundary and omit those flags from the child workflow's arguments. The child runs at its launched settings, and the launcher reports what it applied. A wrapper that delegates the entire workflow forwards the caller's options and relays the workflow's accounting.
++The session that selects the path owns the accounting and includes it in the final report. Keep the original requested values for each phase and fallback. For a delegated copy of the workflow, omit launch override flags from the child workflow's arguments. The child runs at its launched settings, and the launcher reports what it applied. A wrapper that delegates the entire workflow forwards the caller's options and relays the workflow's accounting.

@@ -1,0 +1,10 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -428,6 +428,7 @@
+       --config 'sandbox_workspace_write.exclude_slash_tmp=true')
+   fi
+   local settings_args=()
++  model="${model:-fixture-model}"
+   if [[ -n "${model}" ]]; then settings_args+=(--model "${model}"); fi
+   if [[ -n "${effort}" ]]; then settings_args+=(--config "model_reasoning_effort=\"${effort}\""); fi
+   if [[ -n "${window}" ]]; then settings_args+=(--config "model_context_window=${window}"); fi

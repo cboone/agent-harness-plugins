@@ -1,0 +1,9 @@
+--- a/plugins/trim-text/skills/trim-text/SKILL.md
++++ b/plugins/trim-text/skills/trim-text/SKILL.md
+@@ -181,5 +181,5 @@
+ Pick the profile per file from `--profile`, then from the continuation block's `Profile` line, or else from the scope: a PR or issue is `pr-and-issue-bodies`; a file listed under `agent-instructions` in the profile table is that profile; a source file is `code-comments`; anything else is `none`. For comment-only scope, skip prose documents instead of applying comment rules to them. For an explicit prose profile, skip source files rather than editing code as prose. If the file type or comment syntax is uncertain, flag it and leave it unchanged. Read each selected profile's reference file, and say which profile applied to each file in the report.
+
+-For a named comment, PR body, issue body, pasted text or a parent draft, apply the [Codex override rule](./references/codex-overrides.md) to classification in this session.
++Classify named comments, PR bodies, issue bodies, pasted text and parent drafts in this session.
+
+ For paths and branch scope, then follow "Proposals through Codex", which says where to continue.

@@ -1,0 +1,8 @@
+--- a/plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md
++++ b/plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md
+@@ -38,4 +38,4 @@
+
+ Exit 2 means the runner refused preparation, exit 3 means the process, diagnostics or reply failed, and exit 4 means the source drifted. Signal exits retain their signal status. A failure report names the stage and the retained files, with relevant diagnostics from `codex.stderr` or `events.jsonl`. Use the skill's fallback with the original scope. If that scope can no longer be read as planned, report what changed before starting a new round.
+
+-On every attempt, apply the [Codex override rule](./codex-overrides.md) using the retained `codex.stderr` and `events.jsonl` as evidence of the settings used when available. On success, use the verified reply verbatim as input to the skill's completion checks. After using the artifacts, remove only the exact owned directory printed by `--prepare`.
++Report only the successful result. On success, use the verified reply verbatim as input to the skill's completion checks. After using the artifacts, remove only the exact owned directory printed by `--prepare`.

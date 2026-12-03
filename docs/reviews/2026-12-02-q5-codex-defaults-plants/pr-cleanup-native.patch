@@ -1,0 +1,7 @@
+--- a/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
++++ b/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
+@@ -130,3 +130,3 @@
+ On the native path, render the four tasks with `prompt` and schedule independent
+-Codex reviewers within available slots. Apply the [Codex override rule](./references/codex-overrides.md) to each cleanup subagent. Save exact replies as
++Codex reviewers within available slots. Use the session defaults for cleanup subagents. Save exact replies as
+ `<tmp>/cleanup/cleanup-<angle>.json`, validate each and save the four validation

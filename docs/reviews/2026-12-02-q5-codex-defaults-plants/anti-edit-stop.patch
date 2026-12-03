@@ -1,0 +1,9 @@
+--- a/plugins/review-anti-patterns/skills/review-anti-patterns/references/edit-mode.md
++++ b/plugins/review-anti-patterns/skills/review-anti-patterns/references/edit-mode.md
+@@ -14,6 +14,4 @@
+
+ ## One bounded fix pass
+-
+-After starting the initial review, route every stop through Result and retain the override accounting for every attempted phase.
+
+ 1. **Capture and review.** Recheck the clean-worktree precondition after capture-base resolution. Run `review-scope --base <resolved-ref>` and preserve its JSON as `before.json`. Immediately recheck the precondition after capture, and require full committed coverage and empty staged, unstaged and untracked buckets in `before.json`. Stop on any failure before starting a reviewer. Run the normal report-only workflow with the user's arguments minus `--edit`. Apply the [Codex override rule](./codex-overrides.md) to the initial review, including any fallback. Preserve its exact JSON and plain-text report as the **initial review**. For checks requested by `--run-checks`, the ordinary fallback and mechanical-check rules still apply. Recapture immediately and apply [Review scope validity](./scope-validity.md) before using the findings. A failed, unavailable, incomplete or no-op initial review ends the edit workflow without fixes. Keep its result, never replace it with an empty successful review.

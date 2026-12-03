@@ -114,3 +114,33 @@ PASS: prepare-direct
 PASS: run-direct
 PASS: direct-receipt
 ```
+
+## Each bundled profile accepts omissions and independent settings
+
+```scrut
+$ "${CHECK_ANTI_PATTERNS_RUNNER_BIN}" --settings
+PASS: review-anti-patterns-defaults
+PASS: review-anti-patterns-model
+PASS: review-anti-patterns-effort
+PASS: review-anti-patterns-window
+PASS: trim-comments-defaults
+PASS: trim-comments-model
+PASS: trim-comments-effort
+PASS: trim-comments-window
+PASS: trim-text-defaults
+PASS: trim-text-model
+PASS: trim-text-effort
+PASS: trim-text-window
+PASS: aspect-defaults
+PASS: aspect-model
+PASS: aspect-effort
+PASS: aspect-window
+PASS: simplify-defaults
+PASS: simplify-model
+PASS: simplify-effort
+PASS: simplify-window
+PASS: direct-defaults
+PASS: direct-model
+PASS: direct-effort
+PASS: direct-window
+```

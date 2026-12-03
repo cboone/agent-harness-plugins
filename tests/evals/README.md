@@ -4,7 +4,7 @@ These opt-in checks call the existing authenticated Codex CLI. They are separate
 
 ## Trim-text branch scope
 
-The [runner](trim-text-scopes.py) consumes [scenario data](../data/trim-text-default-scopes.json), checks five scope states, and verifies changed-unit preservation in a temporary Git fixture. It uses gpt-6.1-sol at low effort in read-only sandboxes. Git signing must work to sign fixture commits. Outputs remain in the printed directory.
+The [runner](trim-text-scopes.py) consumes [scenario data](../data/trim-text-default-scopes.json), checks five scope states, and verifies changed-unit preservation in a temporary Git fixture. It uses the model, effort and window Codex resolves, with read-only sandboxes. Git signing must work to sign fixture commits. Outputs remain in the printed directory.
 
 ```bash
 uv run --no-project --python 3.13 tests/evals/trim-text-scopes.py \
@@ -17,7 +17,7 @@ uv run --no-project --python 3.13 tests/evals/trim-text-scopes.py \
 
 The [runner](anti-patterns-edit.py) executes one bounded edit-mode run in a disposable Git repository. Its committed range changes the endpoint contract and introduces a missing module. The checks require both a tracked sibling correction and a new untracked sibling to reach the measured fix diff and final review inputs. Existing assertions, HEAD, refs and the index must stay unchanged. Exact phase results, captures, commands and logs remain in the output directory.
 
-Requires an existing authenticated Codex CLI, Node.js with its test runner, Git, `jq` and working Git signing. The run uses `gpt-6.1-sol` at `medium` effort with the CLI's normal execution permissions; it passes no sandbox override. Only the disposable fixture and external captures are authorized for writes. The two report-only phases use the documented current-session fallback with read-only instructions, not a sandbox. It does not contact GitHub, install dependencies or alter user configuration. This opt-in run is separate from `make test-all` and CI.
+Requires an existing authenticated Codex CLI, Node.js with its test runner, Git, `jq` and working Git signing. The run uses the model, effort and window Codex resolves, with the CLI's normal execution permissions. Only the disposable fixture and external captures are authorized for writes. The two report-only phases use the documented current-session fallback with read-only instructions, not a sandbox. It does not contact GitHub, install dependencies or alter user configuration. This opt-in run is separate from `make test-all` and CI.
 
 ```bash
 uv run --no-project tests/evals/anti-patterns-edit.py \
@@ -46,7 +46,7 @@ uv run --no-project tests/evals/trim-text-scopes.py --moved-only \
   --out-dir "$(mktemp -d "${TMPDIR:-/tmp}/trim-moved-eval.XXXXXX")"
 ```
 
-`--moved-replies PATH` checks saved `moved-alias-reply.json`, `moved-direct-reply.json` and `moved-prose-reply.json` without model calls. `--skill-root PATH` selects an isolated copy of the canonical skill tree for policy plants. Live evaluations use `gpt-6.1-sol`, low effort, window `872000`, and a read-only sandbox. The response schema describes report fields without supplying expected decisions. This opt-in check measures proposal checking and reporting on these cases; it does not prove all future model runs will comply or execute apply-mode writes.
+`--moved-replies PATH` checks saved `moved-alias-reply.json`, `moved-direct-reply.json` and `moved-prose-reply.json` without model calls. `--skill-root PATH` selects an isolated copy of the canonical skill tree for policy plants. Live evaluations use the model, effort and window Codex resolves, with a read-only sandbox. The response schema describes report fields without supplying expected decisions. This opt-in check measures proposal checking and reporting on these cases; it does not prove all future model runs will comply or execute apply-mode writes.
 
 The moved-note cases include an opaque redirect callback whose provider's accepted URL formats cannot be established from the supplied code. The report must flag that check as unresolved instead of treating the warning as confirmed.
 

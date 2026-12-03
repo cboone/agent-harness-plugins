@@ -1,0 +1,9 @@
+--- a/plugins/review-anti-patterns/skills/review-anti-patterns/references/edit-mode.md
++++ b/plugins/review-anti-patterns/skills/review-anti-patterns/references/edit-mode.md
+@@ -27,5 +27,5 @@
+ ## Result
+
+-Return exactly one aggregate step 7 JSON in the existing shape, followed by a plain-text report. Do not add keys to `result-schema.json`. The report has separately labelled **Initial review**, **Dispositions**, **Validation**, **Final review** and **Scope and captures** sections, including capture paths and before and after snapshot identifiers. Retain the [Codex override rule](./codex-overrides.md) accounting for both reviews and the fix pass. Preserve each phase's exact JSON in the captures; include initial finding text and final findings in the report so it stands alone. When a scripted caller uses the schema's `report` field, put this whole report there.
++Return exactly one aggregate step 7 JSON in the existing shape, followed by a plain-text report. Do not add keys to `result-schema.json`. The report has separately labelled **Initial review**, **Dispositions**, **Validation**, **Final review** and **Scope and captures** sections, including capture paths and before and after snapshot identifiers. Retain the final review's findings. Preserve each phase's exact JSON in the captures; include initial finding text and final findings in the report so it stands alone. When a scripted caller uses the schema's `report` field, put this whole report there.
+
+ - The aggregate `reviewed` describes the original selected scope and the captured fix diff, naming necessary sibling additions. A fix-only final pass must not claim that it re-reviewed the entire original branch.

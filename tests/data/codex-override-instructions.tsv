@@ -1,0 +1,53 @@
+pr-request	plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md	Read the [Codex override rule](./references/codex-overrides.md) before choosing an execution path. Keep the requested settings for every phase.
+pr-initial-exec	plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md	apply the [Codex override rule](./references/codex-overrides.md) to each initial review aspect. One command runs them all:
+pr-initial-native	plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md	and apply the [Codex override rule](./references/codex-overrides.md) to each initial subagent
+pr-queued-fallback	plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md	Apply the [Codex override rule](./references/codex-overrides.md) to each queued aspect on its fallback path.
+pr-no-spawn	plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md	Apply the [Codex override rule](./references/codex-overrides.md) to each aspect run sequentially in this session.
+pr-cleanup-exec	plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md	apply the [Codex override rule](./references/codex-overrides.md) to each angle
+pr-cleanup-native	plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md	Apply the [Codex override rule](./references/codex-overrides.md) to each cleanup subagent.
+pr-cleanup-inline	plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md	Apply the [Codex override rule](./references/codex-overrides.md) to inline cleanup, including any retry, using the settings of the simplify run that performs it.
+pr-simplify-exec	plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md	Apply the [Codex override rule](./references/codex-overrides.md) to standalone simplification.
+pr-simplify-native	plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md	If the review ran in native subagents, still use the shared runner for simplification and pass the original explicit overrides.
+pr-final-review	plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md	Apply the [Codex override rule](./references/codex-overrides.md) afresh to each final aspect on the path that runs it.
+pr-report	plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md	Use the [Codex override rule](./references/codex-overrides.md) in the final report, including failed attempts and fallbacks.
+pr-exec-reference	plugins/review-pr-with-codex/skills/review-pr-with-codex/references/invocation.md	Apply the [Codex override rule](./codex-overrides.md) to each standalone run.
+pr-native-reference	plugins/review-pr-with-codex/skills/review-pr-with-codex/references/invocation.md	Apply the [Codex override rule](./codex-overrides.md) to subagent launches and both queued fallback paths.
+anti-exec	plugins/review-anti-patterns/skills/review-anti-patterns/SKILL.md	Apply the [Codex override rule](./references/codex-overrides.md) to the standalone launch.
+anti-exec-handoff	plugins/review-anti-patterns/skills/review-anti-patterns/SKILL.md	Use this session's arguments, with `--effort` consumed at launch.
+anti-native	plugins/review-anti-patterns/skills/review-anti-patterns/SKILL.md	Apply the [Codex override rule](./references/codex-overrides.md) to the subagent launch.
+anti-native-handoff	plugins/review-anti-patterns/skills/review-anti-patterns/SKILL.md	Pass this skill's arguments with `--effort` consumed at launch
+anti-current	plugins/review-anti-patterns/skills/review-anti-patterns/SKILL.md	Apply the [Codex override rule](./references/codex-overrides.md) to this session's review.
+anti-report	plugins/review-anti-patterns/skills/review-anti-patterns/SKILL.md	Include the accounting required by the [Codex override rule](./references/codex-overrides.md) alongside the plain-text report. Apply it before returning a passing delegated reply and retain it when falling back after a failed attempt.
+anti-edit-initial	plugins/review-anti-patterns/skills/review-anti-patterns/references/edit-mode.md	Apply the [Codex override rule](./codex-overrides.md) to the initial review, including any fallback.
+anti-edit-fix	plugins/review-anti-patterns/skills/review-anti-patterns/references/edit-mode.md	Apply the [Codex override rule](./codex-overrides.md) to the fix pass.
+anti-edit-final	plugins/review-anti-patterns/skills/review-anti-patterns/references/edit-mode.md	Keep `--severity`, `--run-checks`, `--effort` and `--no-codex`; omit the original `--range`, `--files` and `--edit`. Apply the [Codex override rule](./codex-overrides.md) to the final review on the selected path, including any fallback.
+anti-edit-report	plugins/review-anti-patterns/skills/review-anti-patterns/references/edit-mode.md	Retain the [Codex override rule](./codex-overrides.md) accounting for both reviews and the fix pass.
+shared-exec-attempt	plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md	Follow the [Codex override rule](./codex-overrides.md) for the standalone attempt and for any fallback.
+shared-exec-report	plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md	On every attempt, apply the [Codex override rule](./codex-overrides.md) using the retained `codex.stderr` and `events.jsonl` as evidence of the settings used when available.
+trim-exec	plugins/trim-text/skills/trim-text/SKILL.md	Apply the [Codex override rule](./references/codex-overrides.md) to the standalone dry run.
+trim-partial	plugins/trim-text/skills/trim-text/SKILL.md	Apply the [Codex override rule](./references/codex-overrides.md) when this session checks standalone proposals or reclassifies declined proposals or omitted files.
+trim-full-fallback	plugins/trim-text/skills/trim-text/SKILL.md	Apply the [Codex override rule](./references/codex-overrides.md) to this full fallback, including an explicit `--no-codex` run.
+trim-direct	plugins/trim-text/skills/trim-text/SKILL.md	For a named comment, PR body, issue body, pasted text or a parent draft, apply the [Codex override rule](./references/codex-overrides.md) to classification in this session.
+trim-apply	plugins/trim-text/skills/trim-text/SKILL.md	Apply the [Codex override rule](./references/codex-overrides.md) to any further rewrite or editing decisions made in this session, including corrections during verification.
+trim-report	plugins/trim-text/skills/trim-text/SKILL.md	- the settings and override accounting required by the [Codex override rule](./references/codex-overrides.md), including any failed dry run and current-session work
+trim-continuation	plugins/trim-text/skills/trim-text/SKILL.md	Include the [Codex override rule](./references/codex-overrides.md) accounting in `Flagged` when the draft invocation includes an override.
+alias-forward	plugins/trim-comments/skills/trim-comments/SKILL.md	Follow the [Codex override rule](./references/codex-overrides.md) for the handoff.
+alias-relay	plugins/trim-comments/skills/trim-comments/SKILL.md	including the [Codex override rule](./references/codex-overrides.md) accounting for every path it used
+rule-apply	plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-overrides.md	apply it through the execution path's controls or report it as not applied.
+rule-actual	plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-overrides.md	Name the option and requested value. Give the setting used when known and say it is unknown otherwise.
+rule-standalone	plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-overrides.md	For standalone Codex, pass each supplied option through the documented CLI control.
+rule-unconfirmed	plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-overrides.md	When evidence cannot establish that an override was applied, report that it could not be confirmed.
+rule-native	plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-overrides.md	For a subagent, use the harness's launch controls when available and fresh context when those controls require it.
+rule-current	plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-overrides.md	Report an override as not applied when no control applied it, even if the session setting happens to match.
+rule-report-owner	plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-overrides.md	The session that selects the path owns the accounting and includes it in the final report.
+rule-delegation	plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-overrides.md	For a delegated copy of the workflow, consume launch overrides at the launch boundary and omit those flags from the child workflow's arguments.
+rule-wrapper	plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-overrides.md	A wrapper that delegates the entire workflow forwards the caller's options and relays the workflow's accounting.
+trim-return-text	plugins/trim-text/skills/trim-text/SKILL.md	Include the [Codex override rule](./references/codex-overrides.md) accounting outside the rewrite, using the parent continuation format when supplied.
+trim-request-write	plugins/trim-text/skills/trim-text/SKILL.md	Include the [Codex override rule](./references/codex-overrides.md) accounting with the approval request.
+trim-reread-exit	plugins/trim-text/skills/trim-text/SKILL.md	Include the [Codex override rule](./references/codex-overrides.md) accounting before asking again or stopping after the reread.
+trim-write-failure	plugins/trim-text/skills/trim-text/SKILL.md	Include the [Codex override rule](./references/codex-overrides.md) accounting in the failure report before stopping.
+trim-write-declined	plugins/trim-text/skills/trim-text/SKILL.md	Include the [Codex override rule](./references/codex-overrides.md) accounting with the declined write.
+trim-write-blocked	plugins/trim-text/skills/trim-text/SKILL.md	Include the [Codex override rule](./references/codex-overrides.md) accounting with the blocked write.
+anti-edit-stop	plugins/review-anti-patterns/skills/review-anti-patterns/references/edit-mode.md	After starting the initial review, route every stop through Result and retain the override accounting for every attempted phase.
+pr-post-attempt-return	plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md	After any aspect is attempted, use this report for every result, including incomplete cancellation. Retain the override accounting for every attempted aspect and phase.
+direct-settings	plugins/review-until-clean/skills/review-until-clean/references/reviewers.md	Leave the model, effort and context window arguments empty and let Codex resolve its settings.

@@ -1,0 +1,9 @@
+--- a/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
++++ b/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
+@@ -78,5 +78,5 @@
+ Run every review aspect except `simplify`, in parallel.
+
+-**On the `codex exec` path**, apply the [Codex override rule](./references/codex-overrides.md) to each initial review aspect. One command runs them all:
++**On the `codex exec` path**, one command runs all the initial aspects with default settings:
+
+ ```bash

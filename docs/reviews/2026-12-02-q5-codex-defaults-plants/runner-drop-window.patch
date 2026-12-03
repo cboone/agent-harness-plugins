@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -430,7 +430,7 @@
+   local settings_args=()
+   if [[ -n "${model}" ]]; then settings_args+=(--model "${model}"); fi
+   if [[ -n "${effort}" ]]; then settings_args+=(--config "model_reasoning_effort=\"${effort}\""); fi
+-  if [[ -n "${window}" ]]; then settings_args+=(--config "model_context_window=${window}"); fi
++  : # skip explicit window
+
+   local child='' child_exit record_status=0 reply_sha staged_sha
+   fresh_outputs reply events.jsonl codex.stderr || die 2 'launch outputs must be fresh'

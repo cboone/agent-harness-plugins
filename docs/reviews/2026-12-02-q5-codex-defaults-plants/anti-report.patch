@@ -1,0 +1,9 @@
+--- a/plugins/review-anti-patterns/skills/review-anti-patterns/SKILL.md
++++ b/plugins/review-anti-patterns/skills/review-anti-patterns/SKILL.md
+@@ -65,5 +65,5 @@
+ Beyond what `./references/codex-exec.md` asks the report to say, name why each earlier choice did not run. The Codex run reports `Session could write: no` because its sandbox could not write; a subagent or this session reports what held for it. `--run-checks` skips Codex, because its sandbox blocks the writes most test runners make.
+
+-Include the accounting required by the [Codex override rule](./references/codex-overrides.md) alongside the plain-text report. Apply it before returning a passing delegated reply and retain it when falling back after a failed attempt.
++Relay the plain-text report from the path that completed.
+
+ ## Workflow

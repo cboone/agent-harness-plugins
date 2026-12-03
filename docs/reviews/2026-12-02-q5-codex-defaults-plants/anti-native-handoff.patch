@@ -1,0 +1,7 @@
+--- a/plugins/review-anti-patterns/skills/review-anti-patterns/SKILL.md
++++ b/plugins/review-anti-patterns/skills/review-anti-patterns/SKILL.md
+@@ -61,3 +61,3 @@
+
+-1. **A fresh read-only subagent**, when Codex does not apply or its run fails a check, and this session can start a subagent that reads files in full. Apply the [Codex override rule](./references/codex-overrides.md) to the subagent launch. Pass this skill's arguments with `--effort` consumed at launch, plus `--no-codex` and the default branch, tell it to run the review itself, never through another subagent, and to stay read-only, and relay its report.
++1. **A fresh read-only subagent**, when Codex does not apply or its run fails a check, and this session can start a subagent that reads files in full. Apply the [Codex override rule](./references/codex-overrides.md) to the subagent launch. Drop `--effort` before launch and pass the remaining arguments, plus `--no-codex` and the default branch, tell it to run the review itself, never through another subagent, and to stay read-only, and relay its report.
+ 1. **This session**, with `--no-codex` implied, when neither of the above is available. Apply the [Codex override rule](./references/codex-overrides.md) to this session's review.

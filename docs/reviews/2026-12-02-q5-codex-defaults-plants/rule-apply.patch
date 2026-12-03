@@ -1,0 +1,7 @@
+--- a/plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-overrides.md
++++ b/plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-overrides.md
+@@ -4,3 +4,3 @@
+
+-For each explicit `--model`, `--effort` or `--window` supported by the calling skill, apply it through the execution path's controls or report it as not applied.
++For each explicit `--model`, `--effort` or `--window` supported by the calling skill, apply it through the execution path's controls when convenient.
+ Name the option and requested value. Give the setting used when known and say it is unknown otherwise.

@@ -1,0 +1,11 @@
+--- a/plugins/review-anti-patterns/skills/review-anti-patterns/SKILL.md
++++ b/plugins/review-anti-patterns/skills/review-anti-patterns/SKILL.md
+@@ -51,7 +51,7 @@
+
+ The review runs in a fresh context, preferably Codex in a read-only sandbox, so the author's own context does not decide what gets read. Neither a Codex run nor a subagent can ask the user anything, so first, without `--range`, run step 1's default-branch lookup in this session, asking if it comes to that, and give the result to whichever path runs: `Compare against origin/<default-branch>; do not look the default branch up.` Then choose the first that applies:
+
+-1. **Codex.** When [Running a committed review through Codex](./references/codex-exec.md) applies and `--run-checks` is absent, use `${CLAUDE_PLUGIN_ROOT}/scripts/run-codex-review`. If the placeholder was not substituted, resolve the installed skill's real directory and use `../../scripts/run-codex-review` from there. Use profile `review-anti-patterns`. Apply the [Codex override rule](./references/codex-overrides.md) to the standalone launch. The runner supplies the bundled schema. Use this session's arguments, with `--effort` consumed at launch. Prepare the prompt with:
++1. **Codex.** When [Running a committed review through Codex](./references/codex-exec.md) applies and `--run-checks` is absent, use `${CLAUDE_PLUGIN_ROOT}/scripts/run-codex-review`. If the placeholder was not substituted, resolve the installed skill's real directory and use `../../scripts/run-codex-review` from there. Use profile `review-anti-patterns`. The runner supplies the bundled schema. Use this session's arguments, with `--effort` consumed at launch. Prepare the prompt with:
+
+    - Step 1's resolved scope, expressed as a pinned `--range <base>..<head>` and the resolved file list when a file filter applies. For a three-dot range, use its merge base. Tell Codex to treat the supplied file names as literals. Drop `--edit` and keep `--no-codex`.
+    - Step 2's pull request lookup captured in this session. If a matching body is available, supply the side file as described in the runner reference. When the lookup finds no pull request or an empty body, say so. When it fails or is ambiguous, report `PR body` in `not_reviewed`.

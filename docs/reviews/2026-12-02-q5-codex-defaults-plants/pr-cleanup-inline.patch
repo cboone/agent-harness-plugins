@@ -1,0 +1,7 @@
+--- a/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
++++ b/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
+@@ -138,3 +138,3 @@
+ editing, and report the reason and actual angles completed.
+-Apply the [Codex override rule](./references/codex-overrides.md) to inline cleanup, including any retry, using the settings of the simplify run that performs it. Report a failed or
++Report only the angle coverage. Report a failed or
+ incomplete fan-out as failed, never clean. If all launched workers

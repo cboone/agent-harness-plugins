@@ -1,0 +1,7 @@
+--- a/plugins/trim-text/skills/trim-text/SKILL.md
++++ b/plugins/trim-text/skills/trim-text/SKILL.md
+@@ -244,3 +244,3 @@
+
+-- the settings and override accounting required by the [Codex override rule](./references/codex-overrides.md), including any failed dry run and current-session work
++- the entry point that produced the final proposals
+ - every declined proposal, its location and its reason, or explicitly none; include the current-code evidence for retaining any dated fact, warning or "for now" note, and flag checks that remain unresolved

@@ -1,0 +1,10 @@
+--- a/plugins/trim-comments/skills/trim-comments/SKILL.md
++++ b/plugins/trim-comments/skills/trim-comments/SKILL.md
+@@ -19,6 +19,6 @@
+
+ For the Codex proposal path, pass the absolute path to `${CLAUDE_PLUGIN_ROOT}/scripts/run-codex-review` and runner profile `trim-comments` to the target skill. If the placeholder was not substituted, resolve the installed skill's real directory and use `../../scripts/run-codex-review` from there. The target uses the [shared runner contract](./references/codex-exec.md) and checks the receipt and proposals before accepting them.
+
+-The target resolves scope, classifies comments, edits, verifies, commits when allowed, and reports. It skips prose documents and symlinks, keeps code and protected comments unchanged, flags ticketless TODOs, and never pushes. Report-only proposals keep the target's read-only Codex sandbox and completion checks. Return its checked report directly, including the [Codex override rule](./references/codex-overrides.md) accounting for every path it used. Do not run another trim pass.
++The target resolves scope, classifies comments, edits, verifies, commits when allowed, and reports. It skips prose documents and symlinks, keeps code and protected comments unchanged, flags ticketless TODOs, and never pushes. Report-only proposals keep the target's read-only Codex sandbox and completion checks. Return its checked report directly, using the target's generic summary. Do not run another trim pass.
+
+ Apply the target's moved/copied-text scope and current-code retention checks. Return all declined proposals with their reasons, supporting evidence and unresolved checks, including in dry runs.

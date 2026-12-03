@@ -1,0 +1,9 @@
+--- a/plugins/trim-text/skills/trim-text/SKILL.md
++++ b/plugins/trim-text/skills/trim-text/SKILL.md
+@@ -216,5 +216,5 @@
+ 1. Remove the temporary file in a separate command, whatever the result. See the `use-git` skill's tmpfile pattern reference for the full rationale.
+
+-If preparing the body file fails, the edit fails, the read-back command fails, or the stored body differs, report the exact error or difference and the full rewritten body. Include the [Codex override rule](./references/codex-overrides.md) accounting in the failure report before stopping. When the stored body differs, say that the live body was changed.
++If preparing the body file fails, the edit fails, the read-back command fails, or the stored body differs, report the exact error or difference and the full rewritten body. When the stored body differs, say that the live body was changed.
+
+ **Paths:** unless `--no-commit` was given, first record which files are clean: `git status --porcelain=v1 -z --untracked-files=all -- ":(top,literal)$path"` exits 0 and prints nothing, and `git ls-files -v -- ":(top,literal)$path"` prints the tag `H`. Any error means the file is not clean. Make each change a separate, minimal edit that maps to one row of the report. Touch only the units in scope: no reflowing, reformatting, or reordering beyond what the edit requires.

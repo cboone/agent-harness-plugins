@@ -1,0 +1,8 @@
+--- a/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
++++ b/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
+@@ -169,5 +169,3 @@
+ ### 8. Report
+
+-After any aspect is attempted, use this report for every result, including incomplete cancellation. Retain the override accounting for every attempted aspect and phase.
+-
+ Merge the outputs into one report, in this shape:
