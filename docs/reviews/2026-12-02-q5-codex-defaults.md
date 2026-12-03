@@ -94,3 +94,11 @@ Validation ran on `976c818b6362c71a29c4184bf9e31e93b604f94b`, tree `9da3502ec298
 The stage exits come from `/tmp/q5-sync.F1ElSL/validation-summary.log`. The verified plant receipt is `/tmp/q5-sync.F1ElSL/plants/results.json`. The outer logging wrapper exited 2 after the verified checks and lock release. An edit to its script while it was queued caused Bash to read a stray `return` after the locked command. The individual stage exits and receipt were verified separately.
 
 The local backup `feat/codex-model-default-pre-tidy` retains the validated head and signed merge. The branch was rebuilt from the pinned main commit as signed feature, test and documentation commits. The exact-tree comparison against the backup exited 0 at `c239fe7e4e7d0eee6ef01db53b43cfa8cb9f89d1`. This ledger update is the only subsequent tree change. Step 6 remains with the conductor.
+
+## Merge receipt plant budget
+
+The first receipt attempt at `4999459f7155641a63bd633c8b4c9a6b0fb803c0` exited 1. The `pr-request` baseline and restored checks timed out, and the remaining variants and control did not run. The saved gate render and phase diagnostics are in the workstream's `coverage/790-receipts/` folder.
+
+Plant-defects 1.3.3 computes each phase's execution deadline by subtracting two reserves of `min(15, timeout / 3)` seconds. The 15-second timeout allowed 5 seconds for execution. A 60-second timeout allows 30 seconds for execution, including command setup, before cleanup. The prior passing plant run in `/tmp/q5-sync.F1ElSL/plants/` provides the timing baseline. The new receipt run records timings from its own supervision journal in `coverage/790-receipts-2/plant-times.md`.
+
+The receipt helper snapshot is `coverage/790-receipts-2/plant-defects`, copied from installed plant-defects 1.3.3. Its hash manifest has SHA-256 `1e427ed6e27584cfee0f664d9c440380fbe371faf144185bb187444b90c334e5`. The full path is recorded alongside it in `helper-ledger.txt`.
