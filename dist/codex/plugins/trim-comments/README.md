@@ -32,9 +32,9 @@ For one mixed prose/comment pass, use `trim-text branch`. `trim-text branch --pr
 /trim-comments --no-commit
 ```
 
-`--dry-run` reports the proposed changes without editing or committing. `--no-commit` edits and verifies but leaves the edits uncommitted. `--no-codex` classifies the comments in the current session instead of through Codex. Paths put every comment in those files in scope, changed or not, after the same safety filter drops generated files, prose documents, secret-bearing paths, symlinks, and anything that is not a regular file.
+`--dry-run` reports the proposed changes without editing or committing. `--no-commit` edits and verifies but leaves the edits uncommitted. `--effort <level>` overrides the configured reasoning effort for standalone Codex dry runs. `--no-codex` classifies the comments in the current session instead of through Codex. Paths put every comment in those files in scope, changed or not, after the same safety filter drops generated files, prose documents, secret-bearing paths, symlinks, and anything that is not a regular file.
 
-For Codex proposals, this skill passes the `trim-comments` profile to Trim Text. Trim Text supplies `gpt-6.1-sol`, `low` effort and an 872k context window. The runner maps the profile to `read-only` and sets `approval_policy="never"` and `web_search="disabled"`. Configured MCP servers can still reach the network. The current session checks proposals before applying them. In a Codex session, or if the standalone run is unavailable or fails a completion check, the current session classifies the comments and reports that path.
+For Codex proposals, this skill passes the `trim-comments` profile to Trim Text. Codex resolves the model, effort and window. An explicit `--effort` overrides the configured effort. The runner maps the profile to `read-only` and sets `approval_policy="never"` and `web_search="disabled"`. Configured MCP servers can still reach the network. The current session checks proposals before applying them. In a Codex session, or if the standalone run is unavailable or fails a completion check, the current session classifies the comments and reports that path.
 
 ## Recommended Permissions
 

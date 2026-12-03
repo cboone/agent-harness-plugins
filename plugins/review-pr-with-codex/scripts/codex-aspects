@@ -24,12 +24,6 @@ source "${SCRIPT_DIR}/review-git.bash"
 KNOWN_ASPECTS=(code errors tests comments types simplify cleanup-reuse cleanup-simplification cleanup-efficiency cleanup-altitude)
 readonly KNOWN_ASPECTS
 
-DEFAULT_MODEL="gpt-6.1-sol"
-DEFAULT_EFFORT="high"
-# The model's largest model_context_window; Codex otherwise uses its own default.
-DEFAULT_WINDOW=872000
-readonly DEFAULT_MODEL DEFAULT_EFFORT DEFAULT_WINDOW
-
 # Linux caps one execve argument at 128 KiB, and the prompt is one argument
 # because stdin must stay /dev/null. A prompt near the cap is refused before
 # any run starts, with a clear message instead of a raw shell error.
@@ -308,9 +302,9 @@ Commands:
 Options:
   --out-dir <dir>   Existing directory outside the working tree for prompts,
                     outputs and logs
-  --model <model>   Codex model; default gpt-6.1-sol
-  --effort <level>  Codex reasoning effort; default high
-  --window <tokens> Codex model_context_window; default 872000
+  --model <model>   Override the configured Codex model
+  --effort <level>  Override the configured Codex reasoning effort
+  --window <tokens> Override the Codex context window
   --guide-name <name>  Additional instruction fallback name, repeatable
   --cleanup-dir <dir>     Validated cleanup outputs and statuses.json; simplify only
                          Omit for the disclosed four-angle inline fallback
@@ -1215,8 +1209,7 @@ function apply_simplify() {
 }
 
 function cmd_run() {
-  local scope="" out_dir="" model="${DEFAULT_MODEL}" effort="${DEFAULT_EFFORT}"
-  local window="${DEFAULT_WINDOW}" cleanup_dir=""
+  local scope="" out_dir="" model="" effort="" window="" cleanup_dir=""
   local aspects=() gate_args=()
 
   while [[ $# -gt 0 ]]; do
@@ -1253,6 +1246,7 @@ function cmd_run() {
         ;;
       --window)
         require_value "$@"
+        [[ "${2}" =~ ^[1-9][0-9]*$ ]] || die "--window must be a positive whole number of tokens"
         window="${2}"
         shift 2
         ;;
@@ -1271,7 +1265,6 @@ function cmd_run() {
   done
 
   [[ ${#aspects[@]} -gt 0 ]] || die "--aspect is required"
-  [[ "${window}" =~ ^[1-9][0-9]*$ ]] || die "--window must be a positive whole number of tokens"
 
   local aspect seen=" "
   for aspect in "${aspects[@]}"; do

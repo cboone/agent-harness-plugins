@@ -5,7 +5,7 @@ description: >-
   docs drift. Use for "review anti-patterns" or checking a fix before pushing.
   Read-only by default; --edit fixes once. For repeated
   rounds, use review-until-clean.
-argument-hint: "[--range <rev-range>] [--files <paths>] [--severity important|nit] [--edit] [--run-checks] [--no-codex]"
+argument-hint: "[--range <rev-range>] [--files <paths>] [--severity important|nit] [--edit] [--run-checks] [--effort <level>] [--no-codex]"
 ---
 
 # Review Anti-Patterns
@@ -21,6 +21,7 @@ Each item asks a narrower question than a general review: what is the sibling of
 - **--severity `<important|nit>`**: lowest severity reported; default `nit`, which reports everything
 - **--edit**: apply supported fixes at or above `--severity` once, then validate and review the fix diff read-only. Follow [Edit mode](./references/edit-mode.md) in this calling session before choosing a reviewer. Requires a clean working tree, `jq` and `review-until-clean` for its scope helper, not its loop. It authorizes local source edits only, subject to project gates; checks still need `--run-checks` and project authorization
 - **--run-checks**: also run mechanical checks that execute repository code, such as tests, Makefile targets and package scripts. Pass it only for code you trust, such as your own branch or a fix the calling workflow just made; the skill cannot verify that from the repository. Off by default
+- **--effort `<level>`**: Override the reasoning effort for standalone Codex runs and native reviewers whose harness supports it
 - **--no-codex**: run the review in a fresh subagent or in this session rather than through Codex; see [Where the review runs](#where-the-review-runs)
 
 An unknown option, a `--severity` other than the two values, a `--range` without `..`, or a `--range` with an endpoint that begins with `-` is an error: stop with `failure`, naming the option and what it accepts. A single revision would make `git diff` compare against the working tree, and a leading `-` would reach `git diff` as an option such as `--output`, which writes a file.
@@ -50,17 +51,19 @@ With `--edit`, first follow `./references/edit-mode.md` in the calling session. 
 
 The review runs in a fresh context, preferably Codex in a read-only sandbox, so the author's own context does not decide what gets read. Neither a Codex run nor a subagent can ask the user anything, so first, without `--range`, run step 1's default-branch lookup in this session, asking if it comes to that, and give the result to whichever path runs: `Compare against origin/<default-branch>; do not look the default branch up.` Then choose the first that applies:
 
-1. **Codex.** When [Running a committed review through Codex](./references/codex-exec.md) applies and `--run-checks` is absent, use `${CLAUDE_PLUGIN_ROOT}/scripts/run-codex-review`. If the placeholder was not substituted, resolve the installed skill's real directory and use `../../scripts/run-codex-review` from there. Use profile `review-anti-patterns`, model `gpt-6.1-sol`, effort `high` and window `872000`. The runner supplies the bundled schema. Prepare the prompt with:
+1. **Codex.** When [Running a committed review through Codex](./references/codex-exec.md) applies and `--run-checks` is absent, use `${CLAUDE_PLUGIN_ROOT}/scripts/run-codex-review`. If the placeholder was not substituted, resolve the installed skill's real directory and use `../../scripts/run-codex-review` from there. Use profile `review-anti-patterns`. Apply the [Codex override rule](./references/codex-overrides.md) to the standalone launch. The runner supplies the bundled schema. Use this session's arguments, with `--effort` consumed at launch. Prepare the prompt with:
 
    - Step 1's resolved scope, expressed as a pinned `--range <base>..<head>` and the resolved file list when a file filter applies. For a three-dot range, use its merge base. Tell Codex to treat the supplied file names as literals. Drop `--edit` and keep `--no-codex`.
    - Step 2's pull request lookup captured in this session. If a matching body is available, supply the side file as described in the runner reference. When the lookup finds no pull request or an empty body, say so. When it fails or is ambiguous, report `PR body` in `not_reviewed`.
 
    Verify the receipt before reading the reply. Require exactly one JSON value with `jq -es 'length == 1' <tmp>/capture/reply`, then run `jq -e -f <absolute path of ./references/result-check.jq> <tmp>/capture/reply`. A reply with status `failure` or `unavailable` takes the fallback. Print a passing review as step 7 specifies, the JSON without `report` followed by its report text.
 
-1. **A fresh read-only subagent**, when Codex does not apply or its run fails a check, and this session can start a subagent that reads files in full. Pass this skill's arguments with `--no-codex` and the default branch, tell it to run the review itself, never through another subagent, and to stay read-only, and relay its report.
-1. **This session**, with `--no-codex` implied, when neither of the above is available.
+1. **A fresh read-only subagent**, when Codex does not apply or its run fails a check, and this session can start a subagent that reads files in full. Apply the [Codex override rule](./references/codex-overrides.md) to the subagent launch. Pass this skill's arguments with `--effort` consumed at launch, plus `--no-codex` and the default branch, tell it to run the review itself, never through another subagent, and to stay read-only, and relay its report.
+1. **This session**, with `--no-codex` implied, when neither of the above is available. Apply the [Codex override rule](./references/codex-overrides.md) to this session's review.
 
 Beyond what `./references/codex-exec.md` asks the report to say, name why each earlier choice did not run. The Codex run reports `Session could write: no` because its sandbox could not write; a subagent or this session reports what held for it. `--run-checks` skips Codex, because its sandbox blocks the writes most test runners make.
+
+Include the accounting required by the [Codex override rule](./references/codex-overrides.md) alongside the plain-text report. Apply it before returning a passing delegated reply and retain it when falling back after a failed attempt.
 
 ## Workflow
 

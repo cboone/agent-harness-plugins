@@ -53,9 +53,9 @@ With no scope argument, a branch with an open PR offers its body (default) or br
 
 `trim-text branch` handles prose and source comments together, selecting a profile per file. `trim-text branch --profile code-comments` selects comments only, using the verified remote default branch. This is also the no-argument scope of the compatible `trim-comments` alias. A single named comment stays limited to that comment.
 
-`--profile` overrides the profile detected from the input. `--dry-run` reports the proposed changes without editing anything. `--no-commit` edits files and verifies them but leaves the edits uncommitted. `--no-codex` classifies file paths in the current session instead of through Codex.
+`--profile` overrides the profile detected from the input. `--dry-run` reports the proposed changes without editing anything. `--no-commit` edits files and verifies them but leaves the edits uncommitted. `--effort <level>` overrides the configured reasoning effort for standalone Codex dry runs. `--no-codex` classifies file paths in the current session instead of through Codex.
 
-For Codex proposals, the skill supplies the `trim-text` profile, `gpt-6.1-sol`, `low` effort and an 872k context window. The runner maps the profile to `read-only` and sets `approval_policy="never"` and `web_search="disabled"`. Configured MCP servers can still reach the network. The current session checks proposals before applying them. Proposals for PR and issue bodies and pasted text run in the current session. In a Codex session, or if the standalone run is unavailable or fails a completion check, the current session classifies the text and reports that path.
+For Codex proposals, the skill supplies the `trim-text` profile. Codex resolves the model, effort and window. An explicit `--effort` overrides the configured effort. The runner maps the profile to `read-only` and sets `approval_policy="never"` and `web_search="disabled"`. Configured MCP servers can still reach the network. The current session checks proposals before applying them. Proposals for PR and issue bodies and pasted text run in the current session. In a Codex session, or if the standalone run is unavailable or fails a completion check, the current session classifies the text and reports that path.
 
 ## Recommended Permissions
 
