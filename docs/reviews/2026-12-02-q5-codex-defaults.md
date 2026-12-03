@@ -79,3 +79,18 @@ Signed merge `ea7c380c80a0adcfa5c0f5bd8dc24ac233c6c929` incorporates `origin/mai
 The three documents named above ran once each on the clean merge head under one heavy lock. All three `make test-scrut` invocations exited 0, with one passing Scrut case each. The 1-, 5- and 15-minute load averages were 7.18, 7.02 and 7.23 at 11:00:00 PM EST and 8.41, 7.48 and 7.35 at 11:03:45 PM EST on 2026-12-02. The original brief cited load near 13 shortly after the earlier run. The rerun logs are in `/tmp/q5-sync.F1ElSL/`.
 
 The policy sets 60 seconds per baseline, red or restored-green check phase, including cleanup reserves. The outer document driver has a 300-second budget. The original assertion read step fields from the top-level plant report, where those fields are absent. Its elapsed time and load do not establish which phase failed or why. On failure, `retain=True` writes the full report, but the default location is inside Scrut's temporary tree and Scrut removes it. The rerun set `CHECKED_PLANT_DIAGNOSTICS_DIR` outside that tree. The passing cases produced no failure reports.
+
+## Final validation and tidy
+
+Validation ran on `976c818b6362c71a29c4184bf9e31e93b604f94b`, tree `9da3502ec298519f8506de436d0456925ff6aae6`. The compatibility fixture preserves main's encoding and adds the branch's row.
+
+- `make lint`, exit 0.
+- `make validate`, exit 0.
+- `make build`, exit 0. Generated drift check, exit 0.
+- `check-versions`, exit 0. Five versions advanced and the catalog covered all 61 plugin directories.
+- `make test-all`, exit 0 under the heavy lock. All 154 Scrut documents passed, including partitions 10, 26 and 30.
+- `checked-plant run`, exit 0 under the same lock. The evidence check exited 0. All 59 plants reached their named assertions, the one control passed, all 60 restored checks passed, and the inputs were unchanged.
+
+The stage exits come from `/tmp/q5-sync.F1ElSL/validation-summary.log`. The verified plant receipt is `/tmp/q5-sync.F1ElSL/plants/results.json`. The outer logging wrapper exited 2 after the verified checks and lock release. An edit to its script while it was queued caused Bash to read a stray `return` after the locked command. The individual stage exits and receipt were verified separately.
+
+The local backup `feat/codex-model-default-pre-tidy` retains the validated head and signed merge. The branch was rebuilt from the pinned main commit as signed feature, test and documentation commits. The exact-tree comparison against the backup exited 0 at `c239fe7e4e7d0eee6ef01db53b43cfa8cb9f89d1`. This ledger update is the only subsequent tree change. Step 6 remains with the conductor.
