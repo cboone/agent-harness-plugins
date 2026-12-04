@@ -68,7 +68,7 @@ A skill or command runs with this session's own tools, so nothing structural sto
 
 For `--reviewer codex`, resolve `scripts/run-codex-review` from this skill's installed plugin directory. Pass the `direct` profile, which the runner maps to the `read-only` sandbox. The loop specifies `gpt-6.1-sol`, `high` and `872000` for model, effort and context window. Record those settings with the round.
 
-1. Capture the round using the original base, pinned to its full commit SHA. Require committed coverage, a nonempty literal membership containing only committed paths, and normalized and raw trees that match the HEAD tree. If the runner cannot reproduce the scope, obtain caller authorization for a committed checkpoint and recapture, or report that the selected direct reviewer could not cover the round. Use a different reviewer only when the caller selects it, in a separate run.
+1. Capture the round using the original base, pinned to its full commit SHA. Require committed coverage, a nonempty literal membership containing only committed paths, and a raw tree that matches the HEAD tree. If the runner cannot reproduce the scope, obtain caller authorization for a committed checkpoint and recapture, or report that the selected direct reviewer could not cover the round. Use a different reviewer only when the caller selects it, in a separate run.
 1. From the source worktree, run:
 
    ```bash
