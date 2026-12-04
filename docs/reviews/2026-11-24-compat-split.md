@@ -7,29 +7,29 @@ tracked `*-plants.json` files at `1f87b1c0`. The audit followed each of the 11
 checked-runner manifests' check scripts and test dispatch. The other seven files
 are historical result records without runnable baselines.
 
-- `2026-11-05-733-load-timeouts-plants.json` needs its own manifest and the
+- `docs/reviews/2026-11-05-733-load-timeouts-plants/2026-11-05-733-load-timeouts-plants.json` needs its own manifest and the
   compatibility data to exercise its three verdict rows. The earlier baseline passed
   in 38.216 s with only the remaining declared inputs and that single manifest.
   The ten other manifests served the inventory. The detector inputs also fed
   the load-timeout baseline's audit of detector waits. The isolated copy no
   longer audits the notification reader detectors' waits. The full-checkout
   audit still covers those waits.
-- `2026-11-24-779-verdicts-plants.json` adds a second caller. Its baseline
-  exercises the three verdict rows for `review-scope-plants.json` in a
+- `docs/reviews/2026-11-24-compat-split/2026-11-24-779-verdicts-plants.json` adds a second caller. Its baseline
+  exercises the three verdict rows for `docs/reviews/review-scope-727/review-scope-plants.json` in a
   single-manifest copy.
 
 The eight manifests added by PR 778 were removed from that input list.
 
-- `2026-11-07-installed-checklist-drift-plants.json`
-- `2026-11-07-repourl-stated-check-plants.json`
-- `2026-11-07-reviewer-confirmation-plants.json`
-- `2026-11-08-load-bounds-clock-real-grace-clock-plants.json`
-- `2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json`
-- `2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json`
-- `2026-11-08-load-bounds-readers-early-reader-1-plants.json`
-- `2026-11-08-load-bounds-readers-early-reader-5-plants.json`
+- `docs/reviews/2026-11-07-installed-checklist-drift-plants/2026-11-07-installed-checklist-drift-plants.json`
+- `docs/reviews/2026-11-07-repourl-stated-check-plants/2026-11-07-repourl-stated-check-plants.json`
+- `docs/reviews/2026-11-07-reviewer-confirmation-plants/2026-11-07-reviewer-confirmation-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-clock-real-grace-clock-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-readers-early-reader-1-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-readers-early-reader-5-plants.json`
 
-`review-scope-plants.json` and `review-validity-policy-plants.json` were also
+`docs/reviews/review-scope-727/review-scope-plants.json` and `docs/reviews/review-scope-727/review-validity-policy-plants.json` were also
 removed. The supporting inputs removed were the installed-checklist
 check and detector, the repository-URL check, the reviewer-confirmation check,
 the three load-bounds check scripts, and `tests/notification_load_test.py`.
@@ -121,13 +121,13 @@ The filename search covered `tests/`, all `*-plants.json` files and
 following copy sites. Test launchers, input data with recorded tracebacks,
 and fixture-limit source reads do not materialize those files.
 
-| Copy site                                                                       | Discovery dependency                                                                                   |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `tests/checked_plant_test.py` runner guards staging and manifest `inputs`       | Added the module to both through the shared support tuple.                                             |
-| `tests/checked_gate_test.py` gate guard `sources` and derived manifest `inputs` | Added the module for the `plant-regressions.py` copy. The same map copies the gate's `regressions.py`. |
-| `2026-11-05-733-load-timeouts-plants.json` `inputs`                             | Already includes the module.                                                                           |
-| `2026-11-24-779-verdicts-plants.json` `inputs`                                  | Already includes the module.                                                                           |
-| `2026-11-24-779-inventory-plants.json` `inputs`                                 | Already includes the module.                                                                           |
+| Copy site                                                                                            | Discovery dependency                                                                                   |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `tests/checked_plant_test.py` runner guards staging and manifest `inputs`                            | Added the module to both through the shared support tuple.                                             |
+| `tests/checked_gate_test.py` gate guard `sources` and derived manifest `inputs`                      | Added the module for the `plant-regressions.py` copy. The same map copies the gate's `regressions.py`. |
+| `docs/reviews/2026-11-05-733-load-timeouts-plants/2026-11-05-733-load-timeouts-plants.json` `inputs` | Already includes the module.                                                                           |
+| `docs/reviews/2026-11-24-compat-split/2026-11-24-779-verdicts-plants.json` `inputs`                  | Already includes the module.                                                                           |
+| `docs/reviews/2026-11-24-compat-split/2026-11-24-779-inventory-plants.json` `inputs`                 | Already includes the module.                                                                           |
 
 The discovery module imports only the standard library. Both nested tests
 exited 1 at `812079cc` with `ModuleNotFoundError` in their retained baseline
@@ -148,7 +148,7 @@ the fix's parent reverted only the recipe change. The rerun left
 `checked_manifest_discovery.cpython-313.pyc`.
 
 The two output plants change one captured stream each on the
-`review-scope-plants.json` baseline, leaving its recorded exit at 0.
+`docs/reviews/review-scope-727/review-scope-plants.json` baseline, leaving its recorded exit at 0.
 `matches` concatenates stdout and stderr, then checks all required
 substrings and rejects any forbidden substring. The two rows above cover
 both predicates. The old verdict check ran on `origin/main` at `1f87b1c0`.

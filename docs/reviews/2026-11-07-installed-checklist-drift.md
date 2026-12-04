@@ -69,17 +69,17 @@ The actual error function replaces the substitute, so its prefix and error
 counter remain the production implementation. No other callback copy remains.
 Search evidence: `/Users/ctm/.local/state/codex-mailboxes/tooling/499-installed-checklist-drift/evidence/callback-site-audit.txt`.
 
-| File                                                                                    | Sites checked, including unchanged sites                                                                                      |
-| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `bin/validate-plugins`                                                                  | Real error function, rule 19/20/22 annotation relays, installed-body loop; no callback replacement                            |
-| `tests/fixtures/validate-plugin-fixture`                                                | Installed scenarios, generator wrappers and grep/awk error doubles; no error callback; tool error exits remain contract-valid |
-| `tests/scrut/validate-plugins-skills.md`                                                | Existing and added exact diagnostic prefixes; absent-directory coverage stays in the catalog case                             |
-| `docs/reviews/2026-11-07-installed-checklist-drift-plants/check.bash`                   | Real error-function and rule extraction, nonempty guards, explicit verdict                                                    |
-| `2026-11-07-installed-checklist-drift-plants.json`                                      | Exact green diagnostic and assertion marker, red assertion marker, complete input list                                        |
-| `docs/reviews/2026-11-07-installed-checklist-drift-plants/remove-body-comparison.patch` | Only the production body comparison is removed                                                                                |
-| `docs/plans/todo/2026-11-07-installed-checklist-drift.md`                               | Filename mapping and current/absent/stale/pin/orphan claims map to fixture scenarios                                          |
-| `docs/plugin-development.md`                                                            | Installed-body and repair claims map to the same fixture scenarios                                                            |
-| `docs/reviews/2026-11-07-installed-checklist-drift.md`                                  | Superseded callback evidence withdrawn; final-tree proof remains required                                                     |
+| File                                                                                                        | Sites checked, including unchanged sites                                                                                      |
+| ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `bin/validate-plugins`                                                                                      | Real error function, rule 19/20/22 annotation relays, installed-body loop; no callback replacement                            |
+| `tests/fixtures/validate-plugin-fixture`                                                                    | Installed scenarios, generator wrappers and grep/awk error doubles; no error callback; tool error exits remain contract-valid |
+| `tests/scrut/validate-plugins-skills.md`                                                                    | Existing and added exact diagnostic prefixes; absent-directory coverage stays in the catalog case                             |
+| `docs/reviews/2026-11-07-installed-checklist-drift-plants/check.bash`                                       | Real error-function and rule extraction, nonempty guards, explicit verdict                                                    |
+| `docs/reviews/2026-11-07-installed-checklist-drift-plants/2026-11-07-installed-checklist-drift-plants.json` | Exact green diagnostic and assertion marker, red assertion marker, complete input list                                        |
+| `docs/reviews/2026-11-07-installed-checklist-drift-plants/remove-body-comparison.patch`                     | Only the production body comparison is removed                                                                                |
+| `docs/plans/todo/2026-11-07-installed-checklist-drift.md`                                                   | Filename mapping and current/absent/stale/pin/orphan claims map to fixture scenarios                                          |
+| `docs/plugin-development.md`                                                                                | Installed-body and repair claims map to the same fixture scenarios                                                            |
+| `docs/reviews/2026-11-07-installed-checklist-drift.md`                                                      | Superseded callback evidence withdrawn; final-tree proof remains required                                                     |
 
 The changed production comparison is the committed plant target. Prose claims
 about stale bodies map to `installed-stale` and the comparison-removal plant;

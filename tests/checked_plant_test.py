@@ -134,6 +134,146 @@ class RunnerTests(unittest.TestCase):
         self.render()
         self.assertEqual(self.ledger.read_text().count(runner.BEGIN), 1)
 
+    def repository_manifest(self):
+        self.init_repository(self.root)
+        self.path = self.root / "docs" / "reviews" / "plants.json"
+        self.path.parent.mkdir(parents=True)
+        self.manifest["input_base"] = "repository"
+
+    def test_nested_manifest_resolves_repository_inputs(self):
+        self.repository_manifest()
+        foreign = self.root / "foreign"
+        foreign.mkdir()
+        self.init_repository(foreign)
+        for name in self.manifest["inputs"]:
+            shutil.copy2(self.root / name, foreign / name)
+        (foreign / self.subject.name).write_text("foreign subject\n")
+        with mock.patch.dict(os.environ, GIT_DIR=str(foreign / ".git"), GIT_WORK_TREE=str(foreign)):
+            result = self.execute()
+            self.assertEqual(self.code, 0, restart_diagnostic(result))
+            self.assertEqual(result["inputs"][self.subject.name]["sha256"],
+                             core.digest(self.subject.read_bytes()))
+            try:
+                code = self.render()
+            except ValueError as error:
+                self.fail(f"render could not verify repository inputs: {error}")
+        self.assertEqual(code, 0)
+
+    def test_repository_inputs_are_resolved_in_private_checks(self):
+        self.repository_manifest()
+        for source in (CORE, ROOT / "tests/checked_fixture_limits.py"):
+            shutil.copy2(source, self.root / source.name)
+        (self.root / "audit.py").write_text(
+            'import json\n'
+            'from pathlib import Path\n'
+            'import checked_core as core\n'
+            'from checked_fixture_limits import manifest_checks\n'
+            'root = Path.cwd()\n'
+            'path = root / "docs/reviews/plants.json"\n'
+            'rows = manifest_checks(root, path, json.loads(path.read_text()), core)\n'
+            'assert rows[0]["path"] == root / "check.sh", rows\n'
+        )
+        audit = "uv run --no-project --python 3.13 audit.py\n"
+        (self.root / "setup.sh").write_text(audit)
+        check = self.root / "check.sh"
+        check.write_text(audit + check.read_text())
+        self.manifest["inputs"].extend(["docs/reviews/plants.json", "audit.py", "checked_core.py",
+                                        "checked_fixture_limits.py"])
+        result = self.execute()
+        self.assertEqual(self.code, 0, restart_diagnostic(result))
+
+    def init_repository(self, root):
+        result = core.command(["git", "init", "-q"], root, 10, git_boundary=True)
+        self.assertEqual(result["exit_code"], 0, result["stderr"])
+
+    def test_invalid_input_base_is_refused(self):
+        for value in (None, ".", "Repository", "../..", False, ["repository"]):
+            with self.subTest(value=value):
+                self.manifest["input_base"] = value
+                result = self.execute()
+                self.assertEqual(self.code, 1, "invalid input_base was accepted")
+                self.assertIn('input_base must be "repository"', result["reason"])
+                self.assertFalse(result["inputs"])
+        del self.manifest["input_base"]
+        self.manifest["base"] = "../../.."
+        result = self.execute()
+        self.assertEqual(self.code, 1, "legacy base was accepted")
+        self.assertIn('use "input_base": "repository"', result["reason"])
+
+    def test_repository_input_base_requires_tree_context(self):
+        self.manifest["input_base"] = "repository"
+        unrelated = self.root / "unrelated"
+        unrelated.mkdir()
+        with mock.patch.dict(os.environ, CHECKED_PLANT_SUBJECT=str(unrelated.resolve())):
+            result = self.execute()
+        self.assertEqual(self.code, 1, restart_diagnostic(result))
+        self.assertIn("requires a Git checkout or private plant copy", result["reason"])
+        self.assertFalse(result["inputs"])
+
+    def test_repository_discovery_retains_git_diagnostic(self):
+        self.manifest["input_base"] = "repository"
+        failure = subprocess.CompletedProcess(
+            ["git", "rev-parse", "--show-toplevel"], 128, stderr=b"fatal: bad config line 2\n"
+        )
+        with mock.patch.object(core, "launch", return_value=failure):
+            result = self.execute()
+        self.assertEqual(self.code, 1)
+        self.assertIn("bad config line 2", result["reason"])
+        self.assertFalse(result["inputs"])
+
+    def test_undeclared_base_outside_checkout_still_works(self):
+        result = self.execute()
+        self.assertEqual(self.code, 0, "scratch manifest lost its default input base: " + restart_diagnostic(result))
+        self.assertEqual(self.render(), 0)
+
+    def test_base_target_must_match_the_validated_directory(self):
+        original = self.root.resolve()
+        replacement = self.root / "replacement"
+        replacement.mkdir()
+        alias = self.root / "alias"
+        alias.symlink_to(original, target_is_directory=True)
+        real_resolve = Path.resolve
+
+        def redirect(path, *args, **kwargs):
+            resolved = real_resolve(path, *args, **kwargs)
+            if path == alias:
+                self.assertEqual(resolved, original)
+                alias.unlink()
+                alias.symlink_to(replacement, target_is_directory=True)
+            return resolved
+
+        with mock.patch.object(Path, "resolve", redirect):
+            with self.assertRaisesRegex(ValueError, "input base changed during resolution"):
+                core.plant_input_base(alias / "plants.json", self.manifest)
+
+    def test_run_uses_one_verified_base_for_both_fingerprints(self):
+        self.repository_manifest()
+        original = self.root.resolve()
+        read = runner.read_regular
+
+        def trace_read(path, **kwargs):
+            if path.name in self.manifest["inputs"] and path.is_relative_to(original):
+                self.assertEqual(kwargs["root"], original)
+                self.assertIs(kwargs["resolve_root"], False)
+            return read(path, **kwargs)
+
+        with mock.patch.object(runner, "plant_input_base", wraps=core.plant_input_base) as resolve_base, \
+             mock.patch.object(runner, "read_regular", side_effect=trace_read):
+            result = self.execute()
+        self.assertEqual(self.code, 0, restart_diagnostic(result))
+        resolve_base.assert_called_once()
+
+    def test_render_protects_the_base_used_to_verify_inputs(self):
+        self.repository_manifest()
+        self.execute()
+        self.assertEqual(self.code, 0)
+        for name in self.manifest["inputs"]:
+            shutil.copy2(self.root / name, self.path.parent / name)
+        self.status = self.subject
+        with mock.patch.object(runner, "plant_input_base", wraps=core.plant_input_base) as resolve_base:
+            self.assertIn("cannot overwrite evidence or inputs", self.refused())
+        resolve_base.assert_called_once()
+
     def test_git_budget_and_execution_plan(self):
         default = runner.execution_plan(dict(timeout=13))
         self.assertEqual([step["timeout"] for step in default if step["kind"] == "git"], [13, 13, 13])

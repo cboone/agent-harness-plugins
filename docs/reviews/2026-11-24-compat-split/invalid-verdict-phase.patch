@@ -5,7 +5,7 @@ index 26bee8b..e311dc3 100644
 @@ -49,7 +49,7 @@
      },
      {
-       "manifest": "review-scope-plants.json",
+       "manifest": "docs/reviews/review-scope-727/review-scope-plants.json",
 -      "phase": "baseline",
 +      "invalid_phase": "baseline",
        "wanted": {

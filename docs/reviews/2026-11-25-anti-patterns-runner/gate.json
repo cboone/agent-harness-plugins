@@ -11,9 +11,9 @@
       "inputs": ["tree"]
     },
     {
-      "argv": ["bash", "-euo", "pipefail", "-c", "out=$(mktemp -d \"${TMPDIR:-/tmp}/738-plant.XXXXXXXX\")\nprintf 'Plant results: %s\\n' \"$out\"\nuv run --script plugins/plant-defects/scripts/checked-plant run \"$1\" \"$out/results\"", "738", "2026-11-25-anti-patterns-runner-plants.json"],
+      "argv": ["bash", "-euo", "pipefail", "-c", "out=$(mktemp -d \"${TMPDIR:-/tmp}/738-plant.XXXXXXXX\")\nprintf 'Plant results: %s\\n' \"$out\"\nuv run --script plugins/plant-defects/scripts/checked-plant run \"$1\" \"$out/results\"", "738", "docs/reviews/2026-11-25-anti-patterns-runner/2026-11-25-anti-patterns-runner-plants.json"],
       "timeout": 120,
-      "inputs": ["tree", "2026-11-25-anti-patterns-runner-plants.json", "plugins/plant-defects/scripts/checked-plant", "plugins/plant-defects/scripts/checked_core.py"]
+      "inputs": ["tree", "docs/reviews/2026-11-25-anti-patterns-runner/2026-11-25-anti-patterns-runner-plants.json", "plugins/plant-defects/scripts/checked-plant", "plugins/plant-defects/scripts/checked_core.py"]
     },
     {
       "argv": ["make", "test-all"],

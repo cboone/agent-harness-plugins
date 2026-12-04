@@ -10,7 +10,7 @@ The installed `review-pr-with-codex` 2.4.0 helper `scripts/codex-aspects` starts
 - Step 4, lint and validation: pending. The final lint pass, `make test-all`, version check and 59 plants plus one control have no result from this run. The brief reports earlier build checks and interrupted heavy-lock admission.
 - Step 5, tidy: pending. The review input tree is preserved by the original signed commits.
 
-No reviewer findings were taken or recorded. Both review loops are unstarted and have no review end state. No branch design calls were made. The [branch audit](2026-12-02-q5-codex-defaults-audit.md) and [plant manifest](../../2026-12-02-q5-codex-defaults-plants.json) carry the existing coverage inventory. Step 6 belongs to the conductor.
+No reviewer findings were taken or recorded. Both review loops are unstarted and have no review end state. No branch design calls were made. The [branch audit](2026-12-02-q5-codex-defaults-audit.md) and [plant manifest](../../docs/reviews/2026-12-02-q5-codex-defaults-plants/2026-12-02-q5-codex-defaults-plants.json) carry the existing coverage inventory. Step 6 belongs to the conductor.
 
 ## Step 1 retry and stop
 

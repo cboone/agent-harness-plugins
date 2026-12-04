@@ -18,14 +18,14 @@ it discovers to the paths recorded in `tests/data/checked-verdict-compatibility.
 The test's expected inventory grew after #733, while the manifest's original
 copied input list omitted eight of those files.
 
-- `2026-11-07-installed-checklist-drift-plants.json`
-- `2026-11-07-repourl-stated-check-plants.json`
-- `2026-11-07-reviewer-confirmation-plants.json`
-- `2026-11-08-load-bounds-clock-real-grace-clock-plants.json`
-- `2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json`
-- `2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json`
-- `2026-11-08-load-bounds-readers-early-reader-1-plants.json`
-- `2026-11-08-load-bounds-readers-early-reader-5-plants.json`
+- `docs/reviews/2026-11-07-installed-checklist-drift-plants/2026-11-07-installed-checklist-drift-plants.json`
+- `docs/reviews/2026-11-07-repourl-stated-check-plants/2026-11-07-repourl-stated-check-plants.json`
+- `docs/reviews/2026-11-07-reviewer-confirmation-plants/2026-11-07-reviewer-confirmation-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-clock-real-grace-clock-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-readers-early-reader-1-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-readers-early-reader-5-plants.json`
 
 With those manifests present, the compatibility test passed and the baseline
 reached `test_plant_fixture_execution_covers_declared_detector_waits`. Its
