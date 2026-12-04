@@ -120,10 +120,39 @@ def relative(value):
     return path
 
 
+def plant_input_base(path, manifest):
+    require("base" not in manifest, 'use "input_base": "repository" instead of "base"')
+    directory = path.parent
+    if "input_base" in manifest:
+        require(manifest["input_base"] == "repository", 'input_base must be "repository"')
+        # Checks can run before the private subject has Git metadata.
+        private_root = os.environ.get("CHECKED_PLANT_SUBJECT")
+        if private_root and directory.resolve(strict=True).is_relative_to(private_root):
+            directory = Path(private_root)
+        else:
+            env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+            env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+            result = launch(["git", "rev-parse", "--show-toplevel"], cwd=directory, env=env,
+                            deadline=deadline_after(IO_LIMIT), synchronous=True, capture_output=True)
+            if result.returncode != 0:
+                error = subprocess.CalledProcessError(result.returncode, result.args, stderr=result.stderr)
+                raise ValueError('input_base "repository" requires a Git checkout or private plant copy at '
+                                 f'{directory}: {failure_cause(error)}')
+            directory = Path(os.fsdecode(result.stdout.removesuffix(b"\n")))
+    resolved = directory.resolve(strict=True)
+    # Traversing '/.' also checks the final directory's search permission.
+    actual = os.stat(os.path.join(directory, "."))
+    require(os.path.samestat(actual, resolved.stat()), "input base changed during resolution")
+    return resolved
+
+
 @contextmanager
-def regular_file(path, *, root=None, reserve=False, write=False, read=True, lock=None, deadline=None, offset=0):
-    current = path.parent.resolve() if root is None else root.resolve()
-    parts = (path.name,) if root is None else path.relative_to(root).parts
+def regular_file(path, *, root=None, resolve_root=True, reserve=False, write=False, read=True, lock=None, deadline=None, offset=0):
+    if root is None:
+        current, parts = path.parent.resolve(), (path.name,)
+    else:
+        current = root.resolve() if resolve_root else root
+        parts = path.relative_to(root).parts
     for part in parts:
         current = current / part
         require(not current.is_symlink(), "symlinked input paths are unsupported: " + str(path))
@@ -168,8 +197,9 @@ def regular_file(path, *, root=None, reserve=False, write=False, read=True, lock
         raise ValueError(failure_cause(error)) from error
 
 
-def read_regular(path, *, root=None, lock=False, deadline=None):
-    with regular_file(path, root=root, lock=fcntl.LOCK_SH if lock else None, deadline=deadline) as (_, data, mode, _):
+def read_regular(path, *, root=None, resolve_root=True, lock=False, deadline=None):
+    with regular_file(path, root=root, resolve_root=resolve_root, lock=fcntl.LOCK_SH if lock else None,
+                      deadline=deadline) as (_, data, mode, _):
         return data, mode
 
 

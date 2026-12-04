@@ -108,6 +108,12 @@ The practice and every measurement quoted in these references come from two of t
 
 Related plugins in this catalog: `write-lean-code` for the compile-time API regression case, `write-scrut-tests` for snapshot assertions that can stop discriminating, `set-up-ci` for the gates these controls are attached to, and `review-branch`, where a plant table is what a reviewer should be looking for.
 
+## Manifest paths
+
+The only accepted setting, `"input_base": "repository"`, resolves inputs from the
+checkout's Git root or the private copy's root. Omit `input_base` to use the manifest
+directory, including outside a checkout.
+
 ## Supervision budgets
 
 The runner's manifest supports `timeout` for setup/check execution and optional
