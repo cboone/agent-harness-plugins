@@ -265,6 +265,7 @@ function main() {
     *) ;;
   esac
   [[ $# -eq 9 ]] || die 2 'usage: run-codex-review --prepare | [--preflight|--verify] PROFILE HEAD PROMPT SHA256 SCOPE MODEL EFFORT WINDOW CAPTURE'
+  # Empty settings defer to Codex. Keep the positional interface for all profiles.
   local profile="${1}" head="${2}" prompt_path="${3}" prompt_sha="${4}" scope="${5}"
   local model="${6}" effort="${7}" window="${8}" capture_arg="${9}"
 
@@ -286,9 +287,9 @@ function main() {
     direct | trim-comments | trim-text) ;;
     *) die 2 'invalid review profile' ;;
   esac
-  [[ "${model}" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ &&
-    "${effort}" =~ ^(none|minimal|low|medium|high|xhigh)$ &&
-    "${window}" =~ ^[1-9][0-9]{0,8}$ &&
+  [[ (-z "${model}" || "${model}" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$) &&
+    (-z "${effort}" || "${effort}" =~ ^(none|minimal|low|medium|high|xhigh)$) &&
+    (-z "${window}" || "${window}" =~ ^[1-9][0-9]{0,8}$) &&
     "${prompt_sha}" =~ ^[0-9a-f]{64}$ ]] || die 2 'invalid review settings'
 
   local source_root root
@@ -426,6 +427,11 @@ function main() {
       --config 'sandbox_workspace_write.exclude_tmpdir_env_var=true'
       --config 'sandbox_workspace_write.exclude_slash_tmp=true')
   fi
+  local settings_args=()
+  if [[ -n "${model}" ]]; then settings_args+=(--model "${model}"); fi
+  if [[ -n "${effort}" ]]; then settings_args+=(--config "model_reasoning_effort=\"${effort}\""); fi
+  if [[ -n "${window}" ]]; then settings_args+=(--config "model_context_window=${window}"); fi
+
   local child='' child_exit record_status=0 reply_sha staged_sha
   fresh_outputs reply events.jsonl codex.stderr || die 2 'launch outputs must be fresh'
   [[ "${operation}" != preflight ]] || return 0
@@ -443,9 +449,7 @@ function main() {
       --config 'approval_policy="never"' \
       --config 'web_search="disabled"' \
       --ephemeral --json \
-      --model "${model}" \
-      --config "model_reasoning_effort=\"${effort}\"" \
-      --config "model_context_window=${window}" \
+      ${settings_args[@]+"${settings_args[@]}"} \
       ${schema_args[@]+"${schema_args[@]}"} \
       --output-last-message "${STAGING}/reply" \
       -- "${prompt}" \

@@ -1,0 +1,7 @@
+--- a/plugins/trim-text/skills/trim-text/SKILL.md
++++ b/plugins/trim-text/skills/trim-text/SKILL.md
+@@ -152,3 +152,3 @@
+
+-- Apply the [Codex override rule](./references/codex-overrides.md) to the standalone dry run.
++- Use the configured reasoning effort.
+ - Arguments: the root-relative files step 1 kept, each quoted, then `--profile <name>` when the user gave one, then `--dry-run`.

@@ -69,16 +69,16 @@ Before editing, four independent read-only cleanup reviewers cover reuse, simpli
 /review-pr-with-codex [aspects...|all] [--base <ref>] [--model <model>] [--effort <level>] [--window <tokens>]
 ```
 
-| Option              | Description                                                                                                                     |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `aspects...`        | Any of `code`, `errors`, `tests`, `comments`, `types`, `simplify`; named aspects always run                                     |
-| `all`               | Every aspect that applies to the change; the default                                                                            |
-| `--base <ref>`      | Take the merge base with this ref instead of with the default branch                                                            |
-| `--model <model>`   | Codex model for every aspect; default `gpt-6.1-sol`                                                                             |
-| `--effort <level>`  | Codex reasoning effort for every aspect; default `high`                                                                         |
-| `--window <tokens>` | Codex context window (`model_context_window`) for every aspect; default `872000`; set it too when `--model` names another model |
+| Option              | Description                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| `aspects...`        | Any of `code`, `errors`, `tests`, `comments`, `types`, `simplify`; named aspects always run |
+| `all`               | Every aspect that applies to the change; the default                                        |
+| `--base <ref>`      | Take the merge base with this ref instead of with the default branch                        |
+| `--model <model>`   | Override the model Codex resolves from configuration for every aspect                       |
+| `--effort <level>`  | Override the configured Codex reasoning effort for every aspect.                            |
+| `--window <tokens>` | Override the context window (`model_context_window`) for every aspect                       |
 
-The skill specifies the model, effort and window for each standalone run. The aspect helper forwards these settings, using the skill's defaults for omitted options. Reviews started in Codex use subagents, which keep session settings where the harness cannot override them. The report names the settings applied.
+Standalone runs inherit Codex's configured settings. Model, effort and window overrides apply to every run, including cleanup, simplification and final review. Standalone runs pass each supplied override to `codex exec`. Native launches apply each override the harness supports. The report names any requested setting the run could not apply and gives the settings used when known.
 
 ## Recommended Permissions
 
@@ -99,7 +99,7 @@ If you already have a `permissions.allow` array, merge these entries into it. Re
 - "review pr with codex": every applicable read-only review aspect
 - "/review-pr-with-codex all simplify": review, then explicitly authorized simplification, validation and final review
 - "/review-pr-with-codex code errors": only the code and error-handling aspects
-- "/review-pr-with-codex tests --effort medium": the tests aspect at lower effort, for a faster run
+- "/review-pr-with-codex tests --effort medium": the tests aspect at medium effort
 - "/review-pr-with-codex --base release/2.0": review against a release branch
 
 ## Attribution

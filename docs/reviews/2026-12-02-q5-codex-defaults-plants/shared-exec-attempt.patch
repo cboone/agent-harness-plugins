@@ -1,0 +1,9 @@
+--- a/plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md
++++ b/plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md
+@@ -1,5 +1,5 @@
+ # Running a committed review through Codex
+
+-Use this path in a Git worktree when the skill allows Codex, `--no-codex` is absent, and the bundled runner and its dependencies, including Perl, are available. The calling skill specifies the profile and any explicit model, reasoning effort and context window overrides. Follow the [Codex override rule](./codex-overrides.md) for the standalone attempt and for any fallback. The runner forwards only supplied settings and maps every report profile to `read-only` and `simplify` to `workspace-write`.
++Use this path in a Git worktree when the skill allows Codex, `--no-codex` is absent, and the bundled runner and its dependencies, including Perl, are available. The calling skill specifies the profile and any explicit model, reasoning effort and context window overrides. The runner forwards only supplied settings and maps every report profile to `read-only` and `simplify` to `workspace-write`.
+
+ ## Artifact and source boundaries

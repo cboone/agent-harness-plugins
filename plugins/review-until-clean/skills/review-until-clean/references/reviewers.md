@@ -66,7 +66,7 @@ A skill or command runs with this session's own tools, so nothing structural sto
 
 ### Direct Codex
 
-For `--reviewer codex`, resolve `scripts/run-codex-review` from this skill's installed plugin directory. Pass the `direct` profile, which the runner maps to the `read-only` sandbox. The loop specifies `gpt-6.1-sol`, `high` and `872000` for model, effort and context window. Record those settings with the round.
+For `--reviewer codex`, resolve `scripts/run-codex-review` from this skill's installed plugin directory. Pass the `direct` profile, which the runner maps to the `read-only` sandbox. Leave the model, effort and context window arguments empty and let Codex resolve its settings. Follow the [Codex override rule](./codex-overrides.md) when recording the round's effective settings from its diagnostics.
 
 1. Capture the round using the original base, pinned to its full commit SHA. Require committed coverage, a nonempty literal membership containing only committed paths, and normalized and raw trees that match the HEAD tree. If the runner cannot reproduce the scope, obtain caller authorization for a committed checkpoint and recapture, or report that the selected direct reviewer could not cover the round. Use a different reviewer only when the caller selects it, in a separate run.
 1. From the source worktree, run:
@@ -77,12 +77,12 @@ For `--reviewer codex`, resolve `scripts/run-codex-review` from this skill's ins
 
    Continue only on exit 0 with a single physical absolute directory in stdout. Use that directory as the literal value of `tmp` in later commands. Record its identity with `input_id="$("${runner}" --artifact identity "${tmp}" '')"` and require exit 0 before writing.
 
-1. Stream the scope and prompt to `"${runner}" --artifact write "${tmp}" "${input_id}" scope.json` and the same command with `prompt.md`. Require zero exits from each producer and writer. The scope includes the full `base`, literal `paths` from round membership and `pr_body: false`. The prompt includes the full HEAD, base and literal membership and requests a complete prose report on the range from the runner's current checkout, with locations for findings. Hash the finished prompt with `shasum -a 256` and use the first field as `prompt_sha`.
+1. Write the external `prompt.md` with the harness's file-edit tool. Include the full HEAD, base and literal membership and request a complete prose report on the range from the runner's current checkout, with locations for findings. Hash the finished prompt with `shasum -a 256` and use the first field as `prompt_sha`. Write the scope through `"${runner}" --artifact write "${tmp}" "${input_id}" scope.json`, requiring zero exits from the producer and writer. The scope includes the full `base`, literal `paths` from round membership and `pr_body: false`.
 1. Run the following from the source worktree. Record the status and keep runner diagnostics and Codex stderr and JSONL with the round.
 
 ```bash
 args=(direct "${head}" "${tmp}/prompt.md" "${prompt_sha}" "${tmp}/scope.json"
-  "${model}" "${effort}" "${window}" "${tmp}/capture")
+  '' '' '' "${tmp}/capture")
 "${runner}" "${args[@]}" > "${tmp}/receipt.out" &&
   receipt="$(cat "${tmp}/receipt.out")" &&
   [[ "${receipt}" == "${tmp}/capture/receipt.json" ]] &&

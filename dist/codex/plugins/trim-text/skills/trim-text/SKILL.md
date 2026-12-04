@@ -4,7 +4,7 @@ description: >-
   Trim prose and code comments: the point first, then the minimum why. Use for
   "trim this text", "tighten the PR body", "trim comments", or text that is
   too long or jargony; not for PR review comments or general code cleanup.
-argument-hint: "[paths...|branch|pr|issue <n>] [--base <ref>] [--profile <name>] [--dry-run] [--no-commit] [--no-codex]"
+argument-hint: "[paths...|branch|pr|issue <n>] [--base <ref>] [--profile <name>] [--dry-run] [--no-commit] [--effort <level>] [--no-codex]"
 ---
 
 # Trim Text
@@ -23,6 +23,7 @@ The user may provide these options inline:
 - **--profile <name>**: `pr-and-issue-bodies`, `agent-instructions`, `code-comments`, or `none`. Overrides the detection in step 1.
 - **--dry-run**: Report proposed changes without editing, committing, or writing to GitHub: for files and PR or issue bodies, steps 4 to 6 are skipped. Pasted text and drafts still get the full rewrite, since step 4 edits nothing for them.
 - **--no-commit**: For paths, edit and verify but leave the edits uncommitted. By default the skill commits its edits to files, and it never pushes.
+- **--effort `<level>`**: Override the configured reasoning effort for standalone Codex runs
 - **--no-codex**: For paths, classify the units in this session rather than through a Codex dry run; see "Proposals through Codex".
 
 With `--profile code-comments` and no scope argument or named comment, use branch scope immediately, without a PR-body choice. For this comment-only scope, use the verified remote default branch unless `--base` was supplied. Otherwise, with no scope argument and no pasted text, resolve the current branch's matching PR using step 1. With one match, offer its body (default) or branch changes and wait for the scope choice. With no PR, default to branch changes. A failed lookup or multiple matches is not "no PR": ask for an explicit scope or reference. On a detached HEAD or outside a repository, ask for paths, a reference or text.
@@ -149,13 +150,17 @@ For paths and branch scope, Codex proposes the changes in a read-only dry run, a
 
 Record HEAD before step 1 resolves the file list and the profile. When [Running a committed review through Codex](./references/codex-exec.md) applies, use `${CLAUDE_PLUGIN_ROOT}/scripts/run-codex-review` with runner profile `trim-text`. If the placeholder was not substituted, resolve the installed skill's real directory and use `../../scripts/run-codex-review` from there. For a `trim-comments` handoff, use the runner path passed by that skill and runner profile `trim-comments`. Prepare the round with:
 
-- Model `gpt-6.1-sol`, effort `low` and window `872000`.
+- Apply the [Codex override rule](./references/codex-overrides.md) to the standalone dry run.
 - Arguments: the root-relative files step 1 kept, each quoted, then `--profile <name>` when the user gave one, then `--dry-run`.
 - This addition to the prompt: `Each path argument is one literal file name: expand it with :(literal) in place of :(glob).`
 - With branch scope, also pass the recorded merge base and changed-unit restriction in the prompt; explicitly say that path arguments do not expand the scope to whole files.
 - This addition: `Start the reply with a line "Files classified:" followed by every file you classified and its profile, one per line. Then give the step 7 table, with each before and after in full, never truncated or summarized, including units replaced together, and the file:line where each starts now; or, with nothing to change, the line: No changes proposed.`
 
-Verify the runner receipt before checking proposals. A finished reply holds the file list and then the table or that line; anything else fails the shape check. A reply that passes takes the place of steps 2 and 3 for the files it lists. Read every proposal against the current file, the standard above and the profile, keep the ones that hold, and reclassify the rest yourself; the session that edits owns the result, and "Preserve meaning" still applies to each one. Apply the current-code check above before retaining a dated fact, warning or temporary note. List every declined proposal with its reason, including proposals dropped as outside scope. Then reread the result as a whole, as step 3 ends, since keeping only some proposals can leave a dangling "this" or a list of one. Run steps 2 and 3 in this session for any of step 1's files the list leaves out, naming them in the report. Then continue from step 4, or, with `--dry-run`, report the checked proposals and declines. When Codex does not apply or its reply fails a check, report the reason and run steps 2 and 3 in this session for the original scope.
+Verify the runner receipt before checking proposals. A finished reply holds the file list and then the table or that line; anything else fails the shape check. A reply that passes takes the place of steps 2 and 3 for the files it lists. Read every proposal against the current file, the standard above and the profile, keep the ones that hold, and reclassify the rest yourself; the session that edits owns the result, and "Preserve meaning" still applies to each one. Apply the current-code check above before retaining a dated fact, warning or temporary note. List every declined proposal with its reason, including proposals dropped as outside scope. Then reread the result as a whole, as step 3 ends, since keeping only some proposals can leave a dangling "this" or a list of one. Run steps 2 and 3 in this session for any of step 1's files the list leaves out, naming them in the report.
+
+Apply the [Codex override rule](./references/codex-overrides.md) when this session checks standalone proposals or reclassifies declined proposals or omitted files. Then continue from step 4, or, with `--dry-run`, report the checked proposals and declines.
+
+When Codex does not apply or its reply fails a check, report the reason and run steps 2 and 3 in this session for the original scope. Apply the [Codex override rule](./references/codex-overrides.md) to this full fallback, including an explicit `--no-codex` run.
 
 ## Workflow
 
@@ -174,6 +179,8 @@ Text the branch moves or copies into new code or prose is the branch's own and i
 **Paths:** they are relative to the current working directory, like any command-line argument. Expand each one with `git ls-files -z --cached --others --exclude-standard --full-name -- ':(glob)<path>'`, which prints paths from the repository root. Split the output on NUL bytes only, never newlines. Keep paths in variables and pass each as one quoted argument, never interpolate a filename into command text. Run later commands from the root (`git rev-parse --show-toplevel`), and pass each path as one quoted argument (`"./$path"`). For `--profile code-comments`, drop every symlink and path through a symlinked directory before following any target. For other profiles, replace a symlink whose target (`realpath "./$path"`) is a regular file inside the repository with that target, made relative to the repository root again by removing the root's `realpath` and the `/` after it, so `CLAUDE.md` pointing at `AGENTS.md` trims `AGENTS.md`, and list each file once. Drop generated files, secret-bearing paths, any other symlink and anything reached through a symlinked directory, anything that is not a regular file, and binary files (`grep -Iq . "./$path"` fails). Keep source files for comment extraction rather than treating their code as prose. With `--profile code-comments`, drop prose documents and symlinks without following them; never descend into submodules. Before reading any content, drop secret-bearing paths, including paths that cannot be ruled out as credential stores without reading them; report only that secret-bearing files were skipped. Report a path that matches nothing or lies outside the repository and continue with the rest, then report the remaining file list before editing.
 
 Pick the profile per file from `--profile`, then from the continuation block's `Profile` line, or else from the scope: a PR or issue is `pr-and-issue-bodies`; a file listed under `agent-instructions` in the profile table is that profile; a source file is `code-comments`; anything else is `none`. For comment-only scope, skip prose documents instead of applying comment rules to them. For an explicit prose profile, skip source files rather than editing code as prose. If the file type or comment syntax is uncertain, flag it and leave it unchanged. Read each selected profile's reference file, and say which profile applied to each file in the report.
+
+For a named comment, PR body, issue body, pasted text or a parent draft, apply the [Codex override rule](./references/codex-overrides.md) to classification in this session.
 
 For paths and branch scope, then follow "Proposals through Codex", which says where to continue.
 
@@ -196,17 +203,19 @@ Then reread the result as a whole: removing units can leave a dangling "this", a
 
 ### 4. Apply
 
-**Text or a draft:** return the rewritten text in full. Edit nothing.
+Apply the [Codex override rule](./references/codex-overrides.md) to any further rewrite or editing decisions made in this session, including corrections during verification.
 
-**A PR or issue:** show a before-and-after diff and the URL recorded in step 1, then ask before writing. Use a structured question tool when the session offers one; otherwise ask in plain text and wait for the reply. On approval:
+**Text or a draft:** return the rewritten text in full. Edit nothing. Include the [Codex override rule](./references/codex-overrides.md) accounting outside the rewrite, using the parent continuation format when supplied.
 
-1. Read the body again with the step 1 command. If it differs from the body you trimmed, someone edited it in the meantime: show a new diff against the live body and ask again, or stop.
+**A PR or issue:** show a before-and-after diff and the URL recorded in step 1, then ask before writing. Include the [Codex override rule](./references/codex-overrides.md) accounting with the approval request. Use a structured question tool when the session offers one; otherwise ask in plain text and wait for the reply. On approval:
+
+1. Read the body again with the step 1 command. If the reread fails, report the error and stop. If the body differs from the body you trimmed, show a new diff against the live body and ask again, or stop. Include the [Codex override rule](./references/codex-overrides.md) accounting before asking again or stopping after the reread.
 1. Generate a temporary path with `mktemp -u "${TMPDIR:-/tmp}/gh-body-XXXXXX"` and write the new body to that exact path with a file-writing tool. Wait for the write to finish.
 1. As a separate step, run `gh pr edit <url> --body-file <file>` or `gh issue edit <url> --body-file <file>`.
 1. Read the body back with the matching command, `gh pr view <url> --json body --jq '.body'` or `gh issue view <url> --json body --jq '.body'`, and confirm it matches the file that was written, ignoring trailing newlines.
 1. Remove the temporary file in a separate command, whatever the result. See the `use-git` skill's tmpfile pattern reference for the full rationale.
 
-If the edit fails, the read-back command fails, or the stored body differs, report the exact error or the difference, include the full rewritten body in the report so nothing is lost, and stop. When the stored body differs, say that the live body was changed.
+If preparing the body file fails, the edit fails, the read-back command fails, or the stored body differs, report the exact error or difference and the full rewritten body. Include the [Codex override rule](./references/codex-overrides.md) accounting in the failure report before stopping. When the stored body differs, say that the live body was changed.
 
 **Paths:** unless `--no-commit` was given, first record which files are clean: `git status --porcelain=v1 -z --untracked-files=all -- ":(top,literal)$path"` exits 0 and prints nothing, and `git ls-files -v -- ":(top,literal)$path"` prints the tag `H`. Any error means the file is not clean. Make each change a separate, minimal edit that maps to one row of the report. Touch only the units in scope: no reflowing, reformatting, or reordering beyond what the edit requires.
 
@@ -233,6 +242,7 @@ Report the profile, then a table: location (`file:line`, or the section heading 
 
 Then report:
 
+- the settings and override accounting required by the [Codex override rule](./references/codex-overrides.md), including any failed dry run and current-session work
 - every declined proposal, its location and its reason, or explicitly none; include the current-code evidence for retaining any dated fact, warning or "for now" note, and flag checks that remain unresolved
 - each step 5 check: passed, failed, or not run, with the reason
 - the commit, shown with `git log -1 --format='%h %s'`, or no commit with the skip condition or the exact error from step 6
@@ -269,7 +279,7 @@ Trimmed text:
 
 `Trimmed text` comes last: everything after its line is the text, so a line inside it that looks like a field name is still text.
 
-`no-op` means nothing needed trimming. `failure` means the text could not be processed, and `unavailable` means a capability the trim needs is missing; for both, the parent uses its original draft. The parent relays `Declined`, `Flagged` and `Cut material` to the user.
+`no-op` means nothing needed trimming. `failure` means the text could not be processed, and `unavailable` means a capability the trim needs is missing; for both, the parent uses its original draft. Include the [Codex override rule](./references/codex-overrides.md) accounting in `Flagged` when the draft invocation includes an override. The parent relays `Declined`, `Flagged` and `Cut material` to the user.
 
 ## Reference Navigation
 
@@ -280,5 +290,5 @@ Trimmed text:
 ## Error Handling
 
 - **`gh` is unavailable or unauthenticated for a PR or issue**: Report it and stop. Suggest pasting the body instead.
-- **The user declines the PR or issue write**: Leave the body unchanged and report the proposed rewrite.
-- **The host blocks a write** (plan or read-only mode, sandbox, or a declined tool approval): Report the blocked command and the restriction, distinct from the user declining, and report the proposed rewrite.
+- **The user declines the PR or issue write**: Leave the body unchanged and report the proposed rewrite. Include the [Codex override rule](./references/codex-overrides.md) accounting with the declined write.
+- **The host blocks a write** (plan or read-only mode, sandbox, or a declined tool approval): Report the blocked command and the restriction, distinct from the user declining, and report the proposed rewrite. Include the [Codex override rule](./references/codex-overrides.md) accounting with the blocked write.

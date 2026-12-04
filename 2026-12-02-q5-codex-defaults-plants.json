@@ -1,0 +1,549 @@
+{
+  "inputs": ["plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md", "plugins/review-pr-with-codex/skills/review-pr-with-codex/references/invocation.md", "plugins/review-anti-patterns/skills/review-anti-patterns/SKILL.md", "plugins/review-anti-patterns/skills/review-anti-patterns/references/edit-mode.md", "plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md", "plugins/trim-text/skills/trim-text/SKILL.md", "plugins/trim-comments/skills/trim-comments/SKILL.md", "plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-overrides.md", "plugins/review-until-clean/skills/review-until-clean/references/reviewers.md", "plugins/review-anti-patterns/scripts/run-codex-review", "plugins/review-anti-patterns/skills/review-anti-patterns/references/result-schema.json", "plugins/review-anti-patterns/skills/review-anti-patterns/references/result-check.jq", "plugins/review-pr-with-codex/scripts/codex-aspects", "plugins/review-pr-with-codex/scripts/review-git.bash", "bin/run-scrut", "bin/lib/git-environment.bash", "bin/lib/capture-child.bash", "tests/fixtures/check-anti-patterns-runner", "tests/fixtures/anti-patterns-codex-stub", "tests/fixtures/anti-patterns-git-stub", "tests/fixtures/aspect-mktemp-stub", "tests/fixtures/review-artifact-perl-stub", "tests/scrut/codex-override-instructions.md", "tests/data/codex-override-instructions.tsv", "docs/reviews/2026-12-02-q5-codex-defaults-plants/check.sh", "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-request.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-initial-exec.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-initial-native.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-queued-fallback.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-no-spawn.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-cleanup-exec.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-cleanup-native.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-cleanup-inline.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-simplify-exec.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-simplify-native.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-final-review.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-report.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-exec-reference.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-native-reference.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-exec.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-exec-handoff.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-native.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-native-handoff.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-current.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-report.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-edit-initial.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-edit-fix.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-edit-final.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-edit-report.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/shared-exec-attempt.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/shared-exec-report.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-exec.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-partial.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-full-fallback.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-direct.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-apply.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-report.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-continuation.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/alias-forward.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/alias-relay.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/rule-apply.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/rule-actual.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/rule-standalone.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/rule-unconfirmed.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/rule-native.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/rule-current.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/rule-report-owner.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/rule-delegation.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/rule-wrapper.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-return-text.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-request-write.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-reread-exit.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-write-failure.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-write-declined.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-write-blocked.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-edit-stop.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-post-attempt-return.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/direct-settings.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/runner-pin-model.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/runner-drop-model.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/runner-pin-effort.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/runner-drop-effort.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/runner-pin-window.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/runner-drop-window.patch", "docs/reviews/2026-12-02-q5-codex-defaults-plants/title-control.patch"],
+  "check": "docs/reviews/2026-12-02-q5-codex-defaults-plants/check.sh",
+  "timeout": 60,
+  "green": {
+    "exit_code": 0,
+    "contains": ["1 succeeded, 0 failed and 0 skipped", "PASS: review-anti-patterns-window"],
+    "excludes": ["Error:", "FAIL:"]
+  },
+  "variants": [
+    {
+      "name": "pr-request",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-request.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: pr-request"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "pr-initial-exec",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-initial-exec.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: pr-initial-exec"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "pr-initial-native",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-initial-native.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: pr-initial-native"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "pr-queued-fallback",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-queued-fallback.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: pr-queued-fallback"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "pr-no-spawn",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-no-spawn.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: pr-no-spawn"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "pr-cleanup-exec",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-cleanup-exec.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: pr-cleanup-exec"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "pr-cleanup-native",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-cleanup-native.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: pr-cleanup-native"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "pr-cleanup-inline",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-cleanup-inline.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: pr-cleanup-inline"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "pr-simplify-exec",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-simplify-exec.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: pr-simplify-exec"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "pr-simplify-native",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-simplify-native.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: pr-simplify-native"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "pr-final-review",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-final-review.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: pr-final-review"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "pr-report",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-report.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: pr-report"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "pr-exec-reference",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-exec-reference.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: pr-exec-reference"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "pr-native-reference",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-native-reference.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: pr-native-reference"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "anti-exec",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-exec.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: anti-exec"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "anti-exec-handoff",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-exec-handoff.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: anti-exec-handoff"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "anti-native",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-native.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: anti-native"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "anti-native-handoff",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-native-handoff.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: anti-native-handoff"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "anti-current",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-current.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: anti-current"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "anti-report",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-report.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: anti-report"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "anti-edit-initial",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-edit-initial.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: anti-edit-initial"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "anti-edit-fix",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-edit-fix.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: anti-edit-fix"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "anti-edit-final",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-edit-final.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: anti-edit-final"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "anti-edit-report",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-edit-report.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: anti-edit-report"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "shared-exec-attempt",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/shared-exec-attempt.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: shared-exec-attempt"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "shared-exec-report",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/shared-exec-report.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: shared-exec-report"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "trim-exec",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-exec.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: trim-exec"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "trim-partial",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-partial.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: trim-partial"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "trim-full-fallback",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-full-fallback.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: trim-full-fallback"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "trim-direct",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-direct.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: trim-direct"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "trim-apply",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-apply.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: trim-apply"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "trim-report",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-report.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: trim-report"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "trim-continuation",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-continuation.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: trim-continuation"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "alias-forward",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/alias-forward.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: alias-forward"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "alias-relay",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/alias-relay.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: alias-relay"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "rule-apply",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/rule-apply.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: rule-apply"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "rule-actual",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/rule-actual.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: rule-actual"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "rule-standalone",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/rule-standalone.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: rule-standalone"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "rule-unconfirmed",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/rule-unconfirmed.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: rule-unconfirmed"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "rule-native",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/rule-native.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: rule-native"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "rule-current",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/rule-current.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: rule-current"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "rule-report-owner",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/rule-report-owner.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: rule-report-owner"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "rule-delegation",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/rule-delegation.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: rule-delegation"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "rule-wrapper",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/rule-wrapper.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: rule-wrapper"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "trim-return-text",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-return-text.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: trim-return-text"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "trim-request-write",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-request-write.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: trim-request-write"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "trim-reread-exit",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-reread-exit.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: trim-reread-exit"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "trim-write-failure",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-write-failure.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: trim-write-failure"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "trim-write-declined",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-write-declined.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: trim-write-declined"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "trim-write-blocked",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/trim-write-blocked.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: trim-write-blocked"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "anti-edit-stop",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-edit-stop.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: anti-edit-stop"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "pr-post-attempt-return",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/pr-post-attempt-return.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: pr-post-attempt-return"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "direct-settings",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/direct-settings.patch",
+      "red": {
+        "exit_code": 50,
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: direct-settings"],
+        "excludes": ["Error:"]
+      }
+    },
+    {
+      "name": "runner-pin-model",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/runner-pin-model.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: review-anti-patterns-defaults", "FAIL: unexpected Codex arguments"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "runner-drop-model",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/runner-drop-model.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: review-anti-patterns-model", "FAIL: unexpected Codex arguments"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "runner-pin-effort",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/runner-pin-effort.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: review-anti-patterns-defaults", "FAIL: unexpected Codex arguments"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "runner-drop-effort",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/runner-drop-effort.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: review-anti-patterns-effort", "FAIL: unexpected Codex arguments"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "runner-pin-window",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/runner-pin-window.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: review-anti-patterns-defaults", "FAIL: unexpected Codex arguments"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    },
+    {
+      "name": "runner-drop-window",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/runner-drop-window.patch",
+      "red": {
+        "exit_code": 1,
+        "contains": ["FAIL: review-anti-patterns-window", "FAIL: unexpected Codex arguments"],
+        "excludes": ["syntax error", "command not found"]
+      }
+    }
+  ],
+  "controls": [
+    {
+      "name": "title-only",
+      "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/title-control.patch"
+    }
+  ]
+}

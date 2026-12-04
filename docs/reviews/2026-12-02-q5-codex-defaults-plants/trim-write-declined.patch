@@ -1,0 +1,8 @@
+--- a/plugins/trim-text/skills/trim-text/SKILL.md
++++ b/plugins/trim-text/skills/trim-text/SKILL.md
+@@ -291,4 +291,4 @@
+
+ - **`gh` is unavailable or unauthenticated for a PR or issue**: Report it and stop. Suggest pasting the body instead.
+-- **The user declines the PR or issue write**: Leave the body unchanged and report the proposed rewrite. Include the [Codex override rule](./references/codex-overrides.md) accounting with the declined write.
++- **The user declines the PR or issue write**: Leave the body unchanged and report the proposed rewrite.
+ - **The host blocks a write** (plan or read-only mode, sandbox, or a declined tool approval): Report the blocked command and the restriction, distinct from the user declining, and report the proposed rewrite. Include the [Codex override rule](./references/codex-overrides.md) accounting with the blocked write.

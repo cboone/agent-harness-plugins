@@ -736,16 +736,32 @@ model_context_window=1000
 stdin: character-device
 ```
 
-## The default model, effort and window
+## Omitted settings use Codex configuration
 
 ```scrut
 $ "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/committed.json" --out-dir "${FIXTURE}/out" > /dev/null \
 >   && grep -A1 -e '^--model$' -e '^--config$' "${FIXTURE}/log/code.args" | grep -v -e '^--' -e '^--$'
 approval_policy="never"
 web_search="disabled"
-gpt-6.1-sol
-model_reasoning_effort="high"
-model_context_window=872000
+```
+
+## Model, effort and window can each be set independently
+
+```scrut
+$ for setting in model effort window; do
+>   case "${setting}" in
+>     model) value=fixture-model ;;
+>     effort) value=xhigh ;;
+>     window) value=1000 ;;
+>   esac
+>   "${CODEX_ASPECTS_BIN}" run --aspect code --scope "${FIXTURE}/committed.json" --out-dir "${FIXTURE}/out" \
+>     "--${setting}" "${value}" > /dev/null || exit
+>   grep -E '^(--model|fixture-model|model_reasoning_effort=.*|model_context_window=.*)$' "${FIXTURE}/log/code.args" || exit
+> done
+--model
+fixture-model
+model_reasoning_effort="xhigh"
+model_context_window=1000
 ```
 
 ## A window that is not a positive whole number

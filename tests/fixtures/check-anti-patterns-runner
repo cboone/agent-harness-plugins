@@ -9,6 +9,7 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/../../bin/lib/capture-child.bash"
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 readonly ROOT
+readonly PROFILES=(review-anti-patterns trim-comments trim-text aspect simplify direct)
 # Checked plants may declare a case list as an input to keep repeated checks bounded.
 case_file="${ROOT}/tests/data/anti-patterns-runner-plant-cases"
 runner="${ROOT}/plugins/review-anti-patterns/scripts/run-codex-review"
@@ -91,7 +92,7 @@ function run_case() {
   shift 4
   if [[ -f "${case_file}" ]] && ! grep -Fxq -- "${label}" "${case_file}"; then return 0; fi
   local args=("${RUNNER_TEST_PROFILE}" "${RUNNER_TEST_HEAD}" "${RUNNER_TEST_PROMPT}" "${prompt_sha}"
-    "${RUNNER_TEST_SCOPE}" gpt-6.1-sol high 872000 "${arg_capture}")
+    "${RUNNER_TEST_SCOPE}" fixture-model high 1000 "${arg_capture}")
   if [[ $# -eq 0 ]]; then set -- "${runner}" "${args[@]}"; fi
   if [[ -e "${RUNNER_TEST_STARTED}" ]]; then rm -- "${RUNNER_TEST_STARTED}"; fi
   capture_child diagnostic --stdout "${work}/stdout" --error-stdout -- "$@" \
@@ -145,6 +146,45 @@ FILES
   fi
   printf 'PASS: %s\n' "${label}"
 }
+
+function bundled_runner() {
+  local plugin="${1}"
+  case "${plugin}" in
+    aspect | simplify) plugin=review-pr-with-codex ;;
+    direct) plugin=review-until-clean ;;
+    *) ;;
+  esac
+  printf '%s\n' "${ROOT}/plugins/${plugin}/scripts/run-codex-review"
+}
+
+function check_settings() {
+  local selected_profile="${1:-}" profile settings
+  "${ROOT}/plugins/review-pr-with-codex/scripts/codex-aspects" schema > "${work}/inputs/schema.json"
+  for profile in "${PROFILES[@]}"; do
+    [[ -z "${selected_profile}" || "${profile}" == "${selected_profile}" ]] || continue
+    runner="$(bundled_runner "${profile}")"
+    export RUNNER_TEST_PROFILE="${profile}"
+    set_scope false
+    for settings in defaults model effort window; do
+      local model='' effort='' window='' label="${profile}-${settings}"
+      case "${settings}" in
+        model) model=fixture-model ;;
+        effort) effort=high ;;
+        window) window=1000 ;;
+        *) ;;
+      esac
+      RUNNER_TEST_CAPTURE="${work}/capture dir/${label}"
+      RUNNER_TEST_SETTINGS="${settings}" run_case "${label}" 0 '' "${RUNNER_TEST_CAPTURE}" \
+        "${runner}" "${profile}" "${RUNNER_TEST_HEAD}" "${RUNNER_TEST_PROMPT}" "${prompt_sha}" \
+        "${RUNNER_TEST_SCOPE}" "${model}" "${effort}" "${window}" "${RUNNER_TEST_CAPTURE}"
+    done
+  done
+}
+
+if [[ "${1:-}" == --settings ]]; then
+  check_settings "${2:-}"
+  exit 0
+fi
 
 function check_prepare() {
   local label="${1}" temp_root="${2}" target="${3}" wanted="${4}" actual=0 contents
@@ -205,7 +245,7 @@ RUNNER_TEST_HEAD="${blob}" check non-commit 2 'head must be a full commit SHA'
 RUNNER_TEST_HEAD="${RUNNER_TEST_NEXT_HEAD}" check wrong-head 2 'source HEAD does not match'
 run_case settings 2 'invalid review settings' "${RUNNER_TEST_CAPTURE}" \
   "${runner}" "${RUNNER_TEST_PROFILE}" "${RUNNER_TEST_HEAD}" "${RUNNER_TEST_PROMPT}" "${prompt_sha}" \
-  "${RUNNER_TEST_SCOPE}" gpt-6.1-sol arbitrary 872000 "${work}/capture dir/settings"
+  "${RUNNER_TEST_SCOPE}" fixture-model arbitrary 1000 "${work}/capture dir/settings"
 
 RUNNER_TEST_CAPTURE="${work}/capture dir/dependency"
 mkdir -- "${work}/limited"
@@ -217,7 +257,7 @@ for tool in cmp cp grep mkdir cat mv shasum; do
 done
 run_case dependency 2 'missing dependency: jq' "${RUNNER_TEST_CAPTURE}" \
   env PATH="${work}/limited" "${runner}" "${RUNNER_TEST_PROFILE}" "${RUNNER_TEST_HEAD}" "${RUNNER_TEST_PROMPT}" \
-  "${prompt_sha}" "${RUNNER_TEST_SCOPE}" gpt-6.1-sol high 872000 "${RUNNER_TEST_CAPTURE}"
+  "${prompt_sha}" "${RUNNER_TEST_SCOPE}" fixture-model high 1000 "${RUNNER_TEST_CAPTURE}"
 
 check inside 2 'capture must be outside Git repositories' "${RUNNER_TEST_SOURCE}/nested/inside"
 check parent 2 'cannot resolve capture parent' "${work}/missing/parent"
@@ -239,7 +279,7 @@ RUNNER_TEST_CAPTURE="${work}/capture dir/fifo"
 run_case fifo 2 'nonregular prompt' "${RUNNER_TEST_CAPTURE}" \
   fixture_program tests/review_runner_deadline.py \
   "${runner}" "${RUNNER_TEST_PROFILE}" "${RUNNER_TEST_HEAD}" "${work}/fifo" "${prompt_sha}" \
-  "${RUNNER_TEST_SCOPE}" gpt-6.1-sol high 872000 "${RUNNER_TEST_CAPTURE}"
+  "${RUNNER_TEST_SCOPE}" fixture-model high 1000 "${RUNNER_TEST_CAPTURE}"
 RUNNER_TEST_SCOPE="${work}/missing" check missing-scope 2 'nonregular scope'
 printf '{}\n' > "${work}/invalid-scope"
 RUNNER_TEST_SCOPE="${work}/invalid-scope" check invalid-scope 2 'invalid review scope'
@@ -287,7 +327,7 @@ RUNNER_TEST_MODE=run-scope-fifo RUNNER_TEST_SCOPE="${work}/fifo-scope" \
   run_case run-scope-fifo 4 'changed during execution' "${RUNNER_TEST_CAPTURE}" \
   fixture_program tests/review_runner_deadline.py \
   "${runner}" "${RUNNER_TEST_PROFILE}" "${RUNNER_TEST_HEAD}" "${RUNNER_TEST_PROMPT}" "${prompt_sha}" \
-  "${work}/fifo-scope" gpt-6.1-sol high 872000 "${RUNNER_TEST_CAPTURE}"
+  "${work}/fifo-scope" fixture-model high 1000 "${RUNNER_TEST_CAPTURE}"
 RUNNER_TEST_MODE=recovered check recovered 0 ''
 RUNNER_TEST_MODE=turn-failed check turn-failed 3 'without terminal errors'
 RUNNER_TEST_MODE=terminal-error check terminal-error 3 'without terminal errors'
@@ -300,7 +340,7 @@ expect_child_exit=42 RUNNER_TEST_MODE=forward-term \
   run_case forward-term 143 '' "${RUNNER_TEST_CAPTURE}" \
   fixture_program tests/review_runner_deadline.py \
   "${runner}" "${RUNNER_TEST_PROFILE}" "${RUNNER_TEST_HEAD}" "${RUNNER_TEST_PROMPT}" "${prompt_sha}" \
-  "${RUNNER_TEST_SCOPE}" gpt-6.1-sol high 872000 "${RUNNER_TEST_CAPTURE}"
+  "${RUNNER_TEST_SCOPE}" fixture-model high 1000 "${RUNNER_TEST_CAPTURE}"
 for mode in missing-reply reply-link reply-fifo; do
   RUNNER_TEST_MODE="${mode}" check "${mode}" 3 'reply is missing or unsafe'
 done
@@ -349,15 +389,9 @@ RUNNER_TEST_MODE=result-link-signal check result-link-signal 143 'cannot record 
 : > "${work}/inputs/empty"
 printf 'other prompt\n' > "${work}/inputs/changed"
 "${ROOT}/plugins/review-pr-with-codex/scripts/codex-aspects" schema > "${work}/inputs/schema.json"
-for profile in review-anti-patterns trim-comments trim-text aspect simplify direct; do
+for profile in "${PROFILES[@]}"; do
   if [[ "${1:-}" == --bundled ]]; then
-    plugin="${profile}"
-    case "${profile}" in
-      aspect | simplify) plugin=review-pr-with-codex ;;
-      direct) plugin=review-until-clean ;;
-      *) ;;
-    esac
-    runner="${ROOT}/plugins/${plugin}/scripts/run-codex-review"
+    runner="$(bundled_runner "${profile}")"
   fi
   export RUNNER_TEST_PROFILE="${profile}"
   set_scope false
@@ -380,7 +414,7 @@ done
 if [[ ! -f "${case_file}" ]] || grep -Fxq direct-receipt "${case_file}"; then
   capture="${work}/capture dir/direct-success"
   args=(direct "${RUNNER_TEST_HEAD}" "${RUNNER_TEST_PROMPT}" "${prompt_sha}"
-    "${RUNNER_TEST_SCOPE}" gpt-6.1-sol high 872000 "${capture}")
+    "${RUNNER_TEST_SCOPE}" fixture-model high 1000 "${capture}")
   "${runner}" --verify "${args[@]}"
   "${ROOT}/plugins/review-until-clean/scripts/check-completion" 0 "${capture}/reply" text > /dev/null
   printf 'changed reply\n' >> "${capture}/reply"

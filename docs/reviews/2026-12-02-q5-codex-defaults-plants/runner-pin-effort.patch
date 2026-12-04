@@ -1,0 +1,9 @@
+--- a/plugins/review-anti-patterns/scripts/run-codex-review
++++ b/plugins/review-anti-patterns/scripts/run-codex-review
+@@ -429,5 +429,6 @@
+   fi
+   local settings_args=()
+   if [[ -n "${model}" ]]; then settings_args+=(--model "${model}"); fi
++  effort="${effort:-high}"
+   if [[ -n "${effort}" ]]; then settings_args+=(--config "model_reasoning_effort=\"${effort}\""); fi
+   if [[ -n "${window}" ]]; then settings_args+=(--config "model_context_window=${window}"); fi

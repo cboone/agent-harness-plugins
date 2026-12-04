@@ -1,0 +1,7 @@
+--- a/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
++++ b/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
+@@ -210,3 +210,3 @@
+ - When two aspects report the same problem at the same place, list it once under the higher severity and name both aspects.
+-- The **Aspect runs** table lists every aspect: ran, failed with the reason the helper gave, or skipped with the reason from step 2 or 6. Add the entry point, actual model, effort and window, and whether the aspects ran in parallel or sequentially. Use the [Codex override rule](./references/codex-overrides.md) in the final report, including failed attempts and fallbacks. For standalone runs, use each aspect's log as described in `./references/invocation.md`.
++- The **Aspect runs** table lists every aspect: ran, failed with the reason the helper gave, or skipped with the reason from step 2 or 6. Add the entry point, actual model, effort and window, and whether the aspects ran in parallel or sequentially. Report the result from the selected path. For standalone runs, use each aspect's log as described in `./references/invocation.md`.
+ - **Simplify changes** lists measured changes, or says why `simplify` did not run. Include validation and final review when edits occurred. Report cleanup execution mode, actual angle coverage, merged mechanisms, concrete costs, fixed findings and skipped findings with reasons, separately from bug review. Only findings bound to the final snapshot belong in the recommended action list.

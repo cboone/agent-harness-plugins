@@ -1,0 +1,10 @@
+--- a/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
++++ b/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
+@@ -156,6 +156,6 @@
+
+ Apply the [Codex override rule](./references/codex-overrides.md) to standalone simplification. Run `codex-aspects run --aspect simplify --scope <tmp>/scope-after.json --out-dir <tmp>/out --reviewed-scope <tmp>/scope.json --results <tmp>/initial-results.json --statuses <tmp>/initial-statuses.json --reviewed-aspect <name>... [--guide-name <name>...] [--model <model>] [--effort <level>] [--window <tokens>]`. Add `--cleanup-dir <tmp>/cleanup` when the independent reviewers completed. The helper reruns the gate and recaptures the scope before launch. After all workers stop, it verifies the receipt and applies only a patch of in-scope regular-file content edits. It rechecks the gate, source and patch before applying without staging. It compares the resulting diff to the patch and reports any drift.
+
+-If the review ran in native subagents, still use the shared runner for simplification and pass the original explicit overrides. Preserve and report the native review accounting.
++If the review ran in native subagents, run simplify with the runner defaults. Preserve and report the native review accounting.
+
+ If the editor cannot reproduce the scope, report why simplification was skipped. A caller-authorized checkpoint starts a new round with fresh review and gate results.

@@ -1,0 +1,9 @@
+--- a/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
++++ b/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
+@@ -97,5 +97,5 @@
+ 1. Save each subagent's final reply, exactly as returned, to `<tmp>/out/<name>.json`, and check it with `codex-aspects validate --aspect <name> --scope <tmp>/scope.json <tmp>/out/<name>.json`. A reply that is empty, is not JSON or does not match the schema is a failed aspect. Do not repair it, and do not read its prose as findings.
+
+-When this Codex session cannot spawn subagents after all, run each rendered task yourself, one after another, saving and validating each result the same way. Apply the [Codex override rule](./references/codex-overrides.md) to each aspect run sequentially in this session. Say which aspects ran here.
++When this Codex session cannot spawn subagents after all, run each rendered task yourself, one after another, saving and validating each result the same way. Use the current session settings. Say which aspects ran here.
+
+ ### 5. Check the tree for lasting changes

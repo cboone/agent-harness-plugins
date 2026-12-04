@@ -1,0 +1,9 @@
+--- a/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
++++ b/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
+@@ -119,5 +119,5 @@
+ not search for correctness bugs.
+
+-For standalone cleanup, apply the [Codex override rule](./references/codex-overrides.md) to each angle. Create `<tmp>/cleanup` outside the tree and run:
++For standalone cleanup, use the default settings for each angle. Create `<tmp>/cleanup` outside the tree and run:
+
+ ```bash

@@ -1,0 +1,7 @@
+--- a/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
++++ b/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
+@@ -93,3 +93,3 @@
+ 1. Render its task with `codex-aspects prompt --aspect <name> --scope <tmp>/scope.json [--guide-name <name>...]`. Do not shorten or paraphrase it; it carries the read-only rules, the scope and the output contract.
+-1. Check available slots, including the parent and existing workers. Start only as many aspects as slots allow and apply the [Codex override rule](./references/codex-overrides.md) to each initial subagent. Collect and validate replies before starting queued aspects. Close or release completed agents when supported; completion alone may not release slots.
++1. Check available slots, including the parent and existing workers. Start only as many aspects as slots allow with the session defaults. Collect and validate replies before starting queued aspects. Close or release completed agents when supported; completion alone may not release slots.
+ 1. Preserve successful results if a spawn fails. When capacity cannot be released, run queued aspects sequentially in this session or use the standalone entry point. Apply the [Codex override rule](./references/codex-overrides.md) to each queued aspect on its fallback path. Report the fallback and do not duplicate already completed aspects.

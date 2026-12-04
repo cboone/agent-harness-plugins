@@ -1,0 +1,7 @@
+--- a/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
++++ b/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
+@@ -94,3 +94,3 @@
+ 1. Check available slots, including the parent and existing workers. Start only as many aspects as slots allow and apply the [Codex override rule](./references/codex-overrides.md) to each initial subagent. Collect and validate replies before starting queued aspects. Close or release completed agents when supported; completion alone may not release slots.
+-1. Preserve successful results if a spawn fails. When capacity cannot be released, run queued aspects sequentially in this session or use the standalone entry point. Apply the [Codex override rule](./references/codex-overrides.md) to each queued aspect on its fallback path. Report the fallback and do not duplicate already completed aspects.
++1. Preserve successful results if a spawn fails. When capacity cannot be released, run queued aspects sequentially in this session or use the standalone entry point. Use fallback defaults for the queued aspects. Report the fallback and do not duplicate already completed aspects.
+ 1. On cancellation, stop and observe every launched worker before measuring the scope. If the harness cannot confirm they stopped, report the review as incomplete and do not simplify.

@@ -1,0 +1,9 @@
+--- a/plugins/trim-text/skills/trim-text/SKILL.md
++++ b/plugins/trim-text/skills/trim-text/SKILL.md
+@@ -210,5 +210,5 @@
+ **A PR or issue:** show a before-and-after diff and the URL recorded in step 1, then ask before writing. Include the [Codex override rule](./references/codex-overrides.md) accounting with the approval request. Use a structured question tool when the session offers one; otherwise ask in plain text and wait for the reply. On approval:
+
+-1. Read the body again with the step 1 command. If the reread fails, report the error and stop. If the body differs from the body you trimmed, show a new diff against the live body and ask again, or stop. Include the [Codex override rule](./references/codex-overrides.md) accounting before asking again or stopping after the reread.
++1. Read the body again with the step 1 command. If the reread fails, report the error and stop. If the body differs from the body you trimmed, show a new diff against the live body and ask again, or stop.
+ 1. Generate a temporary path with `mktemp -u "${TMPDIR:-/tmp}/gh-body-XXXXXX"` and write the new body to that exact path with a file-writing tool. Wait for the write to finish.
+ 1. As a separate step, run `gh pr edit <url> --body-file <file>` or `gh issue edit <url> --body-file <file>`.

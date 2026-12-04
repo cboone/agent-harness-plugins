@@ -1,0 +1,11 @@
+--- a/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
++++ b/plugins/review-pr-with-codex/skills/review-pr-with-codex/SKILL.md
+@@ -21,7 +21,7 @@
+ - **--effort `<level>`**: Override the configured Codex reasoning effort for every aspect
+ - **--window `<tokens>`**: Override the context window (`model_context_window`) for every aspect with a positive whole number
+
+-Read the [Codex override rule](./references/codex-overrides.md) before choosing an execution path. Keep the requested settings for every phase.
++Pick settings separately for each phase.
+ In each standalone command, include each bracketed settings flag only when the caller supplied it.
+
+ ## The rules

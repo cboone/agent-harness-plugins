@@ -108,6 +108,9 @@ function check_examples() {
   local model=sample-model effort=high window=872000
   local tmp receipt='' codex_status=0 block helper_called=false helper_verified=false
   local -a blocks
+  if [[ "${profile}" == direct ]]; then
+    model='' effort='' window=''
+  fi
   awk -v heading="${heading}" -v out="${scratch}" '
     $0 == heading { active = 1; next }
     active && /^#+ / && $0 != "## Launch and check the receipt" { exit }

@@ -1,0 +1,9 @@
+--- a/plugins/trim-text/skills/trim-text/SKILL.md
++++ b/plugins/trim-text/skills/trim-text/SKILL.md
+@@ -280,5 +280,5 @@
+ `Trimmed text` comes last: everything after its line is the text, so a line inside it that looks like a field name is still text.
+
+-`no-op` means nothing needed trimming. `failure` means the text could not be processed, and `unavailable` means a capability the trim needs is missing; for both, the parent uses its original draft. Include the [Codex override rule](./references/codex-overrides.md) accounting in `Flagged` when the draft invocation includes an override. The parent relays `Declined`, `Flagged` and `Cut material` to the user.
++`no-op` means nothing needed trimming. `failure` means the text could not be processed, and `unavailable` means a capability the trim needs is missing; for both, the parent uses its original draft. Use the draft session's settings. The parent relays `Declined`, `Flagged` and `Cut material` to the user.
+
+ ## Reference Navigation

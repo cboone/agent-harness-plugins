@@ -27,8 +27,6 @@ def evaluate(out, name, prompt, schema, cwd):
                 "codex", "exec", "--cd", str(cwd), "--skip-git-repo-check",
                 "--sandbox", "read-only", "--config", 'approval_policy="never"',
                 "--config", 'web_search="disabled"', "--ephemeral",
-                "--model", "gpt-6.1-sol", "--config", 'model_reasoning_effort="low"',
-                "--config", "model_context_window=872000",
                 "--output-schema", str(schema_path), "--output-last-message", str(reply),
                 prompt,
             ],

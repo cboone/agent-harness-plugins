@@ -22,6 +22,7 @@ $ function tree() {
 >   printf '%s\n' '# Progress Model' > "${root}/plugins/publish-report-board/skills/publish-report-board/references/progress-model.md"
 >   mkdir -p -- "${root}/plugins/review-anti-patterns/skills/review-anti-patterns/references"
 >   printf '%s\n' '# Running a Skill Through codex exec' > "${root}/plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-exec.md"
+>   printf '%s\n' '# Codex override rule' > "${root}/plugins/review-anti-patterns/skills/review-anti-patterns/references/codex-overrides.md"
 >   mkdir -p -- "${root}/plugins/review-anti-patterns/scripts"
 >   printf '%s\n' '#!/usr/bin/env bash' > "${root}/plugins/review-anti-patterns/scripts/run-codex-review"
 >   chmod +x "${root}/plugins/review-anti-patterns/scripts/run-codex-review"
@@ -39,7 +40,7 @@ $ function tree() {
 
 ```scrut
 $ cd "$(tree)" && "${BUILD_SHARED_REFERENCES_BIN}" && cmp "${source_file}" "${copy_file}" && echo identical
-Shared references: 13 copied (13 written).
+Shared references: 17 copied (17 written).
 identical
 ```
 
@@ -47,14 +48,14 @@ identical
 
 ```scrut
 $ cd "$(tree)" && "${BUILD_SHARED_REFERENCES_BIN}" > /dev/null && "${BUILD_SHARED_REFERENCES_BIN}"
-Shared references: 13 copied (0 written).
+Shared references: 17 copied (0 written).
 ```
 
 ## Rewrites a copy edited by hand
 
 ```scrut
 $ cd "$(tree)" && "${BUILD_SHARED_REFERENCES_BIN}" > /dev/null && printf '%s\n' 'edited' >> "${copy_file}" && "${BUILD_SHARED_REFERENCES_BIN}" && cmp "${source_file}" "${copy_file}" && echo identical
-Shared references: 13 copied (1 written).
+Shared references: 17 copied (1 written).
 identical
 ```
 
@@ -77,12 +78,16 @@ $ cd "$(tree)" && { "${BUILD_SHARED_REFERENCES_BIN}" --check; echo "exit ${?}"; 
 ::error::Shared reference copy 'plugins/suggest-next-issue/skills/suggest-next-issue/references/progress-model.md' is missing; run make build
 ::error::Shared reference copy 'plugins/trim-comments/skills/trim-comments/references/codex-exec.md' is missing; run make build
 ::error::Shared reference copy 'plugins/trim-text/skills/trim-text/references/codex-exec.md' is missing; run make build
+::error::Shared reference copy 'plugins/review-pr-with-codex/skills/review-pr-with-codex/references/codex-overrides.md' is missing; run make build
+::error::Shared reference copy 'plugins/trim-comments/skills/trim-comments/references/codex-overrides.md' is missing; run make build
+::error::Shared reference copy 'plugins/trim-text/skills/trim-text/references/codex-overrides.md' is missing; run make build
+::error::Shared reference copy 'plugins/review-until-clean/skills/review-until-clean/references/codex-overrides.md' is missing; run make build
 ::error::Shared reference copy 'plugins/trim-comments/scripts/run-codex-review' is missing; run make build
 ::error::Shared reference copy 'plugins/trim-text/scripts/run-codex-review' is missing; run make build
 ::error::Shared reference copy 'plugins/review-pr-with-codex/scripts/run-codex-review' is missing; run make build
 ::error::Shared reference copy 'plugins/review-until-clean/scripts/run-codex-review' is missing; run make build
 ::error::Shared reference copy 'plugins/attention-log/scripts/claude-transcript.jq' is missing; run make build
-13 shared reference error(s) found.
+17 shared reference error(s) found.
 exit 1
 not written
 ```
@@ -128,5 +133,5 @@ $ cd "$(tree)" && "${BUILD_SHARED_REFERENCES_BIN}" > /dev/null \
 >   && chmod -x plugins/trim-comments/scripts/run-codex-review \
 >   && "${BUILD_SHARED_REFERENCES_BIN}" \
 >   && test -x plugins/trim-comments/scripts/run-codex-review
-Shared references: 13 copied (1 written).
+Shared references: 17 copied (1 written).
 ```

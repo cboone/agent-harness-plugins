@@ -1,0 +1,9 @@
+--- a/plugins/review-anti-patterns/skills/review-anti-patterns/SKILL.md
++++ b/plugins/review-anti-patterns/skills/review-anti-patterns/SKILL.md
+@@ -61,5 +61,5 @@
+
+ 1. **A fresh read-only subagent**, when Codex does not apply or its run fails a check, and this session can start a subagent that reads files in full. Apply the [Codex override rule](./references/codex-overrides.md) to the subagent launch. Pass this skill's arguments with `--effort` consumed at launch, plus `--no-codex` and the default branch, tell it to run the review itself, never through another subagent, and to stay read-only, and relay its report.
+-1. **This session**, with `--no-codex` implied, when neither of the above is available. Apply the [Codex override rule](./references/codex-overrides.md) to this session's review.
++1. **This session**, with `--no-codex` implied, when neither of the above is available. Use this session's settings.
+
+ Beyond what `./references/codex-exec.md` asks the report to say, name why each earlier choice did not run. The Codex run reports `Session could write: no` because its sandbox could not write; a subagent or this session reports what held for it. `--run-checks` skips Codex, because its sandbox blocks the writes most test runners make.
