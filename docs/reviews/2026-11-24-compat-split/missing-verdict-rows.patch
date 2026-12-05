@@ -7,7 +7,7 @@ index 26bee8b..651e6a8 100644
        "legacy_verdict": true
      },
 -    {
--      "manifest": "review-scope-plants.json",
+-      "manifest": "docs/reviews/review-scope-727/review-scope-plants.json",
 -      "phase": "baseline",
 -      "wanted": {
 -        "exit_code": 0,
@@ -22,7 +22,7 @@ index 26bee8b..651e6a8 100644
 -      "legacy_verdict": true
 -    },
 -    {
--      "manifest": "review-scope-plants.json",
+-      "manifest": "docs/reviews/review-scope-727/review-scope-plants.json",
 -      "phase": "red",
 -      "wanted": {
 -        "exit_code": 1,
@@ -37,7 +37,7 @@ index 26bee8b..651e6a8 100644
 -      "legacy_verdict": true
 -    },
 -    {
--      "manifest": "review-scope-plants.json",
+-      "manifest": "docs/reviews/review-scope-727/review-scope-plants.json",
 -      "phase": "green",
 -      "wanted": {
 -        "exit_code": 0,
@@ -52,5 +52,5 @@ index 26bee8b..651e6a8 100644
 -      "legacy_verdict": true
 -    },
      {
-       "manifest": "review-validity-policy-plants.json",
+       "manifest": "docs/reviews/review-scope-727/review-validity-policy-plants.json",
        "phase": "baseline",

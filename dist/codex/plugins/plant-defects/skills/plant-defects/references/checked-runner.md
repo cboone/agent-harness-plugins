@@ -8,13 +8,17 @@ never write to the live checkout, and never call live services.
 
 ## Manifest
 
-Place a JSON manifest at the root of the input tree. List every source file,
-fixture, setup/check script, patch and configuration it reads in `inputs`, using
+Omit `input_base` to use the manifest directory as the input root, including
+outside a checkout. The runner accepts only `"input_base": "repository"`, which
+uses the checkout's Git root or the private copy's root. Both fingerprint passes
+use the verified root. Render protects inputs from overwrites under that root.
+List every source file, fixture, setup/check script, patch and configuration it
+reads in `inputs`, using
 normalized relative file paths. Include supporting files explicitly; directory
 and glob entries are unsupported. All external file reads use one nonblocking regular-file reader, including the
 manifest, result JSON and existing record destinations. Manifest parsing and its
 fingerprint use the same bytes. The runner verifies inputs are regular files before reading; FIFOs and other unsupported kinds fail with
-null fingerprints and a preserved cause. Require real paths within the manifest directory: symlinked inputs and symlinked
+null fingerprints and a preserved cause. Require real paths within the input base: symlinked inputs and symlinked
 relative path components are refused with null fingerprints. Create any links
 needed by a check in its setup script, using declared regular target files.
 Dependencies and command-line tools must already be available. Secrets stay in

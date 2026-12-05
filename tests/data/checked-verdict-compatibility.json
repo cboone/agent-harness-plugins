@@ -1,9 +1,9 @@
 {
   "frameworks": ["unittest", "repository Bash validity fixtures", "scrut"],
-  "historical_records": ["2026-11-25-anti-patterns-runner-plants.json", "docs/reviews/2026-10-28-error-output-exec-stream-plants.json", "docs/reviews/2026-10-28-error-output-fix-plants.json", "docs/reviews/2026-10-28-error-output-inherited-map-plants.json", "docs/reviews/2026-10-28-error-output-old-regex-plants.json", "docs/reviews/2026-10-29-error-output-parser-exception-plants.json", "docs/reviews/2026-10-29-error-output-rare-plants.json", "docs/reviews/2026-11-02-monitor-pr-client-mode-plants.json"],
+  "historical_records": ["docs/reviews/2026-11-25-anti-patterns-runner/2026-11-25-anti-patterns-runner-plants.json", "docs/reviews/2026-10-28-error-output-exec-stream-plants.json", "docs/reviews/2026-10-28-error-output-fix-plants.json", "docs/reviews/2026-10-28-error-output-inherited-map-plants.json", "docs/reviews/2026-10-28-error-output-old-regex-plants.json", "docs/reviews/2026-10-29-error-output-parser-exception-plants.json", "docs/reviews/2026-10-29-error-output-rare-plants.json", "docs/reviews/2026-11-02-monitor-pr-client-mode-plants.json"],
   "rows": [
     {
-      "manifest": "2026-11-05-733-load-timeouts-plants.json",
+      "manifest": "docs/reviews/2026-11-05-733-load-timeouts-plants/2026-11-05-733-load-timeouts-plants.json",
       "phase": "baseline",
       "wanted": {
         "exit_code": 0,
@@ -18,7 +18,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-05-733-load-timeouts-plants.json",
+      "manifest": "docs/reviews/2026-11-05-733-load-timeouts-plants/2026-11-05-733-load-timeouts-plants.json",
       "phase": "red",
       "wanted": {
         "exit_code": 1,
@@ -33,7 +33,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-05-733-load-timeouts-plants.json",
+      "manifest": "docs/reviews/2026-11-05-733-load-timeouts-plants/2026-11-05-733-load-timeouts-plants.json",
       "phase": "green",
       "wanted": {
         "exit_code": 0,
@@ -48,7 +48,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "review-scope-plants.json",
+      "manifest": "docs/reviews/review-scope-727/review-scope-plants.json",
       "phase": "baseline",
       "wanted": {
         "exit_code": 0,
@@ -63,7 +63,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "review-scope-plants.json",
+      "manifest": "docs/reviews/review-scope-727/review-scope-plants.json",
       "phase": "red",
       "wanted": {
         "exit_code": 1,
@@ -78,7 +78,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "review-scope-plants.json",
+      "manifest": "docs/reviews/review-scope-727/review-scope-plants.json",
       "phase": "green",
       "wanted": {
         "exit_code": 0,
@@ -93,7 +93,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "review-validity-policy-plants.json",
+      "manifest": "docs/reviews/review-scope-727/review-validity-policy-plants.json",
       "phase": "baseline",
       "wanted": {
         "exit_code": 0,
@@ -108,7 +108,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "review-validity-policy-plants.json",
+      "manifest": "docs/reviews/review-scope-727/review-validity-policy-plants.json",
       "phase": "red",
       "wanted": {
         "exit_code": 1,
@@ -123,7 +123,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "review-validity-policy-plants.json",
+      "manifest": "docs/reviews/review-scope-727/review-validity-policy-plants.json",
       "phase": "green",
       "wanted": {
         "exit_code": 0,
@@ -138,7 +138,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-07-reviewer-confirmation-plants.json",
+      "manifest": "docs/reviews/2026-11-07-reviewer-confirmation-plants/2026-11-07-reviewer-confirmation-plants.json",
       "phase": "baseline",
       "wanted": {
         "exit_code": 0,
@@ -153,7 +153,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-07-reviewer-confirmation-plants.json",
+      "manifest": "docs/reviews/2026-11-07-reviewer-confirmation-plants/2026-11-07-reviewer-confirmation-plants.json",
       "phase": "red",
       "wanted": {
         "exit_code": 50,
@@ -168,7 +168,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-07-reviewer-confirmation-plants.json",
+      "manifest": "docs/reviews/2026-11-07-reviewer-confirmation-plants/2026-11-07-reviewer-confirmation-plants.json",
       "phase": "green",
       "wanted": {
         "exit_code": 0,
@@ -183,7 +183,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-07-repourl-stated-check-plants.json",
+      "manifest": "docs/reviews/2026-11-07-repourl-stated-check-plants/2026-11-07-repourl-stated-check-plants.json",
       "phase": "baseline",
       "wanted": {
         "exit_code": 0,
@@ -198,7 +198,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-07-repourl-stated-check-plants.json",
+      "manifest": "docs/reviews/2026-11-07-repourl-stated-check-plants/2026-11-07-repourl-stated-check-plants.json",
       "phase": "red",
       "wanted": {
         "exit_code": 1,
@@ -213,7 +213,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-07-repourl-stated-check-plants.json",
+      "manifest": "docs/reviews/2026-11-07-repourl-stated-check-plants/2026-11-07-repourl-stated-check-plants.json",
       "phase": "green",
       "wanted": {
         "exit_code": 0,
@@ -228,7 +228,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-07-installed-checklist-drift-plants.json",
+      "manifest": "docs/reviews/2026-11-07-installed-checklist-drift-plants/2026-11-07-installed-checklist-drift-plants.json",
       "phase": "baseline",
       "wanted": {
         "exit_code": 0,
@@ -242,7 +242,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-07-installed-checklist-drift-plants.json",
+      "manifest": "docs/reviews/2026-11-07-installed-checklist-drift-plants/2026-11-07-installed-checklist-drift-plants.json",
       "phase": "red",
       "wanted": {
         "exit_code": 1,
@@ -256,7 +256,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-07-installed-checklist-drift-plants.json",
+      "manifest": "docs/reviews/2026-11-07-installed-checklist-drift-plants/2026-11-07-installed-checklist-drift-plants.json",
       "phase": "green",
       "wanted": {
         "exit_code": 0,
@@ -270,7 +270,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-08-load-bounds-clock-real-grace-clock-plants.json",
+      "manifest": "docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-clock-real-grace-clock-plants.json",
       "variant": "real-grace-clock",
       "phase": "baseline",
       "wanted": {
@@ -286,7 +286,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-08-load-bounds-clock-real-grace-clock-plants.json",
+      "manifest": "docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-clock-real-grace-clock-plants.json",
       "variant": "real-grace-clock",
       "phase": "red",
       "wanted": {
@@ -302,7 +302,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-08-load-bounds-clock-real-grace-clock-plants.json",
+      "manifest": "docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-clock-real-grace-clock-plants.json",
       "variant": "real-grace-clock",
       "phase": "restored",
       "wanted": {
@@ -318,7 +318,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json",
+      "manifest": "docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json",
       "variant": "owner-finalizer-disabled",
       "phase": "baseline",
       "wanted": {
@@ -334,7 +334,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json",
+      "manifest": "docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json",
       "variant": "owner-finalizer-disabled",
       "phase": "red",
       "wanted": {
@@ -350,7 +350,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json",
+      "manifest": "docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json",
       "variant": "owner-finalizer-disabled",
       "phase": "restored",
       "wanted": {
@@ -366,7 +366,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json",
+      "manifest": "docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json",
       "variant": "registration-diagnostic-suppressed",
       "phase": "baseline",
       "wanted": {
@@ -382,7 +382,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json",
+      "manifest": "docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json",
       "variant": "registration-diagnostic-suppressed",
       "phase": "red",
       "wanted": {
@@ -398,7 +398,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json",
+      "manifest": "docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json",
       "variant": "registration-diagnostic-suppressed",
       "phase": "restored",
       "wanted": {
@@ -414,7 +414,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-08-load-bounds-readers-early-reader-1-plants.json",
+      "manifest": "docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-readers-early-reader-1-plants.json",
       "variant": "early-reader-1",
       "phase": "baseline",
       "wanted": {
@@ -430,7 +430,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-08-load-bounds-readers-early-reader-1-plants.json",
+      "manifest": "docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-readers-early-reader-1-plants.json",
       "variant": "early-reader-1",
       "phase": "red",
       "wanted": {
@@ -446,7 +446,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-08-load-bounds-readers-early-reader-1-plants.json",
+      "manifest": "docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-readers-early-reader-1-plants.json",
       "variant": "early-reader-1",
       "phase": "restored",
       "wanted": {
@@ -462,7 +462,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-08-load-bounds-readers-early-reader-5-plants.json",
+      "manifest": "docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-readers-early-reader-5-plants.json",
       "variant": "early-reader-5",
       "phase": "baseline",
       "wanted": {
@@ -478,7 +478,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-08-load-bounds-readers-early-reader-5-plants.json",
+      "manifest": "docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-readers-early-reader-5-plants.json",
       "variant": "early-reader-5",
       "phase": "red",
       "wanted": {
@@ -494,7 +494,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-08-load-bounds-readers-early-reader-5-plants.json",
+      "manifest": "docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-readers-early-reader-5-plants.json",
       "variant": "early-reader-5",
       "phase": "restored",
       "wanted": {
@@ -510,7 +510,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-24-779-inventory-plants.json",
+      "manifest": "docs/reviews/2026-11-24-compat-split/2026-11-24-779-inventory-plants.json",
       "phase": "baseline",
       "wanted": {
         "exit_code": 0,
@@ -525,7 +525,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-24-779-inventory-plants.json",
+      "manifest": "docs/reviews/2026-11-24-compat-split/2026-11-24-779-inventory-plants.json",
       "phase": "red",
       "wanted": {
         "exit_code": 1,
@@ -540,7 +540,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-24-779-inventory-plants.json",
+      "manifest": "docs/reviews/2026-11-24-compat-split/2026-11-24-779-inventory-plants.json",
       "phase": "restored",
       "wanted": {
         "exit_code": 0,
@@ -555,7 +555,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-24-779-verdicts-plants.json",
+      "manifest": "docs/reviews/2026-11-24-compat-split/2026-11-24-779-verdicts-plants.json",
       "phase": "baseline",
       "wanted": {
         "exit_code": 0,
@@ -570,7 +570,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-24-779-verdicts-plants.json",
+      "manifest": "docs/reviews/2026-11-24-compat-split/2026-11-24-779-verdicts-plants.json",
       "phase": "red",
       "wanted": {
         "exit_code": 1,
@@ -585,7 +585,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-24-779-verdicts-plants.json",
+      "manifest": "docs/reviews/2026-11-24-compat-split/2026-11-24-779-verdicts-plants.json",
       "phase": "restored",
       "wanted": {
         "exit_code": 0,
@@ -600,7 +600,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-25-anti-patterns-runner-plants.json",
+      "manifest": "docs/reviews/2026-11-25-anti-patterns-runner/2026-11-25-anti-patterns-runner-plants.json",
       "phase": "baseline",
       "wanted": {
         "exit_code": 0,
@@ -615,7 +615,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-25-anti-patterns-runner-plants.json",
+      "manifest": "docs/reviews/2026-11-25-anti-patterns-runner/2026-11-25-anti-patterns-runner-plants.json",
       "phase": "red:repository-refusal-removed",
       "wanted": {
         "exit_code": 1,
@@ -629,7 +629,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-25-anti-patterns-runner-plants.json",
+      "manifest": "docs/reviews/2026-11-25-anti-patterns-runner/2026-11-25-anti-patterns-runner-plants.json",
       "phase": "restored:repository-refusal-removed",
       "wanted": {
         "exit_code": 0,
@@ -644,7 +644,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-25-anti-patterns-runner-plants.json",
+      "manifest": "docs/reviews/2026-11-25-anti-patterns-runner/2026-11-25-anti-patterns-runner-plants.json",
       "phase": "red:stdin-redirect-removed",
       "wanted": {
         "exit_code": 1,
@@ -658,7 +658,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-25-anti-patterns-runner-plants.json",
+      "manifest": "docs/reviews/2026-11-25-anti-patterns-runner/2026-11-25-anti-patterns-runner-plants.json",
       "phase": "restored:stdin-redirect-removed",
       "wanted": {
         "exit_code": 0,
@@ -673,7 +673,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-25-anti-patterns-runner-plants.json",
+      "manifest": "docs/reviews/2026-11-25-anti-patterns-runner/2026-11-25-anti-patterns-runner-plants.json",
       "phase": "red:schema-path-missing",
       "wanted": {
         "exit_code": 1,
@@ -687,7 +687,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-25-anti-patterns-runner-plants.json",
+      "manifest": "docs/reviews/2026-11-25-anti-patterns-runner/2026-11-25-anti-patterns-runner-plants.json",
       "phase": "restored:schema-path-missing",
       "wanted": {
         "exit_code": 0,
@@ -702,7 +702,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-30-shared-review-runner-plants.json",
+      "manifest": "docs/reviews/2026-11-30-shared-review-runner/2026-11-30-shared-review-runner-plants.json",
       "phase": "baseline:worktree-guard-removed",
       "wanted": {
         "exit_code": 0,
@@ -717,7 +717,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-30-738-codex-aspects-plants.json",
+      "manifest": "docs/reviews/2026-11-30-738-codex-aspects-plants/2026-11-30-738-codex-aspects-plants.json",
       "phase": "baseline:sandbox-swapped",
       "wanted": {
         "exit_code": 0,
@@ -732,7 +732,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-30-738-codex-aspects-plants.json",
+      "manifest": "docs/reviews/2026-11-30-738-codex-aspects-plants/2026-11-30-738-codex-aspects-plants.json",
       "phase": "red:sandbox-swapped",
       "wanted": {
         "exit_code": 1,
@@ -747,7 +747,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-11-30-738-codex-aspects-plants.json",
+      "manifest": "docs/reviews/2026-11-30-738-codex-aspects-plants/2026-11-30-738-codex-aspects-plants.json",
       "phase": "restored:sandbox-swapped",
       "wanted": {
         "exit_code": 0,
@@ -762,7 +762,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "baseline:aspect-prepare",
       "wanted": {
         "exit_code": 0,
@@ -776,7 +776,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "red:aspect-prepare",
       "wanted": {
         "exit_code": 50,
@@ -790,7 +790,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "restored:aspect-prepare",
       "wanted": {
         "exit_code": 0,
@@ -804,7 +804,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "baseline:direct-prepare",
       "wanted": {
         "exit_code": 0,
@@ -818,7 +818,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "red:direct-prepare",
       "wanted": {
         "exit_code": 50,
@@ -832,7 +832,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "restored:direct-prepare",
       "wanted": {
         "exit_code": 0,
@@ -846,7 +846,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "baseline:shared-prepare",
       "wanted": {
         "exit_code": 0,
@@ -860,7 +860,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "red:shared-prepare",
       "wanted": {
         "exit_code": 50,
@@ -874,7 +874,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "restored:shared-prepare",
       "wanted": {
         "exit_code": 0,
@@ -888,7 +888,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "baseline:trim-comments-prepare",
       "wanted": {
         "exit_code": 0,
@@ -902,7 +902,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "red:trim-comments-prepare",
       "wanted": {
         "exit_code": 50,
@@ -916,7 +916,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "restored:trim-comments-prepare",
       "wanted": {
         "exit_code": 0,
@@ -930,7 +930,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "baseline:trim-text-prepare",
       "wanted": {
         "exit_code": 0,
@@ -944,7 +944,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "red:trim-text-prepare",
       "wanted": {
         "exit_code": 50,
@@ -958,7 +958,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "restored:trim-text-prepare",
       "wanted": {
         "exit_code": 0,
@@ -972,7 +972,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "baseline:direct-launch",
       "wanted": {
         "exit_code": 0,
@@ -986,7 +986,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "red:direct-launch",
       "wanted": {
         "exit_code": 50,
@@ -1000,7 +1000,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "restored:direct-launch",
       "wanted": {
         "exit_code": 0,
@@ -1014,7 +1014,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "baseline:shared-launch",
       "wanted": {
         "exit_code": 0,
@@ -1028,7 +1028,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "red:shared-launch",
       "wanted": {
         "exit_code": 50,
@@ -1042,7 +1042,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "restored:shared-launch",
       "wanted": {
         "exit_code": 0,
@@ -1056,7 +1056,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "baseline:trim-comments-launch",
       "wanted": {
         "exit_code": 0,
@@ -1070,7 +1070,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "red:trim-comments-launch",
       "wanted": {
         "exit_code": 50,
@@ -1084,7 +1084,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "restored:trim-comments-launch",
       "wanted": {
         "exit_code": 0,
@@ -1098,7 +1098,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "baseline:trim-text-launch",
       "wanted": {
         "exit_code": 0,
@@ -1112,7 +1112,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "red:trim-text-launch",
       "wanted": {
         "exit_code": 50,
@@ -1126,7 +1126,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-788-direct-helper-calls-plants.json",
+      "manifest": "docs/reviews/2026-12-02-788-direct-helper-calls-plants/2026-12-02-788-direct-helper-calls-plants.json",
       "phase": "restored:trim-text-launch",
       "wanted": {
         "exit_code": 0,
@@ -1140,7 +1140,7 @@
       "legacy_verdict": true
     },
     {
-      "manifest": "2026-12-02-q5-codex-defaults-plants.json",
+      "manifest": "docs/reviews/2026-12-02-q5-codex-defaults-plants/2026-12-02-q5-codex-defaults-plants.json",
       "phase": "control:title-only",
       "wanted": {
         "exit_code": 0,

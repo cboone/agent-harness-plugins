@@ -136,7 +136,66 @@ def declared_waits(source, selectors, policy, cleanup_margin):
     return waits
 
 
-def fixture_checks(root, policy):
+def manifest_checks(root, path, value, core):
+    checks = []
+    base = core.plant_input_base(path, value)
+    inputs = {core.relative(name) for name in value.get("inputs", [])}
+    fixture = os.path.relpath(path, root)
+    for detector, seconds in SHELL_DETECTOR_WAITS.items():
+        if Path(detector) in inputs:
+            checks.append(dict(fixture=fixture, timeout=value["timeout"],
+                               path=base / detector, selectors=[],
+                               shell_waits=[dict(detector=detector, line=None, seconds=seconds)]))
+    script = base / core.relative(value["check"])
+    if not script.is_file():
+        raise ValueError("plant check script is unavailable: " + fixture)
+    pending, seen = [script], set()
+    while pending:
+        script = pending.pop()
+        if script in seen:
+            continue
+        seen.add(script)
+        text = script.read_text()
+        if script.suffix == ".py":
+            checks.append(dict(fixture=fixture, timeout=value["timeout"], path=script, selectors=[]))
+            continue
+        tokens = shlex.split(text.replace("\\\n", " "), comments=True)
+        if any(token in ("timeout", "gtimeout", "wait") for token in tokens):
+            raise ValueError("shell detector wait requires an explicit Python declaration: " + str(script))
+        shell_waits = []
+        for index, token in enumerate(tokens):
+            if token == "sleep":
+                try:
+                    duration = float(tokens[index + 1])
+                except (IndexError, ValueError) as error:
+                    raise ValueError("undeclared shell detector wait") from error
+                if not math.isfinite(duration) or duration < 0:
+                    raise ValueError("invalid shell detector wait")
+                shell_waits.append(dict(detector=os.path.relpath(script, root), line=None, seconds=duration))
+        checks.append(dict(fixture=fixture, timeout=value["timeout"], path=script,
+                           selectors=[], shell_waits=shell_waits))
+        for index, token in enumerate(tokens):
+            if not token.endswith(".py") and not (index and tokens[index - 1] in ("bash", "sh", "source", ".")):
+                continue
+            name = Path(token)
+            if name not in inputs:
+                continue
+            candidate = base / name
+            if not candidate.is_file():
+                continue
+            if token.endswith(".py"):
+                selectors = []
+                for following in tokens[index + 1:]:
+                    if not re.fullmatch(r"[A-Z][A-Za-z0-9_]*(?:\.test_[A-Za-z0-9_]+)?", following):
+                        break
+                    selectors.append(following)
+                checks.append(dict(fixture=fixture, timeout=value["timeout"], path=candidate, selectors=selectors))
+            elif index and tokens[index - 1] in ("bash", "sh", "source", "."):
+                pending.append(candidate)
+    return checks
+
+
+def fixture_checks(root, policy, core):
     root = Path(root)
     checks = []
     plant_path, gate_path = (root / "tests" / name for name in ("checked_plant_test.py", "checked_gate_test.py"))
@@ -176,68 +235,21 @@ def fixture_checks(root, policy):
                 continue
             if not isinstance(value, dict) or not all(key in value for key in ("green", "check", "variants")):
                 continue
-            for detector, seconds in SHELL_DETECTOR_WAITS.items():
-                if detector in value.get("inputs", []):
-                    checks.append(dict(fixture=str(path.relative_to(root)), timeout=value["timeout"],
-                                       path=root / detector, selectors=[],
-                                       shell_waits=[dict(detector=detector, line=None, seconds=seconds)]))
-            script = path.parent / value["check"]
-            if not script.is_file():
-                raise ValueError("plant check script is unavailable: " + str(path.relative_to(root)))
-            pending, seen = [script], set()
-            while pending:
-                script = pending.pop()
-                if script in seen:
-                    continue
-                seen.add(script)
-                text = script.read_text()
-                if script.suffix == ".py":
-                    checks.append(dict(fixture=str(path.relative_to(root)), timeout=value["timeout"], path=script, selectors=[]))
-                    continue
-                tokens = shlex.split(text.replace("\\\n", " "), comments=True)
-                if any(token in ("timeout", "gtimeout", "wait") for token in tokens):
-                    raise ValueError("shell detector wait requires an explicit Python declaration: " + str(script))
-                shell_waits = []
-                for index, token in enumerate(tokens):
-                    if token == "sleep":
-                        try:
-                            duration = float(tokens[index + 1])
-                        except (IndexError, ValueError) as error:
-                            raise ValueError("undeclared shell detector wait") from error
-                        if not math.isfinite(duration) or duration < 0:
-                            raise ValueError("invalid shell detector wait")
-                        shell_waits.append(dict(detector=str(script.relative_to(root)), line=None, seconds=duration))
-                checks.append(dict(fixture=str(path.relative_to(root)), timeout=value["timeout"], path=script,
-                                   selectors=[], shell_waits=shell_waits))
-                for index, token in enumerate(tokens):
-                    if not token.endswith(".py") and not (index and tokens[index - 1] in ("bash", "sh", "source", ".")):
-                        continue
-                    candidate = root / token
-                    if not candidate.is_file():
-                        continue
-                    if token.endswith(".py"):
-                        selectors = []
-                        for following in tokens[index + 1:]:
-                            if not re.fullmatch(r"[A-Z][A-Za-z0-9_]*(?:\.test_[A-Za-z0-9_]+)?", following):
-                                break
-                            selectors.append(following)
-                        checks.append(dict(fixture=str(path.relative_to(root)), timeout=value["timeout"], path=candidate, selectors=selectors))
-                    elif index and tokens[index - 1] in ("bash", "sh", "source", "."):
-                        pending.append(candidate)
+            checks.extend(manifest_checks(root, path, value, core))
     return checks
 
 
 def fixture_margins(root, policy, core):
     rows, violations = [], []
-    for check in fixture_checks(root, policy):
+    for check in fixture_checks(root, policy, core):
         try:
             waits = (check["shell_waits"] if "shell_waits" in check else
                      declared_waits(check["path"].read_text(), check["selectors"], policy, core.CLEANUP_MARGIN))
             window = execution_window(core, check["timeout"])
-            rows.append(dict(fixture=check["fixture"], path=str(check["path"].relative_to(root)),
+            rows.append(dict(fixture=check["fixture"], path=os.path.relpath(check["path"], root),
                              execution=window, waits=waits))
             for wait in waits:
-                row = dict(fixture=check["fixture"], path=str(check["path"].relative_to(root)),
+                row = dict(fixture=check["fixture"], path=os.path.relpath(check["path"], root),
                            execution=window, **wait)
                 if window < 2 * wait["seconds"] and not math.isclose(window, 2 * wait["seconds"], abs_tol=1e-6):
                     violations.append(row)

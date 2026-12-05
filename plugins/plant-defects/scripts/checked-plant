@@ -16,7 +16,7 @@ import sys
 # Keep module bytecode out of the shipped plugin.
 sys.dont_write_bytecode = True
 from checked_core import (
-    require, parse_json, digest, failure_cause, write_json, relative, read_regular,
+    require, parse_json, digest, failure_cause, write_json, relative, read_regular, plant_input_base,
     command, valid_step, reserve_outputs, StepPlan, root_supervision, validate_plan_observations,
     temporary_directory, write_temporary_bytes,
 )
@@ -82,14 +82,15 @@ def expectation(value, *, red):
     require(bool(value.get("contains")), "require named assertion/progress evidence")
 
 
-def snapshot(path, manifest, fingerprints=None, retain=True):
+def snapshot(path, manifest, base, fingerprints=None, retain=True):
     paths = {"manifest": path, "runner": Path(__file__).resolve()}
-    paths.update({name: path.parent / relative(name) for name in manifest["inputs"]})
+    paths.update({name: base / relative(name) for name in manifest["inputs"]})
     fingerprints = {} if fingerprints is None else fingerprints
     contents = {}
     for name, source in paths.items():
         try:
-            data, mode = read_regular(source, root=path.parent if name not in ("manifest", "runner") else None)
+            data, mode = read_regular(source, root=base if name not in ("manifest", "runner") else None,
+                                      resolve_root=False)
             fingerprints[name] = dict(sha256=digest(data), mode=mode)
             if name == "runner":
                 module_data, module_mode = read_regular(Path(__file__).resolve().with_name("checked_core.py"))
@@ -138,11 +139,14 @@ def matches(result, wanted):
             and not any(s in output for s in wanted.get("excludes", [])))
 
 def check(root, manifest, row, phase, plan):
+    env = {"CHECKED_PLANT_SUBJECT": str(root.resolve(strict=True))}
     if manifest.get("setup"):
-        row[phase + "_setup"] = plan.run(phase + "_setup", ["bash", "-euo", "pipefail", "--", manifest["setup"]], root, runner=command)
+        row[phase + "_setup"] = plan.run(phase + "_setup", ["bash", "-euo", "pipefail", "--", manifest["setup"]],
+                                          root, runner=command, env_overrides=env)
         require(valid_step(row[phase + "_setup"]) and row[phase + "_setup"]["exit_code"] == 0,
                 f"{phase} setup failed: {row[phase + '_setup']}")
-    row[phase] = plan.run(phase, ["bash", "-euo", "pipefail", "--", manifest["check"]], root, runner=command)
+    row[phase] = plan.run(phase, ["bash", "-euo", "pipefail", "--", manifest["check"]],
+                          root, runner=command, env_overrides=env)
     require(valid_step(row[phase]), f"{phase} check incomplete, timed out or truncated: {row[phase]}")
 
 
@@ -200,8 +204,9 @@ def run(path, out):
         report["results"] = [dict(kind=kind, name=v["name"], status="unrun", reason="preceding variant/control did not complete",
                                   restored=False, green_passed=False) for kind, v in declarations(manifest)]
         validate_manifest(manifest)
+        base = plant_input_base(path, manifest)
         with root_supervision(out):
-            before, contents = snapshot(path, manifest, report["inputs"])
+            before, contents = snapshot(path, manifest, base, report["inputs"])
             require(all(v is not None for v in before.values()),
                     "; ".join(contents[k] for k, v in before.items() if v is None))
             require(before["manifest"] == parsed, "manifest changed after parsing")
@@ -213,7 +218,7 @@ def run(path, out):
                     row.update(status="setup-error", reason="; ".join([row["reason"], *cleanup]))
                 if row["status"] != outcome(row["kind"]) or not row["restored"] or not row["green_passed"]:
                     break
-            current, failures = snapshot(path, manifest, retain=False)
+            current, failures = snapshot(path, manifest, base, retain=False)
             require(not failures, "; ".join(failures.values()))
             report["inputs_unchanged"] = current == before
             require(report["inputs_unchanged"], "inputs changed during run")
@@ -254,7 +259,8 @@ def verified(value):
     path = Path(value["manifest"])
     manifest, parsed = load_manifest(path)
     validate_manifest(manifest)
-    current, failures = snapshot(path, manifest, retain=False)
+    base = plant_input_base(path, manifest)
+    current, failures = snapshot(path, manifest, base, retain=False)
     require(not failures, "; ".join(failures.values()))
     require(current["manifest"] == parsed, "manifest changed after parsing")
     require(value["inputs"] == current, "stale input fingerprints")
@@ -274,14 +280,14 @@ def verified(value):
                 require(valid_step(row[phase + "_setup"])
                         and type(row[phase + "_setup"]["exit_code"]) is int and row[phase + "_setup"]["exit_code"] == 0,
                         "setup failed or unrun: " + phase)
-    return manifest
+    return manifest, base
 
 
 def render(result, ledger, status):
     value = parse_json(read_regular(result)[0])
-    manifest = verified(value)
+    manifest, base = verified(value)
     protected = {result.resolve(), Path(__file__).resolve(), Path(value["manifest"]).resolve(), Path(__file__).resolve().with_name("checked_core.py").resolve()}
-    protected.update((Path(value["manifest"]).parent / p).resolve() for p in manifest["inputs"])
+    protected.update(base / name for name in manifest["inputs"])
     require(ledger.resolve() != status.resolve() and not ({ledger.resolve(), status.resolve()} & protected),
             "record destinations must differ and cannot overwrite evidence or inputs")
     sentences = []

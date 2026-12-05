@@ -1,4 +1,5 @@
 {
+  "input_base": "repository",
   "inputs": ["plugins/publish-report-board/scripts/report-board", "tests/fixtures/report-board-identity", "tests/data/report-board/backlog-triage.json", "bin/lib/capture-child.bash", "docs/reviews/2026-11-07-repourl-stated-check-plants/check", "docs/reviews/2026-11-07-repourl-stated-check-plants/old-suppression.patch", "docs/reviews/2026-11-07-repourl-stated-check-plants/ignore-explicit-url.patch", "docs/reviews/2026-11-07-repourl-stated-check-plants/keep-trailing-slash.patch", "bin/lib/git-environment.bash"],
   "check": "docs/reviews/2026-11-07-repourl-stated-check-plants/check",
   "timeout": 60,

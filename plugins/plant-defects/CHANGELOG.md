@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0
+
+- Let checked plant manifests set `"input_base": "repository"` to resolve inputs
+  from the checkout's Git root or the private copy's root. The default is the
+  manifest directory, including outside a checkout.
+
 ## 1.3.3
 
 - Allow more time for gate fingerprint Git commands and their process scans.
