@@ -129,7 +129,7 @@ class GateTests(GateFixture):
         self.assertGreater(len(listing), core.OUTPUT_LIMIT)
 
         value = self.run_gate()
-        self.assertEqual(self.code, 0, value.get('cause'))
+        self.assertEqual(self.code, 0, str(value.get('cause'))[:300])
         self.assertEqual(value['before']['index']['entries_sha256'], core.digest(listing))
 
     def test_index_listing_failure_refuses_checks_and_action(self):
