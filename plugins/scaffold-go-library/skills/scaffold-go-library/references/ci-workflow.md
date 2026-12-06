@@ -36,7 +36,7 @@ permissions:
 
 jobs:
   ci-minimum:
-    uses: cboone/gh-actions/.github/workflows/run-go-ci.yml@bbe15187a1a8c60caded9295d1d2d90338a0bb93 # v4.1.0
+    uses: cboone/gh-actions/.github/workflows/run-go-ci.yml@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
     with:
       go-version-file: "go.mod"
       run-lint: true
@@ -44,7 +44,7 @@ jobs:
       run-build: true
 
   ci-stable:
-    uses: cboone/gh-actions/.github/workflows/run-go-ci.yml@bbe15187a1a8c60caded9295d1d2d90338a0bb93 # v4.1.0
+    uses: cboone/gh-actions/.github/workflows/run-go-ci.yml@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
     with:
       go-version: "stable"
 ```

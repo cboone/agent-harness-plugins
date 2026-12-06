@@ -336,7 +336,7 @@ GitHub Actions job template for running scrut CLI tests. Uses the `cboone/gh-act
 
 ```yaml
 test-scrut:
-  uses: cboone/gh-actions/.github/workflows/run-scrut-tests.yml@bbe15187a1a8c60caded9295d1d2d90338a0bb93 # v4.1.0
+  uses: cboone/gh-actions/.github/workflows/run-scrut-tests.yml@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
   with:
     scrut-setup-cmd: "SETUP_CMD"
     scrut-env: "TOOL_BIN=BINARY_PATH"
@@ -521,4 +521,4 @@ SHA="$(gh api "repos/cboone/gh-actions/commits/${TAG}" --jq '.sha')"
 echo "${SHA} # ${TAG}"
 ```
 
-Replace each `cboone/gh-actions/.../<workflow>.yml@<old-sha> # <old-tag>` in the emitted workflow with the new SHA and tag. Dependabot in the user's repo keeps them in sync afterwards.
+Update the commit SHA and version comment on each `cboone/gh-actions` reference in the emitted workflow. Dependabot in the user's repo keeps them in sync afterwards.

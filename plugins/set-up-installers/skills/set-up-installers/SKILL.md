@@ -282,7 +282,7 @@ All release workflow templates share:
 - Trigger: push tags matching `v*`
 - `permissions: contents: write` (needed to create releases)
 - Build matrix producing tarballs in the format `BINARY-VERSION-OS-ARCH.tar.gz`
-- A `publish` job that downloads all artifacts, generates `checksums.txt`, and creates a GitHub Release via `cboone/gh-actions/actions/create-gh-release@bbe15187a1a8c60caded9295d1d2d90338a0bb93 # v4.1.0`
+- A `publish` job that downloads all artifacts, generates `checksums.txt`, and runs `cboone/gh-actions/actions/create-gh-release` as shown in the templates below.
 - `generate-release-notes: true` for auto-generated release notes
 
 Replace `PROJECT-NAME` with the actual binary name in all templates.
@@ -360,7 +360,7 @@ jobs:
         run: sha256sum *.tar.gz > checksums.txt
 
       - name: Create release
-        uses: cboone/gh-actions/actions/create-gh-release@bbe15187a1a8c60caded9295d1d2d90338a0bb93 # v4.1.0
+        uses: cboone/gh-actions/actions/create-gh-release@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
         with:
           files: |
             *.tar.gz
@@ -441,7 +441,7 @@ jobs:
         run: sha256sum *.tar.gz > checksums.txt
 
       - name: Create release
-        uses: cboone/gh-actions/actions/create-gh-release@bbe15187a1a8c60caded9295d1d2d90338a0bb93 # v4.1.0
+        uses: cboone/gh-actions/actions/create-gh-release@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
         with:
           files: |
             *.tar.gz
@@ -543,7 +543,7 @@ jobs:
         run: sha256sum *.tar.gz > checksums.txt
 
       - name: Create release
-        uses: cboone/gh-actions/actions/create-gh-release@bbe15187a1a8c60caded9295d1d2d90338a0bb93 # v4.1.0
+        uses: cboone/gh-actions/actions/create-gh-release@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
         with:
           files: |
             *.tar.gz
@@ -640,7 +640,7 @@ jobs:
         run: sha256sum *.tar.gz *.zip > checksums.txt
 
       - name: Create release
-        uses: cboone/gh-actions/actions/create-gh-release@bbe15187a1a8c60caded9295d1d2d90338a0bb93 # v4.1.0
+        uses: cboone/gh-actions/actions/create-gh-release@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
         with:
           files: |
             *.tar.gz
@@ -736,4 +736,4 @@ SHA="$(gh api "repos/cboone/gh-actions/commits/${TAG}" --jq '.sha')"
 echo "${SHA} # ${TAG}"
 ```
 
-Replace each `cboone/gh-actions/.../<workflow>.yml@<old-sha> # <old-tag>` in the emitted workflow with the new SHA and tag. Dependabot in the user's repo keeps them in sync afterwards.
+Update the commit SHA and version comment on each `cboone/gh-actions` reference in the emitted workflow. Dependabot in the user's repo keeps them in sync afterwards.
