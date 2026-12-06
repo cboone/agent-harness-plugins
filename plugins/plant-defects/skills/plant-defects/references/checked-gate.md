@@ -68,6 +68,10 @@ Each fingerprint Git command has an inclusive 60-second limit for execution
 and cleanup, capped by the enclosing supervised call's declared limit when
 nested.
 
+When a gate runs inside a checked plant phase, its work also counts toward the
+[plant phase's CPU budget](./checked-runner.md). The gate's own check, action
+and fingerprint limits still measure wall time.
+
 Each argv is an opaque program. The runner records its arguments verbatim and
 uses its own exit status. This includes interpreters with `-c`: a program that
 runs a failing command and then exits zero has reported zero. The runner neither

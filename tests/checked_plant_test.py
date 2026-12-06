@@ -913,14 +913,15 @@ class RunnerTests(unittest.TestCase):
     def test_closed_stdio_parent_timeout_writes_failure(self):
         parents = self.root / "parents"
         (self.root / "setup.sh").write_text('echo $$ >> "${CHECKED_PLANT_PARENT_PIDS}"\nexec >/dev/null 2>&1\nsleep 60\n')
-        self.manifest["timeout"] = 3
+        self.manifest["timeout"] = 0.8
         self.path.write_text(json.dumps(self.manifest))
         self.out = self.root / "closed-stdio-run"
+        deadline = core.deadline_after(8)
         with subprocess.Popen([sys.executable, str(RUNNER), "run", str(self.path), str(self.out)],
                               env=dict(os.environ, CHECKED_PLANT_PARENT_PIDS=str(parents)),
                               text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
             try:
-                _, stderr = proc.communicate(timeout=core.remaining(self.deadline, "closed-stdio detector"))
+                _, stderr = proc.communicate(timeout=core.remaining(deadline, "closed-stdio detector"))
             except (subprocess.TimeoutExpired, TimeoutError):
                 self.fail("closed-stdio parent prevented failure JSON")
             finally:
@@ -974,7 +975,7 @@ class RunnerTests(unittest.TestCase):
 
     def test_timeout_is_setup_error(self):
         (self.root / "setup.sh").write_text('echo "timeout stdout"\necho "timeout stderr" >&2\nsleep 10\n')
-        self.manifest["timeout"] = 3
+        self.manifest["timeout"] = 0.8
         result = self.execute()
         self.assertEqual(self.code, 1)
         self.assertEqual(result["results"][0]["status"], "setup-error")
@@ -983,7 +984,50 @@ class RunnerTests(unittest.TestCase):
         self.assertIn("timeout stdout", row["baseline_setup"]["stdout"])
         self.assertIn("timeout stderr", row["baseline_setup"]["stderr"])
         self.assertLess(row["baseline_setup"]["exit_code"], 0)
+        measurement = row["baseline_setup"]["deadline_exceeded"]
+        self.assertEqual(measurement["limit"], "wall")
+        self.assertLess(measurement["cpu_seconds"], self.manifest["timeout"])
+        self.assertGreaterEqual(measurement["wall_seconds"], 3 * self.manifest["timeout"])
         self.refused()
+
+    def test_cpu_limit_counts_live_and_waited_children(self):
+        spin = ("import time\n"
+                "start = time.process_time()\n"
+                "while time.process_time() - start < {}: pass\n")
+        (self.root / "spin.py").write_text(spin.format("float(__import__('sys').argv[1])"))
+        self.manifest["inputs"].append("spin.py")
+        self.manifest["timeout"] = 0.8
+        check = self.root / "check.sh"
+        original = check.read_text()
+        with mock.patch.dict(os.environ, CHECKED_PLANT_TEST_PYTHON=sys.executable):
+            for commands in ('"$CHECKED_PLANT_TEST_PYTHON" spin.py 4\n',
+                             '"$CHECKED_PLANT_TEST_PYTHON" spin.py 0.45\n' * 2):
+                with self.subTest(commands=commands):
+                    # A timeout after an assertion marker still invalidates the red phase.
+                    marker = "echo 'one check ran: ASSERT subject valid' >&2\n"
+                    check.write_text('if [[ "$(cat subject.txt)" == wrong ]]; then\n'
+                                     + marker + commands + 'exit 1\nfi\n' + original)
+                    result = self.execute()
+                    row = result["results"][0]
+                    self.assertEqual(self.code, 1, restart_diagnostic(result))
+                    self.assertEqual(row["status"], "setup-error")
+                    self.assertIn("one check ran: ASSERT subject valid", row["red"]["stderr"])
+                    self.assertTrue(row["red"]["timed_out"])
+                    measurement = row["red"].get("deadline_exceeded", {})
+                    self.assertEqual(measurement.get("limit"), "cpu")
+                    self.assertGreaterEqual(measurement["cpu_seconds"], self.manifest["timeout"])
+                    self.assertLess(measurement["wall_seconds"], 3 * self.manifest["timeout"])
+                    self.assertTrue(row["red"]["reaped"])
+                    self.refused()
+
+    def test_low_cpu_work_can_exceed_old_wall_limit(self):
+        self.manifest["timeout"] = 0.8
+        check = self.root / "check.sh"
+        check.write_text("sleep 1.2\n" + check.read_text())
+        result = self.execute()
+        self.assertEqual(self.code, 0, restart_diagnostic(result))
+        self.assertEqual(result["results"][0]["status"], "red")
+        self.assertEqual(self.render(), 0)
 
     def test_executable_modes_preserved_and_fingerprinted(self):
         helper = self.root / "helper"
@@ -1370,6 +1414,7 @@ class RunnerTests(unittest.TestCase):
             'test_absent_record_aliases_and_refusal_cleanup',
             'test_closed_stdio_parent_timeout_writes_failure',
             'test_continuous_output_keeps_spools_bounded',
+            'test_cpu_limit_counts_live_and_waited_children',
             'test_detached_stdio_does_not_block_failure_json',
             'test_disappearing_manifest_preserves_cause',
             'test_executable_modes_preserved_and_fingerprinted',
@@ -1382,6 +1427,7 @@ class RunnerTests(unittest.TestCase):
             'test_inspection_failure_retains_subprocess_diagnostics',
             'test_invalid_manifests_refuse_records',
             'test_leading_dash_scripts_execute',
+            'test_low_cpu_work_can_exceed_old_wall_limit',
             'test_normally_exiting_step_stops_its_group',
             'test_parsed_manifest_bytes_match_fingerprint',
             'test_private_patches_ignore_ancestor_git_context',
@@ -1408,13 +1454,16 @@ class RunnerTests(unittest.TestCase):
             ("hardlink-protection", "require(len(set(identities)) == len(identities) and not (set(identities) & protected_ids),", "require(True,",
              "FAIL: test_hardlinked_destinations_refused"),
             ("timeout-evidence", "timed_out = True", "timed_out = False", "FAIL: test_timeout_is_setup_error"),
+            ("cpu-limit", 'self.cpu >= self.limit', 'False', "FAIL: test_cpu_limit_counts_live_and_waited_children"),
+            ("wall-backstop", "PLANT_WALL_RATIO = 3", "PLANT_WALL_RATIO = 1", "FAIL: test_timeout_is_setup_error"),
+            ("low-cpu-work", ', clock="cpu"', '', "FAIL: test_low_cpu_work_can_exceed_old_wall_limit"),
             ("control-verdict", 'require(matches(row["control"], manifest["green"]),', 'require(True,',
              "FAIL: test_green_controls_are_separate_and_checked"),
             ("script-operands", '["bash", "-euo", "pipefail", "--",', '["bash", "-euo", "pipefail",',
              "FAIL: test_leading_dash_scripts_execute"),
             ("skip-evidence", 'and all(s in output for s in wanted["contains"])\n            and not any(s in output for s in wanted.get("excludes", [])))',
              'and True)', "FAIL: test_skipped_unittest_control_refused"),
-            ("bounded-capture", "budget = execution_deadline - time.monotonic()", "budget = timeout",
+            ("bounded-capture", "budget = clock.remaining() if clock else execution_deadline - time.monotonic()", "budget = timeout",
              "FAIL: test_detached_stdio_does_not_block_failure_json"),
             ("truncated-evidence", "output_truncated = output_truncated or any(len(data) > OUTPUT_LIMIT for data in output)",
              "output_truncated = False", "FAIL: test_truncated_output_cannot_pass"),
@@ -1488,9 +1537,6 @@ class RunnerTests(unittest.TestCase):
                           'uv run --no-project regressions.py ' + selected + ' -q\n')
             (self.root / "contracts.sh").write_text(check_script)
             mutated = original.replace(old, new)
-            if name == "bounded-capture":
-                mutated = mutated.replace('if time.monotonic() >= execution_deadline:\n                            timed_out = True',
-                                          'if False:\n                            timed_out = True')
             if name == "recheck-cause":
                 extra_core = sources["checked_core.py"].replace('for name in ("stdout", "stderr"):', 'for name in ():')
                 mutated += '\ndef unchecked_cause():\n    try:\n        raise ValueError("sample")\n    except ValueError as failure:\n        return str(failure)\n'
@@ -1520,7 +1566,7 @@ class RunnerTests(unittest.TestCase):
                     allocation = observation["supervision"]["allocation"]
                     recorded = self.runtime.states()[allocation["scope"]]
                     self.assertEqual(recorded["parent"], allocation["parent"])
-                    self.assertAlmostEqual(recorded["deadline"] - recorded["started_at"], recorded["requested"])
+                    self.assertTrue(core.allocation_matches_limit(recorded))
             self.assertEqual(self.render(), 0)
 
     def test_input_and_evidence_destinations_protected(self):

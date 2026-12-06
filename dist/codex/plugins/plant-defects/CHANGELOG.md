@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0
+
+- Measure checked-plant setup and check deadlines in process-tree CPU seconds.
+  Use a wall-clock backstop at three times the CPU budget and record which limit
+  fired along with both measurements.
+
 ## 1.3.4
 
 - Fingerprint the full Git index listing even when it exceeds the 1 MiB check
