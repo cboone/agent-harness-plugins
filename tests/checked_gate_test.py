@@ -118,6 +118,38 @@ class GateFixture(unittest.TestCase):
 
 
 class GateTests(GateFixture):
+    def test_large_index_fingerprint(self):
+        self.manifest['checks'][0]['inputs'] = ['index']
+        oid = self.git('rev-parse', ':subject')
+        directory = 'a' * 120 + '/' + 'b' * 120
+        paths = [f'{directory}/{index:04d}' for index in range(4096)]
+        subprocess.run(['git', 'update-index', '--index-info'], cwd=self.root, check=True,
+                       input=''.join(f'100644 {oid}\t{path}\n' for path in paths), text=True)
+        listing = subprocess.check_output(['git', 'ls-files', '--stage', '-v', '-z'], cwd=self.root)
+        self.assertGreater(len(listing), core.OUTPUT_LIMIT)
+
+        value = self.run_gate()
+        self.assertEqual(self.code, 0, str(value.get('cause'))[:300])
+        self.assertEqual(value['before']['index']['entries_sha256'], core.digest(listing))
+
+    def test_index_listing_failure_refuses_checks_and_action(self):
+        self.manifest['checks'][0]['inputs'] = ['index']
+        launch = core.launch
+
+        def fail_listing(args, **options):
+            if args == ['git', 'ls-files', '--stage', '-v', '-z']:
+                # Git emits the matching entry before failing on the missing path.
+                args = [*args, '--error-unmatch', '--', 'subject', 'missing']
+            return launch(args, **options)
+
+        with mock.patch.object(core, 'launch', side_effect=fail_listing):
+            value = self.run_gate()
+        self.assertEqual(self.code, 1, value.get('cause'))
+        self.assertIn('before fingerprint unavailable', value['cause'])
+        self.assertIn("'exit_code': 1", value['cause'])
+        self.assertFalse(value['checks'][0]['started'])
+        self.assertFalse(self.action.exists())
+
     def test_good_action_runs_once(self):
         value = self.run_gate()
         self.assertEqual(self.code, 0, value.get("cause"))
