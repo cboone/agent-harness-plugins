@@ -1,6 +1,6 @@
 # TruffleHog GitHub Actions Workflow Template
 
-A single template that works for all repository types. Uses the `cboone/gh-actions` reusable workflow.
+Use this template on GitHub.com with the `cboone/gh-actions` reusable workflow.
 
 ## Template
 
@@ -23,7 +23,7 @@ permissions:
 jobs:
   # The caller job prefixes every reusable-workflow check row; keep it tool-specific.
   trufflehog:
-    uses: cboone/gh-actions/.github/workflows/scan-for-secrets.yml@bbe15187a1a8c60caded9295d1d2d90338a0bb93 # v4.1.0
+    uses: cboone/gh-actions/.github/workflows/scan-for-secrets.yml@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
     with:
       tool: trufflehog
 ```
@@ -31,6 +31,7 @@ jobs:
 ## Notes
 
 - The reusable workflow handles TruffleHog version pinning, checkout with `fetch-depth: 0`, and configuration internally.
+- The job logs finding metadata and keeps raw scanner output private. It requires `job.workflow_repository` and `job.workflow_sha` to fetch the checker, including when no allowlist is configured. These fields are unavailable on GitHub Enterprise Server.
 - Runs on pushes to `main` (post-merge) and on every pull request, so verification-based scanning covers both merged code and proposed changes.
 - `workflow_dispatch` allows manual triggering from the GitHub Actions UI, useful for re-running verification against live providers on demand.
 - A scan that reports a verified or unknown result now fails the job. The workflow passes `--fail`, so TruffleHog exits 183 rather than succeeding. Before v4 it reported findings and still exited 0, so a repository moving from an older pin can see this job go red for the first time on findings that were always there. Read the first failure as a backlog, not a regression.

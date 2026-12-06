@@ -45,6 +45,4 @@ The `keywords` field is a pre-filter: gitleaks only applies the regex to lines c
 
 ## Pull Request Configuration Trust
 
-The reusable workflow currently scans the PR checkout using its configuration, including an automatically discovered `.gitleaks.toml` even when `allowlist-config` is not supplied. A PR can therefore weaken its own scan by changing that configuration. A starter with no added exclusions does not enforce a trusted scanning policy.
-
-Loading configuration from the trusted base revision on pull requests is tracked in [cboone/gh-actions issue 157](https://github.com/cboone/gh-actions/issues/157). Review scanner configuration changes as security-sensitive until that workflow boundary is enforced.
+On pull requests, the reusable workflow reads an explicit `allowlist-config` path from the exact base revision, where it must exist. With no explicit path, it uses the base `.gitleaks.toml` when present and built-in rules otherwise. It also uses the base `.gitleaksignore` when present. Test proposed rules and suppressions in a separate scan before merging. They take effect after merge.

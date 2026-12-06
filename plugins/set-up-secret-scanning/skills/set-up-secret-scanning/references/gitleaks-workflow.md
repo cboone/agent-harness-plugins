@@ -1,6 +1,6 @@
 # Gitleaks GitHub Actions Workflow Template
 
-A single template that works for all repository types. Uses the `cboone/gh-actions` reusable workflow, which runs the gitleaks CLI directly (no license required).
+Use this template on GitHub.com. The `cboone/gh-actions` reusable workflow runs the gitleaks CLI directly.
 
 ## Template
 
@@ -23,7 +23,7 @@ permissions:
 jobs:
   # The caller job prefixes every reusable-workflow check row; keep it tool-specific.
   gitleaks:
-    uses: cboone/gh-actions/.github/workflows/scan-for-secrets.yml@bbe15187a1a8c60caded9295d1d2d90338a0bb93 # v4.1.0
+    uses: cboone/gh-actions/.github/workflows/scan-for-secrets.yml@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
     with:
       tool: gitleaks
 ```
@@ -34,4 +34,6 @@ jobs:
 - Runs on pushes to `main` (post-merge) and on every pull request, so all merged code is scanned and proposed changes are scanned before merge.
 - `workflow_dispatch` allows manual triggering from the GitHub Actions UI, useful for re-scanning history after a gitleaks rule update.
 - The reusable workflow handles checkout with `fetch-depth: 0` and tool installation internally.
+- Pull requests use rules and ignores from the exact base revision. See [Pull Request Configuration Trust](./gitleaks-config.md#pull-request-configuration-trust) for file selection and defaults.
+- The job logs each finding's fingerprint, file, line, and rule with the matched secret redacted. The PR scan requires `job.workflow_repository` and `job.workflow_sha`, which are unavailable on GitHub Enterprise Server.
 - `permissions: contents: read` grants the minimum access needed for scanning. Reusable workflows cannot elevate permissions beyond what the caller grants.
