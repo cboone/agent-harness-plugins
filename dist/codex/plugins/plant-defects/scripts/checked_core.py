@@ -306,7 +306,7 @@ def read_spool(stream):
 
 
 def command(argv, root, timeout, *, git_boundary=False, env_overrides=None, journal=None, target=None,
-            allocation=None, step=None, stdout_digest=None):
+            allocation=None, step=None):
     runtime = ACTIVE_RUNTIME.get()
     require(runtime is not None, "command requires an enclosing supervision deadline")
     require(not runtime.cancelled, "supervisor is terminating; no new command may start")
@@ -319,13 +319,13 @@ def command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jour
         with term_unwind() as interruption:
             return _command(argv, root, timeout, git_boundary=git_boundary, env_overrides=env_overrides,
                             journal=journal, target=target, allocation=allocation, runtime=runtime,
-                            interruption=interruption, stdout_digest=stdout_digest)
+                            interruption=interruption)
     finally:
         ACTIVE_DEADLINE.reset(token)
 
 
 def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, journal=None, target=None,
-             allocation, runtime, interruption, stdout_digest=None):
+             allocation, runtime, interruption):
     require(callable(getattr(os, "waitid", None)) and hasattr(os, "WNOWAIT"),
             "runtime requires waitid and WNOWAIT for safe group cleanup")
     journal = journal or ACTIVE_JOURNAL.get()
@@ -396,10 +396,6 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
                             if not chunk:
                                 observe(journal, "eof", target, channel=channels[key.fileobj])
                                 selector.unregister(key.fileobj)
-                                continue
-                            # Fingerprint stdout goes straight to the hash, outside capture.
-                            if stdout_digest is not None and key.fileobj is process.stdout:
-                                stdout_digest.update(chunk)
                                 continue
                             room = OUTPUT_LIMIT - counts[key.fileobj]
                             if chunk[:room]:
