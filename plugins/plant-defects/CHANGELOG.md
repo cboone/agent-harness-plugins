@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.4
+
+- Fingerprint the full Git index listing even when it exceeds the 1 MiB check
+  output limit.
+
 ## 1.3.3
 
 - Allow more time for gate fingerprint Git commands and their process scans.

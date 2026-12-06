@@ -6,6 +6,7 @@
 """Run ordered checks and one action against unchanged Git inputs."""
 
 import argparse
+import hashlib
 import math
 import os
 from pathlib import Path
@@ -96,12 +97,14 @@ def execution_plan(manifest):
             *fingerprint_plan("after_action", manifest)]
 
 
-def git(root, *args, env=None, plan=None, step=None):
-    options = dict(env_overrides={"GIT_INDEX_FILE": env} if env is not None else None)
+def git(root, *args, env=None, plan=None, step=None, hash_stdout=False):
+    stdout_digest = hashlib.sha256() if hash_stdout else None
+    options = dict(env_overrides={"GIT_INDEX_FILE": env} if env is not None else None,
+                   stdout_digest=stdout_digest)
     result = (plan.run(step, ["git", *args], root, runner=command, **options) if plan is not None
               else command(["git", *args], root, fingerprint_limit(), **options))
     require(valid_step(result) and result["exit_code"] == 0, f"Git fingerprint failed: {args}: {result}")
-    return result["stdout"].strip()
+    return stdout_digest.hexdigest() if hash_stdout else result["stdout"].strip()
 
 
 def fingerprint(root, manifest, *, plan=None, prefix=None):
@@ -110,7 +113,8 @@ def fingerprint(root, manifest, *, plan=None, prefix=None):
         index = str(Path(work) / "index")
         for name, args, private in fingerprint_steps(manifest):
             values[name] = git(root, *args, env=index if private else None,
-                               plan=plan, step=prefix + "/" + name if prefix else None)
+                               plan=plan, step=prefix + "/" + name if prefix else None,
+                               hash_stdout=name == "entries")
     require(HEX.fullmatch(values["head"]), "invalid HEAD")
     names = sorted({name for c in manifest["checks"] for name in c["inputs"]})
     files = {}
@@ -118,7 +122,7 @@ def fingerprint(root, manifest, *, plan=None, prefix=None):
         if name not in ("HEAD", "tree", "index"):
             data, mode = read_regular(root / relative(name), root=root)
             files[name] = dict(sha256=digest(data), mode=mode)
-    index_state = (dict(tree=values["index_tree"], entries_sha256=digest(values["entries"].encode()))
+    index_state = (dict(tree=values["index_tree"], entries_sha256=values["entries"])
                    if "index" in names else None)
     return dict(head=values["head"], head_tree=values["head_tree"], tree=values["tree"], index=index_state, files=files)
 
