@@ -7,8 +7,6 @@ import os
 from pathlib import Path
 import re
 import shlex
-from types import SimpleNamespace
-from unittest import mock
 
 
 # The notification shell clock waits only for readiness; its Python owner contains the whole invocation.
@@ -16,12 +14,8 @@ SHELL_DETECTOR_WAITS = {"tests/fixtures/notification-clock.bash": 120}
 
 
 def execution_window(core, limit):
-    journal = SimpleNamespace(path=Path("static-fixture-allocation"), append=lambda *args, **kwargs: None)
-    runtime = core.SupervisionRuntime(journal, "static-fixture-allocation")
-    with mock.patch.dict(os.environ):
-        os.environ.pop("CHECKED_STEP_LIMIT", None)
-        allocation = runtime.allocate(limit)
-    return allocation["execution_deadline"] - allocation["started_at"]
+    window, _ = core.execution_budget(limit, clock="cpu")
+    return window
 
 
 def declared_waits(source, selectors, policy, cleanup_margin):

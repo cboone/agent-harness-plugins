@@ -991,17 +991,20 @@ class RunnerTests(unittest.TestCase):
         self.refused()
 
     def test_cpu_limit_counts_live_and_waited_children(self):
-        spin = ("import time\n"
+        (self.root / "spin.py").write_text(
+                "import signal, sys, time\n"
+                "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+                "budget = float(sys.argv[1])\n"
                 "start = time.process_time()\n"
-                "while time.process_time() - start < {}: pass\n")
-        (self.root / "spin.py").write_text(spin.format("float(__import__('sys').argv[1])"))
+                "while time.process_time() - start < budget: pass\n")
         self.manifest["inputs"].append("spin.py")
-        self.manifest["timeout"] = 0.8
+        self.manifest.update(timeout=1.2, git_timeout=10)
         check = self.root / "check.sh"
         original = check.read_text()
-        with mock.patch.dict(os.environ, CHECKED_PLANT_TEST_PYTHON=sys.executable):
-            for commands in ('"$CHECKED_PLANT_TEST_PYTHON" spin.py 4\n',
-                             '"$CHECKED_PLANT_TEST_PYTHON" spin.py 0.45\n' * 2):
+        with (mock.patch.dict(os.environ, CHECKED_PLANT_TEST_PYTHON=sys.executable),
+              mock.patch.object(core, "stop_group", wraps=core.stop_group) as stop_group):
+            for commands in ('"$CHECKED_PLANT_TEST_PYTHON" spin.py 5\n',
+                             '"$CHECKED_PLANT_TEST_PYTHON" spin.py 0.7\n' * 2):
                 with self.subTest(commands=commands):
                     # A timeout after an assertion marker still invalidates the red phase.
                     marker = "echo 'one check ran: ASSERT subject valid' >&2\n"
@@ -1018,14 +1021,31 @@ class RunnerTests(unittest.TestCase):
                     self.assertGreaterEqual(measurement["cpu_seconds"], self.manifest["timeout"])
                     self.assertLess(measurement["wall_seconds"], 3 * self.manifest["timeout"])
                     self.assertTrue(row["red"]["reaped"])
+                    self.assertEqual(row["red"]["remaining_pids"], [])
+                    allocation = row["red"]["supervision"]["allocation"]
+                    term = next(call.kwargs["term_deadline"] for call in stop_group.call_args_list
+                                if call.args[0] == row["red"]["pgid"])
+                    self.assertAlmostEqual(term, allocation["started_at"] + measurement["wall_seconds"]
+                                           + allocation["reserve"], places=5)
                     self.refused()
 
+    def test_incomplete_cpu_accounting_refuses_a_pass(self):
+        denied = mock.Mock(side_effect=PermissionError("native CPU counter inaccessible"))
+        step = dict(name="check", kind="check", timeout=3, clock="cpu")
+        with mock.patch.object(core, "process_cpu_reader", return_value=denied):
+            result = core.command(["true"], self.root, step["timeout"], step=step)
+        self.assertTrue(denied.called)
+        self.assertEqual(result["exit_code"], 0)
+        self.assertIn("incomplete CPU accounting", result["capture_error"])
+        self.assertFalse(core.valid_step(result))
+
     def test_low_cpu_work_can_exceed_old_wall_limit(self):
-        self.manifest["timeout"] = 0.8
+        self.manifest.update(timeout=2, git_timeout=10)
         check = self.root / "check.sh"
         check.write_text("sleep 1.2\n" + check.read_text())
         result = self.execute()
-        self.assertEqual(self.code, 0, restart_diagnostic(result))
+        self.assertEqual(self.code, 0, restart_diagnostic(
+            result, retain=self.code != 0, fixture="low-cpu-work"))
         self.assertEqual(result["results"][0]["status"], "red")
         self.assertEqual(self.render(), 0)
 

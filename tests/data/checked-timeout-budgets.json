@@ -14,7 +14,7 @@
     "control-verdict": 30,
     "script-operands": 30,
     "skip-evidence": 30,
-    "bounded-capture": 90,
+    "bounded-capture": 75,
     "truncated-evidence": 30,
     "manifest-empty": 30,
     "manifest-zero-red": 30,

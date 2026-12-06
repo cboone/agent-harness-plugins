@@ -232,7 +232,8 @@ def process_cpu_reader():
 
         def read(pid):
             try:
-                fields = Path(f"/proc/{pid}/stat").read_bytes().rsplit(b")", 1)[1].split()
+                data, _ = read_regular(Path(f"/proc/{pid}/stat"))
+                fields = data.rsplit(b")", 1)[1].split()
             except (FileNotFoundError, ProcessLookupError):
                 return 0
             return sum(map(int, fields[11:15])) / ticks
@@ -300,30 +301,40 @@ class PlantClock:
         # Read ancestors first so a concurrent reap can only move CPU into an
         # already-read record. The following sample picks up the transferred CPU.
         pending = [pid for pid in members if parents.get(pid) not in members]
-        seconds = 0.0
+        seconds, unreadable = 0.0, []
         for pid in pending:
             try:
                 seconds += self.read_cpu(pid)
             except PermissionError:
                 # A setuid command can deny the native per-process query.
                 seconds += ps_cpu_seconds(fallback[pid])
+                unreadable.append(pid)
             pending.extend(children.get(pid, ()))
         self.cpu = max(self.cpu, seconds)
+        return unreadable
 
     def remaining(self, *, final=False):
         now = time.monotonic()
+        unreadable = []
         if now < self.wall and (final or now >= self.sample_at):
             try:
-                self.sample()
+                unreadable = self.sample()
             except (subprocess.TimeoutExpired, TimeoutError):
                 if time.monotonic() < self.wall:
                     raise
             now = time.monotonic()
             self.sample_at = now + CPU_SAMPLE_INTERVAL
-        limit = "cpu" if self.cpu >= self.limit else "wall" if now >= self.wall else None
-        if limit:
+        if self.cpu >= self.limit:
+            limit = "cpu"
+        elif now >= self.wall:
+            limit = "wall"
+        else:
+            limit = None
+        if limit is not None:
             self.expiration = dict(limit=limit, cpu_seconds=self.cpu, wall_seconds=now - self.start)
             return 0
+        if final:
+            require(not unreadable, f"incomplete CPU accounting for process IDs {unreadable}")
         return min(self.wall, self.sample_at) - now
 
 
@@ -547,7 +558,8 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
                 termination_requested = True
                 observe(journal, "flags", target, timed_out=timed_out, output_truncated=output_truncated,
                         termination_requested=True)
-                cleanup = runtime.cleanup_allocation(allocation)
+                cutoff = clock.start + clock.expiration["wall_seconds"] if clock and clock.expiration else None
+                cleanup = runtime.cleanup_allocation(allocation, cutoff=cutoff)
                 cleanup_deadline = cleanup["deadline"]
                 phase_expirations = []
                 remaining_pids, cleanup_error = stop_group(process.pid, cleanup["group_deadline"],
@@ -840,6 +852,12 @@ def validate_fixed_limits(steps, parent_limit=None):
         require(parent_limit is None or limit <= parent_limit, "nested fixed limit exceeds its parent")
 
 
+def execution_budget(timeout, *, clock=None, pipeline=False):
+    reserve = min(CLEANUP_MARGIN, timeout / (4 if pipeline else 3))
+    execution = PLANT_WALL_RATIO * timeout if clock == "cpu" else timeout - 2 * reserve
+    return execution, reserve
+
+
 class SupervisionRuntime:
     def __init__(self, journal, scope, cancellation=None):
         self.journal, self.scope = journal, scope
@@ -862,14 +880,10 @@ class SupervisionRuntime:
         parent = os.environ.get("CHECKED_STEP_LIMIT")
         validate_fixed_limits([dict(timeout=timeout)], float(parent) if parent is not None else None)
         now = time.monotonic()
-        phases = 3 if pipeline else 2
-        reserve = min(CLEANUP_MARGIN, timeout / (phases + 1))
         clock = step.get("clock") if step else None
-        deadline = now + timeout
-        execution_deadline = deadline - 2 * reserve
-        if clock == "cpu":
-            execution_deadline = now + PLANT_WALL_RATIO * timeout
-            deadline = execution_deadline + 2 * reserve
+        execution, reserve = execution_budget(timeout, clock=clock, pipeline=pipeline)
+        execution_deadline = now + execution
+        deadline = execution_deadline + 2 * reserve
         allocation = dict(scope=uuid.uuid4().hex, parent=self.scope, started_at=now,
                           deadline=deadline, execution_deadline=execution_deadline,
                           term_deadline=deadline - reserve, group_deadline=deadline - reserve / 2,
@@ -891,8 +905,9 @@ class SupervisionRuntime:
         require(allocation_matches_limit(value),
                 "supervised step differs from its fixed limit")
 
-    def cleanup_allocation(self, value):
-        return {key: value[key] for key in ("deadline", "term_deadline", "group_deadline")}
+    def cleanup_allocation(self, value, *, cutoff=None):
+        unused = max(0, value["execution_deadline"] - cutoff) if cutoff is not None else 0
+        return {key: value[key] - unused for key in ("deadline", "term_deadline", "group_deadline")}
 
     def states(self):
         self.journal.flush()
@@ -1038,8 +1053,9 @@ def allocation_matches_limit(value):
     if value.get("clock") != clock or not start < execution < value["term_deadline"] < deadline:
         return False
     if clock == "cpu":
-        return (math.isclose(execution - start, PLANT_WALL_RATIO * value["requested"], abs_tol=1e-6)
-                and math.isclose(deadline - execution, 2 * value["reserve"], abs_tol=1e-6))
+        expected, reserve = execution_budget(value["requested"], clock=clock, pipeline="worker_deadline" in value)
+        return (math.isclose(execution - start, expected, abs_tol=1e-6)
+                and math.isclose(deadline - execution, 2 * reserve, abs_tol=1e-6))
     return math.isclose(deadline - start, value["requested"], abs_tol=1e-6)
 
 

@@ -56,9 +56,13 @@ lists. The runner executes assertion variants first, then green controls.
 `timeout` gives each setup and check phase up to 3600 CPU seconds. On macOS and
 Linux the runner samples user and system time for the phase's process group
 and descendants, including CPU already charged to a parent by a child wait.
+When native counters are inaccessible, the process listing provides an
+estimate while a child is active. A phase whose final sample still has
+inaccessible counters is incomplete.
 The wall-clock backstop is three times the CPU budget, with a separate bounded
 reserve for TERM, KILL and reap. This allows scheduling delays while bounding
-phases blocked on locks, I/O or sleep.
+phases blocked on locks, I/O or sleep. The cleanup reserve starts when either
+limit fires.
 Optional `git_timeout` sets the inclusive limit for Git init, patch validation and
 patch application in wall-clock seconds. It defaults to `timeout` and has the same range. The execution
 plan names the actual calls and their fixed limits. A nested call's declared
