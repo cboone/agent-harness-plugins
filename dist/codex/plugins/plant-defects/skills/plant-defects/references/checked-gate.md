@@ -68,7 +68,7 @@ Each fingerprint Git command has an inclusive 60-second limit for execution
 and cleanup, capped by the enclosing supervised call's declared limit when
 nested.
 
-When a gate runs inside a checked plant phase, its work also counts toward the
+A gate's work inside a checked plant phase also counts toward the
 [plant phase's CPU budget](./checked-runner.md). The gate's own check, action
 and fingerprint limits still measure wall time.
 

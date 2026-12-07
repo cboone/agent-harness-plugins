@@ -324,6 +324,8 @@ class PlantClock:
                     raise
             now = time.monotonic()
             self.sample_at = now + CPU_SAMPLE_INTERVAL
+        # Samples can lose CPU when a worker leaves the tree, is reaped outside
+        # it, or completes between samples. The wall backstop still bounds the phase.
         if self.cpu >= self.limit:
             limit = "cpu"
         elif now >= self.wall:

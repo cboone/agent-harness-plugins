@@ -59,10 +59,14 @@ and descendants, including CPU already charged to a parent by a child wait.
 When native counters are inaccessible, the process listing provides an
 estimate while a child is active. A phase whose final sample still has
 inaccessible counters is incomplete.
+CPU can go uncounted when orphaned workers leave the sampled tree, are reaped
+outside it, or when children finish without their CPU reaching a sampled parent.
+The CPU budget stops runaway work.
 The wall-clock backstop is three times the CPU budget, with a separate bounded
 reserve for TERM, KILL and reap. This allows scheduling delays while bounding
-phases blocked on locks, I/O or sleep. The cleanup reserve starts when either
-limit fires.
+phases with uncounted CPU or blocked on locks, I/O or sleep. Either cutoff makes
+the phase incomplete and starts the cleanup reserve. Neither cutoff can count
+as a pass or a defect detection.
 Optional `git_timeout` sets the inclusive limit for Git init, patch validation and
 patch application in wall-clock seconds. It defaults to `timeout` and has the same range. The execution
 plan names the actual calls and their fixed limits. A nested call's declared
