@@ -429,3 +429,56 @@ The checked runner also observed restored exit 0. Evidence is in
 `818-finish2-run/baseline-only-plant/results.json`. This is a false
 pass, so the split's stop condition applies. Trim, publication,
 load sampling and both receipt steps remain unrun.
+
+### Shared-marker audit at `49b4c837`
+
+The audit checked readiness and PID evidence in
+`tests/checked_plant_test.py` and `tests/checked_timeout_budget_test.py`.
+Two tests share marker paths across baseline and restored setup. Both
+remain unchanged at this stop.
+
+- `test_closed_stdio_parent_timeout_writes_failure` in
+  `tests/checked_plant_test.py:942-970`. Both setup attempts append to
+  `parents`. The assertion can accept a PID written only by restoration,
+  as confirmed by the baseline-only control above.
+- `test_detached_stdio_does_not_block_failure_json` in
+  `tests/checked_plant_test.py:1269-1341`. Both setup attempts use the
+  same `ready`, `parents`, and `children` paths. The two PID files track
+  processes for teardown. At `:1290-1303`, either attempt can publish
+  `ready` and start the reporting clock. The fixture prints both output
+  markers before publishing readiness (`tests/fixtures/checked-plant-detached.py:26-28`).
+  A baseline child that prints both markers but misses readiness can
+  satisfy all baseline result assertions. If restoration then writes
+  `ready` within the readiness window, it satisfies the readiness check
+  and starts the reporting clock for a second time window. Source
+  inspection established this path. The detached test was not run.
+
+The other checked marker paths are scoped to one producer, are cleared
+between producers, or use evidence tied to the specific phase:
+
+- `test_git_budget_and_execution_plan` (`tests/checked_plant_test.py:143-182`)
+  checks refusal, then clears the positive control's marker before the
+  timeout probe. Git steps occur between baseline and restoration.
+- `test_normally_exiting_step_stops_its_group` and
+  `test_term_ignoring_group_is_stopped` (`tests/checked_plant_test.py:453-509`)
+  each read the PID written by the child for a single command.
+- `test_timeout_is_setup_error`, `test_cpu_limit_counts_live_and_waited_children`,
+  `test_wall_limit_stops_successive_orphaned_workers`, and
+  `test_continuous_output_keeps_spools_bounded` (`tests/checked_plant_test.py:1006-1113,1409-1435`)
+  assert captured output or state from the specific runner phase.
+- `test_pipeline_journal_lock_cannot_launch_expired_stage`,
+  `test_audit_lock_obeys_inclusive_call_limit`, and
+  `test_first_term_during_cleanup_is_deferred` (`tests/checked_timeout_budget_test.py:262-286,393-442`)
+  use single-holder readiness files, a command-only readiness file, or
+  separately captured pipeline output.
+- `test_nested_supervisor_unwinds_and_lost_supervisor_is_red`,
+  `test_checked_documents_serialize_and_other_documents_overlap`, and
+  `test_document_driver_enforces_execution_deadline` (`tests/checked_timeout_budget_test.py:475-520,581-602,692-706`)
+  use distinct markers per case or document, or one document's captured
+  output.
+
+**Stopped: recurring defect.** Detached stdio has the same shared-marker
+false pass for readiness. This is test-only and can affect a passing
+result, so it falls outside the approved load-only deferrals. The
+closed-stdio phase split and its plants, trim, PR publication, and the
+declared receipt steps did not proceed.
