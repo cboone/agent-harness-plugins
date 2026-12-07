@@ -375,3 +375,57 @@ The full read-only results are `review-*.result.md` in `818-fix2-run`.
 The correctness and trimming loops, declared receipts and merge check,
 push, and PR body update did not start. The merge checker would also need
 the final head published before it can verify the matching receipt tree.
+
+## Split
+
+Chris (he/him) chose **Split** in Conductor Inbox `q-a4eb9d6c`
+at 10:50 AM ET on December 7. PR 818 carries the CPU-time plant deadline
+and the eight test fixes above. The amendment adds one closed-stdio test
+assertion for the setup PID marker and tracks the pre-existing
+[reaped launcher PID signal](https://github.com/cboone/agent-harness-plugins/issues/820)
+as a separate issue.
+
+Queue 109 owns the remaining test timing findings. The shared test
+helper will start measurement at readiness and use hang-only backstops
+for fixture startup and supervision. Locations refer to `c913764c`.
+
+| Test location                                                                                                                                   | Deferred finding                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/checked_plant_test.py:453-497`                                                                                                           | The TERM-ignoring group spends its cleanup window during shell handoff. Both group tests can miss fallback cleanup when the verification listing times out.                                                                                       |
+| `tests/checked_plant_test.py:65,591-836`                                                                                                        | Real-clock deadlines can expire before mocked subprocess inspection runs.                                                                                                                                                                         |
+| `tests/checked_plant_test.py:164-179,445-456,560` and `tests/checked_timeout_budget_test.py:288-296`                                            | Inclusive command allocations leave less execution time than the stated outer waits. The short Git probe can time out before its stub publishes readiness.                                                                                        |
+| `tests/checked_timeout_budget_test.py:393-442,692-702`                                                                                          | Command, pipeline and document cutoffs include fixture and handler startup. The pipeline also has a short TERM observation window.                                                                                                                |
+| `tests/checked_timeout_budget_test.py:475-492`                                                                                                  | The nested fixture can exit before the observer reacts to readiness.                                                                                                                                                                              |
+| `tests/checked_plant_test.py:942-961,1268-1335`                                                                                                 | Closed-stdio reporting includes startup and two setup attempts. Detached readiness still depends on the inner setup cutoff. Teardown can exhaust its shared wait before signaling, or wait in the process context before fallback cleanup starts. |
+| `tests/checked_plant_test.py:1005-1128,1408-1417`                                                                                               | Incidental wall cutoffs can preempt blocked-setup markers, CPU samples, orphan-worker progress, the inaccessible-counter result, delayed low-CPU work or capture overflow.                                                                        |
+| `tests/checked_timeout_budget_test.py:581-596` and `tests/fixtures/scrut-stub:19`                                                               | The scheduler command and the stub rendezvous can expire despite correct concurrent dispatch.                                                                                                                                                     |
+| `tests/fixtures/checked-audit-lock.py:29` and `tests/fixtures/checked-pipeline-launch-lock.py:32`                                               | Both invoked lock fixtures have independent 15-second readiness and holder waits.                                                                                                                                                                 |
+| `tests/checked_fixture_limits.py:106-124,224-237`, `tests/checked_timeout_budget_test.py:148` and `tests/data/checked-timeout-budgets.json:2-3` | The audit misses positional limits, compares serial detector waits individually and sums nominal document requests after conversion. The current containing phase has room, but the guard can accept a shorter allocation.                        |
+
+Each timing deferral concerns test code under `tests/` and the ability
+of the test or its budget guard to tolerate load. None adds or makes a
+runtime defect reachable in PR 818. The earlier changelog and cleanup
+style Nits remain below the Critical-only threshold. The stale base
+conflict paragraph belongs to the PR body rewrite.
+
+The closed-stdio marker assertion is in signed commit `7de041fc`.
+The focused test exited 0 before planting. The checked runner reported
+the named assertion reached with red exit 1 when setup was cut off before
+writing its PID, and green control exit 0 with the assertion removed.
+Both restorations exited 0. Evidence is in
+`818-finish2-run/marker-plant/results.json` alongside the handoff.
+
+### Finish review stop
+
+The marker at `tests/checked_plant_test.py:961` does not identify the
+setup attempt that wrote it. The runner attempts restored setup even
+when baseline setup times out. Both attempts can write to the same
+absolute marker path. The test reads the baseline timeout but accepts
+a marker written only by restoration.
+
+A narrower control delayed only baseline setup before the marker.
+The restoration attempt wrote the marker and the test exited 0.
+The checked runner also observed restored exit 0. Evidence is in
+`818-finish2-run/baseline-only-plant/results.json`. This is a false
+pass, so the split's stop condition applies. Trim, publication,
+load sampling and both receipt steps remain unrun.
