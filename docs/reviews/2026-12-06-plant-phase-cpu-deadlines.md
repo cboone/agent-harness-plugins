@@ -186,3 +186,134 @@ and making the two-second mock clock's dependency on the three-second
 budget explicit at the call site. Those suggestions remain unapplied
 because the loop stopped on the recurring defect. The correctness and
 trimming loops, final checks, and push did not start.
+
+## Full wall allocation audit
+
+The scope is `git diff origin/main...0eba62bd8e --name-only` and each
+complete file it names. Canonical sources and generated mirrors count once.
+Line numbers refer to `0eba62bd8e`. Each numbered entry counts as one audit
+entry. Entries group repeated uses of the same allocation when they have the
+same purpose. There are eight changed and 27 kept entries.
+
+### Changed entries
+
+The delay stub ran one selected unittest per arm. The old and revised
+tests used the same delay. The first seven use a four-second startup delay.
+The detached-stdio test uses 16 seconds before runner startup. Logs are in
+`818-fix2-run` alongside the handoff.
+
+1. `tests/checked_plant_test.py:164` Git refusal fixture. Changed the 10-second
+   allocation to the shared 30-second hang backstop. Exit 1 → 0.
+2. `tests/checked_plant_test.py:169` Git positive control. Changed the
+   10-second allocation to the same backstop. Exit 1 → 0.
+3. `tests/checked_plant_test.py:445-446` bytecode isolation. Changed the
+   five-second allocation to the backstop for all three calls. Exit 1 → 0.
+4. `tests/checked_plant_test.py:455-456` normal group exit. Changed the
+   three-second allocation to the backstop. Exit 1 → 0.
+5. `tests/checked_plant_test.py:471-474` TERM-ignoring group exit. Startup
+   has the backstop. The three-second bound begins when the child
+   publishes its ready timestamp after installing TERM handling. The
+   test retains the original two-second TERM deadline and 2.5-second
+   group deadline relative to readiness. Exit 1 → 0.
+6. `tests/checked_plant_test.py:560` inspection fixture. Changed the
+   10-second allocation to the backstop. The 0.4-second inspection
+   delay remains part of the test. Exit 1 → 0.
+7. `tests/checked_timeout_budget_test.py:296` successful parent-state probe.
+   Changed the six-second allocation to a 30-second hang backstop.
+   The deliberately expired call below it still requests three seconds.
+   Exit 1 → 0.
+8. `tests/checked_plant_test.py:1253,1266-1278` detached stdio. Readiness
+   gets the full 30-second window. Completion gets its own 30-second
+   reporting bound starting after readiness. Cleanup retains 15 seconds.
+   Exit 1 → 0. An intermediate arm that shared the full window reached
+   readiness but exhausted the reporting window and exited 1.
+
+### Kept entries
+
+1. `tests/checked_plant_test.py:38,60-61,331,394,417,458,475,838,840,936,1420`
+   keeps the previous continuation's shared 30-second subprocess and
+   process-inspection backstop. The FIFO detector must still be bounded.
+2. `tests/checked_plant_test.py:64-65,568,577,584,588,595,614,619,624,629,639,649,682,698,813`
+   keeps the three-second mock allocation. These probes control inspection,
+   signaling or identity, including a modeled two-second observation.
+3. `tests/checked_plant_test.py:563-564,590-591,724-750` keeps synthetic timeout
+   exceptions and mock-clock deadline arithmetic. They consume no wall budget.
+4. `tests/checked_plant_test.py:85,176,922,984,1007,1068,1093,1102,1252,1390,1631`
+   keeps phase CPU budgets and their three-times wall backstops. The short
+   timeout, low-CPU work and cutoff cases assert those production semantics.
+5. `tests/checked_plant_test.py:144-151,176,1007,1068,1102,1631` keeps the
+   13-second plan assertion, invalid samples, three-second Git detector,
+   and 10-second production Git fixture limits. Queue 109 owns these
+   production allocations.
+6. `tests/checked_plant_test.py:517` keeps the one-second request for
+   unsupported-runtime refusal. It asserts no spawn occurs.
+7. `tests/checked_plant_test.py:925,930` keeps the eight-second detector for
+   bounded failure reporting with closed stdio. Its cleanup uses the shared
+   backstop in entry 1.
+8. `tests/checked_plant_test.py:1252,1282-1285,1302-1315` keeps the detached
+   detector's three CPU seconds, nine-second phase backstop and 15-second
+   cleanup wait. Polling every 0.01 seconds provides observation cadence.
+9. `tests/checked_plant_test.py:1528-1538` keeps the intentional CPU removal,
+   backstop shrink, wall-only and bounded capture mutations. Embedded sleeps
+   throughout this file supply workload or hold children open.
+10. `tests/checked_timeout_budget_test.py:265,277` keeps the 90- and 60-second
+    outer fixture containment, with separate lock and launch limits under test.
+11. `tests/checked_timeout_budget_test.py:299-314,445-474` keeps the three-second
+    allocations and invalid four-second samples for expired launch, inherited
+    limits and admission without elapsed-time debiting.
+12. `tests/checked_timeout_budget_test.py:398-414` keeps the short command
+    cutoff that triggers cleanup of a TERM-ignoring worker, its 60-second owner
+    backstop and 30-second reconciliation backstop. The latter two contain
+    supervision and reconciliation.
+13. `tests/checked_timeout_budget_test.py:427-438` keeps the 14.4-second pipeline
+    allocation and 0.4-second TERM response used to verify bounded, cooperative
+    pipeline shutdown.
+14. `tests/checked_timeout_budget_test.py:486-509` keeps the nested 30/60-second
+    allocations and 30-second reconciliation backstop. A ready marker triggers
+    the cooperative or abrupt supervisor exit.
+15. `tests/checked_timeout_budget_test.py:596` keeps the 30-second scheduler
+    hang backstop for the four stub documents.
+16. `tests/checked_timeout_budget_test.py:698-702` keeps the three-second
+    document probe and 18-second outer containment. The probe asserts the
+    document limit, with a four-second workload.
+17. `tests/checked_timeout_budget_test.py:148-190,527-543` keeps static
+    document allocation math and sample literals. They launch no timed probes.
+18. `tests/checked_fixture_limits.py:16-18,32-126,228-237` keeps the static
+    audit of detector waits, including the 120-second notification fixture
+    declaration and the twice-wait comparison. It sets no execution clock.
+19. `tests/data/checked-timeout-budgets.json:2-38,42,105,308,311-362` keeps
+    the default and explicit 300-second document limits, detector policy
+    values 3 and 45, all 32 plant budgets, the 10-second Git budget, and
+    all 50 gate fixture budgets. Other document entries select the partition
+    and inherit the document limit. The tests derive the readiness and
+    completion windows from the existing detector policy.
+20. `tests/scrut/checked-plant.md` and
+    `tests/scrut/checked-timeout-budgets.md` keep their document-driver calls.
+    The driver's inclusive 300-second limit has 270 seconds for execution
+    and 30 for cleanup. Scrut's outer default is 900. Queue 109 owns these
+    allocations.
+21. `plugins/plant-defects/scripts/checked-plant:114-124` keeps default and
+    validated Git wall and setup/check CPU allocations. Git stays with
+    Queue 109.
+22. `plugins/plant-defects/scripts/checked_core.py:25-26,34-49,126-219,440-473,951-972`
+    keeps IO, lock, registration, identity, launch and reconciliation deadlines.
+    The fallback IO limit is 15 seconds. Queue 109 owns production wall timing.
+23. `plugins/plant-defects/scripts/checked_core.py:272-340,853-908,1054`
+    keeps CPU sampling at 0.25-second cadence, the three-times wall
+    backstop, and the inclusive wall allocation and validation math. Cleanup
+    reserves are capped at 15 seconds per stage and derive from one third
+    of command or one fourth of pipeline timeout. No change to orphaned CPU
+    attribution tracked in issue 814.
+24. `plugins/plant-defects/scripts/checked_core.py:343-425,474-610,1318-1572`
+    keeps production capture, reap, TERM/KILL, pipeline worker and forwarding
+    deadlines. Queue 109 owns these production wall allocations.
+25. `plugins/plant-defects/skills/plant-defects/references/checked-gate.md:17-35,72-73`
+    keeps the check/action default and sample of 60 seconds, with a maximum of
+    3600 seconds. Its fingerprint reference also points to the 60-second
+    production limit added to the Queue 109 handoff.
+26. `plugins/plant-defects/CHANGELOG.md`, the skill, and
+    `references/checked-runner.md:29,56-74` retain timing prose and examples
+    for the same production clocks. The version manifest carries no limits.
+27. The seven `dist/codex` files mirror those canonical surfaces. This
+    ledger records the allocations and evidence. Neither defines an
+    independent clock.
