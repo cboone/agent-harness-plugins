@@ -36,6 +36,13 @@ GATE = RUNNER.with_name("checked-gate")
 BUDGETS = Path(os.environ.get("CHECKED_TIMEOUT_BUDGETS", Path(__file__).parent / "data/checked-timeout-budgets.json"))
 TEST_HANG_BACKSTOP = 30
 SYMLINK_ACCEPTED = "runner fingerprinted a symlinked input"
+SETUP_ATTEMPT = (
+    'attempt="${CHECKED_PLANT_MARKERS}/baseline"\n'
+    'if [[ -d "${attempt}" ]]; then\n'
+    '  attempt="${CHECKED_PLANT_MARKERS}/restore"\n'
+    'fi\n'
+    'mkdir -- "${attempt}"\n'
+)
 
 loader = importlib.machinery.SourceFileLoader("checked_plant", str(RUNNER))
 spec = importlib.util.spec_from_loader(loader.name, loader)
@@ -940,14 +947,14 @@ class RunnerTests(unittest.TestCase):
                 self.assertEqual(runtime.pending(), [123])
 
     def test_closed_stdio_parent_timeout_writes_failure(self):
-        parents = self.root / "parents"
-        (self.root / "setup.sh").write_text('echo $$ >> "${CHECKED_PLANT_PARENT_PIDS}"\nexec >/dev/null 2>&1\nsleep 60\n')
+        (self.root / "setup.sh").write_text(
+            SETUP_ATTEMPT + 'echo $$ > "${attempt}/parent.pid"\nexec >/dev/null 2>&1\nsleep 60\n')
         self.manifest["timeout"] = 0.8
         self.path.write_text(json.dumps(self.manifest))
         self.out = self.root / "closed-stdio-run"
         deadline = core.deadline_after(8)
         with subprocess.Popen([sys.executable, str(RUNNER), "run", str(self.path), str(self.out)],
-                              env=dict(os.environ, CHECKED_PLANT_PARENT_PIDS=str(parents)),
+                              env=dict(os.environ, CHECKED_PLANT_MARKERS=str(self.root)),
                               text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
             try:
                 _, stderr = proc.communicate(timeout=core.remaining(deadline, "closed-stdio detector"))
@@ -958,7 +965,8 @@ class RunnerTests(unittest.TestCase):
                     proc.terminate()
                     proc.communicate(timeout=core.remaining(self.deadline, "closed-stdio cleanup"))
             self.assertEqual(proc.returncode, 1, stderr)
-            self.assertTrue(parents.is_file(), "setup did not write its PID marker")
+            self.assertTrue((self.root / "baseline/parent.pid").is_file(), "baseline setup did not write its PID marker")
+            self.assertTrue((self.root / "restore/parent.pid").is_file(), "restore setup did not write its PID marker")
             self.result = json.loads((self.out / "results.json").read_text())
             self.assertTrue(self.result["complete"])
             row = self.result["results"][0]
@@ -1268,10 +1276,13 @@ class RunnerTests(unittest.TestCase):
 
     def test_detached_stdio_does_not_block_failure_json(self):
         parent_pids, child_pids = self.root / "parents", self.root / "children"
-        ready = self.root / "ready"
+        baseline_ready = self.root / "baseline/ready"
+        restore_ready = self.root / "restore/ready"
         (self.root / "launcher.py").write_bytes(DETACHED.read_bytes())
         self.manifest["inputs"].append("launcher.py")
-        (self.root / "setup.sh").write_text('exec "${CHECKED_PLANT_TEST_PYTHON}" launcher.py\n')
+        (self.root / "setup.sh").write_text(
+            SETUP_ATTEMPT + 'export CHECKED_PLANT_READY="${attempt}/ready"\n'
+            'exec "${CHECKED_PLANT_TEST_PYTHON}" launcher.py\n')
         policy = json.loads(BUDGETS.read_text())
         self.manifest["timeout"] = policy["detector_execution"]
         detector_window = policy["detector_budget"] - core.CLEANUP_MARGIN
@@ -1282,22 +1293,22 @@ class RunnerTests(unittest.TestCase):
         owned_tmp.mkdir()
         env = dict(os.environ, TMPDIR=str(owned_tmp), CHECKED_PLANT_PARENT_PIDS=str(parent_pids),
                    CHECKED_PLANT_CHILD_PIDS=str(child_pids), CHECKED_PLANT_TEST_PYTHON=sys.executable,
-                   CHECKED_PLANT_READY=str(ready))
+                   CHECKED_PLANT_MARKERS=str(self.root))
         try:
             with subprocess.Popen([sys.executable, str(RUNNER), "run", str(self.path), str(out)],
                                   env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
                 try:
                     ready_deadline = core.deadline_after(detector_window)
-                    while not ready.exists() and proc.poll() is None and time.monotonic() < ready_deadline:
+                    while not baseline_ready.is_file() and proc.poll() is None and time.monotonic() < ready_deadline:
                         time.sleep(0.01)
-                    if not ready.exists():
+                    if not baseline_ready.is_file():
                         if proc.poll() is not None:
                             _, stderr = proc.communicate(timeout=core.remaining(self.deadline, "early runner exit"))
                             results = (out / "results.json").read_text() if (out / "results.json").exists() else "no results.json"
                             diagnostic = restart_diagnostic(dict(exit_code=proc.returncode, stderr=stderr, results=results),
                                                             retain=True, fixture="detached-launcher-early-exit")
-                            self.fail("detached launcher exited before readiness; " + diagnostic)
-                        self.fail("detached launcher readiness deadline exceeded")
+                            self.fail("baseline detached launcher exited before readiness; " + diagnostic)
+                        self.fail("baseline detached launcher readiness deadline exceeded")
                     try:
                         execution_deadline = core.deadline_after(detector_window)
                         _, stderr = proc.communicate(timeout=core.remaining(execution_deadline, "detached detector completion"))
@@ -1311,6 +1322,7 @@ class RunnerTests(unittest.TestCase):
                 self.assertEqual(proc.returncode, 1, restart_diagnostic(
                     dict(exit_code=proc.returncode, stderr=stderr), retain=proc.returncode != 1,
                     fixture="detached-launcher-exit"))
+            self.assertTrue(restore_ready.is_file(), "restore detached launcher did not publish readiness")
             result = json.loads((out / "results.json").read_text())
             self.assertTrue(result["complete"])
             self.assertFalse(result["success"])
