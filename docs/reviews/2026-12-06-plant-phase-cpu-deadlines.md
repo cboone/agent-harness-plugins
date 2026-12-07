@@ -77,3 +77,86 @@ returned 1 planted and 0 restored. The delayed low-CPU phase reached 48.39 wall
 seconds at 0.16 CPU seconds and exited 0. The old wall cutoff stopped it at
 30.25 seconds with phase exit -15. The focused behavior and timeout-budget
 documents each exited 0 during iteration.
+
+## Fixed wall-clock limit class audit
+
+Line numbers refer to the diagnosis snapshot, `7fe44953`. The shared
+`RunnerTests.deadline` at `tests/checked_plant_test.py:59` now gives real
+children and process inspection a 30-second hang backstop. The previous
+3-second wait could stop a correct runner during finalization under load.
+The 30-second wait exceeds the observed delay and fits within half of the
+90-second wall backstop of the affected 30-CPU-second guard phases.
+
+### Changed sites and plants
+
+- `tests/checked_plant_test.py:325,388,411` use the backstop for the
+  missing-manifest CLI, unsupported-manifest CLI, and stale-render CLI.
+  Each has a four-second delayed child in the site plant.
+- `:452,469` use it for the post-run process listings in the normal-exit
+  and TERM-ignoring tests. Each site plant delays the corresponding
+  `ps` child by four seconds.
+- `:930` uses it to reap the closed-stdio child after termination. The
+  site plant enters the cleanup path and delays its second communicate
+  call by four seconds.
+- `:1414` uses it for the bounded FIFO fingerprinting detector. The
+  site plant delays its child by four seconds. The subprocess remains
+  bounded because opening a FIFO can wait for a writer.
+- `:832,834` use it for the two real leader identity lookups. The site
+  plant delays both lookups through the same `ps` stub.
+- `:1440` routes the symlink test through the existing in-process
+  execution helper under the phase supervisor. The red verdict requires
+  the assertion that the runner fingerprinted the symlinked input. The
+  partition 10 plant delays nested Git apply finalization by four seconds.
+
+All eight delayed site tests exited 1 on the original tree and 0 on the
+revised tree. The diagnosis's delayed partition 10 run exited 50 before
+the fix, with both nested calls timing out. The revised partition exited
+0 with the same four-second Git finalization delay. The symlink variant
+reached the fingerprint assertion for both path forms with red exit 1
+and restored exit 0. Both the symlink and FIFO variants passed restored
+green. The per-test logs and guard reports are in the run's evidence
+directory.
+
+### Retained limits
+
+- The 3-second mock deadline still supplies synthetic inspection and
+  cleanup at `tests/checked_plant_test.py:562,571,578,582,589,608,613,618,623,633,643,676,692`.
+  Each site uses mocked group inspection or signaling. The denial
+  helper at `:692` also feeds the two-second mock observation in the
+  signal-deadline assertion. The leader identity case at `:807`
+  parses a mocked process listing. `:744` keeps the absolute 1/3
+  deadlines driven by a mock clock.
+- The direct wall allocations at `:158,163,438,449-450,467,511,554`
+  remain 10, 10, 5, 3, 3, 1, and 10 seconds. These are test inputs
+  to the command supervisor for phase or process behavior. The synthetic
+  timeout exceptions at `:557-558,584-585` remain unchanged.
+- `:919-924` retains the closed-stdio detector's eight-second
+  failure-reporting window. `:1246-1308` retains the detached-stdio
+  detector's 45-second budget, split into 30 seconds for execution
+  including readiness and 15 seconds for cleanup. The inner phase
+  still has 3 CPU and 9 wall seconds. These windows bound the detectors
+  for failure reporting when inherited descriptors stay open.
+- Setup and checks still use CPU budgets with three-times wall backstops
+  at `checked-plant:114-124` and `checked_core.py:272-340,853-889`.
+  The 0.25-second sampling cadence adds no separate cutoff. Fixture
+  policy remains at `checked_plant_test.py:79,170,916,978,1001,1062,1087,1096,1246,1384,1628-1632`.
+  Sleeps and work durations are stimuli. The CPU-limit removal,
+  three-times to one-times wall backstop, and wall-only clock mutations
+  at `:1530-1532` remain intentional.
+- Queue 109 owns helper-level wall timing. The wall-only Git allocations
+  stay at `checked-plant:115-121`, with fixtures at
+  `checked_plant_test.py:138-145,170,1001,1062,1096` and the budget policy's
+  10-second Git limit. IO, locks, reconciliation, launch, inspection,
+  capture, reaping, and pipeline limits stay at
+  `checked_core.py:25-26,34-49,126-219,343-425,440-610,853-855,877-908,951-972,1318-1572`.
+  Gate checks and actions retain the wall budgets at
+  `checked-gate.md:33-35`. Document and gate-fixture limits stay at
+  `tests/data/checked-timeout-budgets.json:2,42,105,308,312` onward
+  and `tests/run_checked_budget.py:24-30`. Scrut still has its
+  900-second outer default. The Queue 109 handoff lists the full paths.
+- `tests/checked_timeout_budget_test.py:265,277,296,314,410-414,427-438,447-473,491-509,596,698-702`
+  retain their wall budgets, including reconciliation bounds at
+  `:414,509`, because those limits are the subject of the tests.
+  `:180-189,542-543` are static samples. `:148-171` computes document
+  use. `tests/checked_fixture_limits.py:16-18,97-126,228-237` measures
+  detector waits against their containing phase budget.
