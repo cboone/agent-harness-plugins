@@ -355,4 +355,4 @@ SHA="$(gh api "repos/cboone/gh-actions/commits/${TAG}" --jq '.sha')"
 echo "${SHA} # ${TAG}"
 ```
 
-Replace each `cboone/gh-actions/.../<workflow>.yml@<old-sha> # <old-tag>` in the emitted workflow with the new SHA and tag. Dependabot in the user's repo keeps them in sync afterwards.
+Update the commit SHA and version comment on each `cboone/gh-actions` reference in the emitted workflow. Dependabot in the user's repo keeps them in sync afterwards.

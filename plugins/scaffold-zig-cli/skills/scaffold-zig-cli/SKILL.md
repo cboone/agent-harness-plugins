@@ -534,6 +534,6 @@ SHA="$(gh api "repos/cboone/gh-actions/commits/${TAG}" --jq '.sha')"
 echo "${SHA} # ${TAG}"
 ```
 
-Replace each `cboone/gh-actions/.../<workflow>.yml@<old-sha> # <old-tag>` in the emitted workflow with the new SHA and tag. Dependabot in the user's repo keeps them in sync afterwards.
+Update the commit SHA and version comment on each `cboone/gh-actions` reference in the emitted workflow. Dependabot in the user's repo keeps them in sync afterwards.
 
 That last sentence assumes a Dependabot configuration this skill does not generate. A scaffolded project has no `.github/dependabot.yml`, so nothing updates the pins until one exists with the `github-actions` ecosystem enabled. Say so in the summary: the refresh above is what makes the pin current at scaffold time, and it is the only thing keeping it current until the user adds that configuration.

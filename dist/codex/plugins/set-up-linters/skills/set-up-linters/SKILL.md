@@ -234,7 +234,7 @@ For **Lean projects**, scan `.github/workflows/*.yml` for the `leanprover/lean-a
 | typos         | `crate-ci/typos@d43b6c087ac471e2ea7b8af622ff15f05c0c365b # v1.50.1`                                                       |
 | hadolint      | `hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0`                                              |
 | actionlint    | `raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0`                                              |
-| cspell        | `cboone/gh-actions/actions/run-cspell@bbe15187a1a8c60caded9295d1d2d90338a0bb93 # v4.1.0`                                  |
+| cspell        | [Pinned cspell step](./references/tools/github-actions-ci.md#cspell)                                                      |
 | lake lint     | `leanprover/lean-action@<sha> # <tag>` (with `lint: true`); refresh both SHA and tag to current latest before emitting    |
 
 ### 10. Run Initial Lint (Optional)
@@ -265,4 +265,4 @@ SHA="$(gh api "repos/cboone/gh-actions/commits/${TAG}" --jq '.sha')"
 echo "${SHA} # ${TAG}"
 ```
 
-Replace each `cboone/gh-actions/.../<workflow>.yml@<old-sha> # <old-tag>` in the emitted workflow with the new SHA and tag. Dependabot in the user's repo keeps them in sync afterwards.
+Update the commit SHA and version comment on each `cboone/gh-actions` reference in the emitted workflow. Dependabot in the user's repo keeps them in sync afterwards.
