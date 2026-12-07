@@ -1,4 +1,5 @@
 {
+  "input_base": "repository",
   "inputs": ["plugins/review-until-clean/scripts/review-scope", "plugins/review-until-clean/scripts/review-git.bash", "plugins/review-pr-with-codex/scripts/codex-aspects", "plugins/review-pr-with-codex/scripts/review-git.bash", "bin/lib/git-environment.bash", "tests/fixtures/review-scope-validity", "tests/fixtures/review-scope-plant-check", "tests/data/review-scope-validity/base-tip.patch", "tests/data/review-scope-validity/head.patch", "tests/data/review-scope-validity/merge-base.patch", "tests/data/review-scope-validity/membership.patch", "tests/data/review-scope-validity/head-judge.patch", "tests/data/review-scope-validity/base-message-control.patch"],
   "check": "tests/fixtures/review-scope-plant-check",
   "timeout": 180,

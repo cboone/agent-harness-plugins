@@ -392,7 +392,7 @@ sites. Nine manifests need the reset library. The library sources no other files
 
 ### Changed
 
-- `2026-11-07-installed-checklist-drift-plants.json` now copies `bin/lib/git-environment.bash`.
+- `docs/reviews/2026-11-07-installed-checklist-drift-plants/2026-11-07-installed-checklist-drift-plants.json` now copies `bin/lib/git-environment.bash`.
   Its detector baseline ran once in a disposable directory with only the declared
   inputs, preserving their bytes and modes. The declared check, run with
   `bash -euo pipefail`, exited 0 and emitted both expected output lines, including
@@ -415,7 +415,7 @@ the validator and checklist builder used by their fixtures.
 
 ### No dependency on the four reset sites
 
-- `2026-11-05-733-load-timeouts-plants.json`
+- `docs/reviews/2026-11-05-733-load-timeouts-plants/2026-11-05-733-load-timeouts-plants.json`
 - `2026-11-07-helper-snapshot-backend-identity-plants.json`
 - `2026-11-07-helper-snapshot-backend-producer-plants.json`
 - `2026-11-07-helper-snapshot-backend-signal-plants.json`
@@ -477,15 +477,15 @@ the validator and checklist builder used by their fixtures.
 - `2026-11-07-helper-snapshot-status-producer-missing-plants.json`
 - `2026-11-07-helper-snapshot-terminal-refusal-plants.json`
 - `2026-11-07-helper-snapshot-write-private-plants.json`
-- `2026-11-07-repourl-stated-check-plants.json`
-- `2026-11-07-reviewer-confirmation-plants.json`
-- `2026-11-08-load-bounds-clock-real-grace-clock-plants.json`
-- `2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json`
-- `2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json`
-- `2026-11-08-load-bounds-readers-early-reader-1-plants.json`
-- `2026-11-08-load-bounds-readers-early-reader-5-plants.json`
-- `review-scope-plants.json`
-- `review-validity-policy-plants.json`
+- `docs/reviews/2026-11-07-repourl-stated-check-plants/2026-11-07-repourl-stated-check-plants.json`
+- `docs/reviews/2026-11-07-reviewer-confirmation-plants/2026-11-07-reviewer-confirmation-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-clock-real-grace-clock-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-readers-early-reader-1-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-readers-early-reader-5-plants.json`
+- `docs/reviews/review-scope-727/review-scope-plants.json`
+- `docs/reviews/review-scope-727/review-validity-policy-plants.json`
 
 ### Historical results without copied inputs
 
@@ -622,10 +622,10 @@ The original prediction's `measure-plant.py` replayed the manifest checks in
 disposable copies. Command logs, input fingerprints, elapsed times and assertion
 matches are in the worker mailbox's `predict-2026-11-24b/` directory.
 
-| Manifest                                   | Baseline exit (elapsed) | Patch checks exiting 0 |
-| ------------------------------------------ | ----------------------- | ---------------------- |
-| `review-scope-plants.json`                 | 0 (7.448 s)             | 6/6                    |
-| `2026-11-05-733-load-timeouts-plants.json` | 1 (2.249 s)             | 45/45                  |
+| Manifest                                                                                    | Baseline exit (elapsed) | Patch checks exiting 0 |
+| ------------------------------------------------------------------------------------------- | ----------------------- | ---------------------- |
+| `docs/reviews/review-scope-727/review-scope-plants.json`                                    | 0 (7.448 s)             | 6/6                    |
+| `docs/reviews/2026-11-05-733-load-timeouts-plants/2026-11-05-733-load-timeouts-plants.json` | 1 (2.249 s)             | 45/45                  |
 
 | Review-scope plant | Mutation                                                           | Named red assertion                               | Red exit (elapsed) | Restored exit (elapsed) |
 | ------------------ | ------------------------------------------------------------------ | ------------------------------------------------- | ------------------ | ----------------------- |
@@ -680,7 +680,7 @@ Historical JSON records do not meet the runnable manifest shape.
 <details>
 <summary>Claimed manifests</summary>
 
-- `2026-11-05-733-load-timeouts-plants.json`
+- `docs/reviews/2026-11-05-733-load-timeouts-plants/2026-11-05-733-load-timeouts-plants.json`
 - `2026-11-07-helper-invocation-direct-library-plants.json`
 - `2026-11-07-helper-invocation-evidence-guard-plants.json`
 - `2026-11-07-helper-invocation-guard-presence-plants.json`
@@ -750,18 +750,18 @@ Historical JSON records do not meet the runnable manifest shape.
 - `2026-11-07-helper-snapshot-status-producer-missing-plants.json`
 - `2026-11-07-helper-snapshot-terminal-refusal-plants.json`
 - `2026-11-07-helper-snapshot-write-private-plants.json`
-- `2026-11-07-installed-checklist-drift-plants.json`
-- `2026-11-07-repourl-stated-check-plants.json`
-- `2026-11-07-reviewer-confirmation-plants.json`
-- `2026-11-08-load-bounds-clock-real-grace-clock-plants.json`
-- `2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json`
-- `2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json`
-- `2026-11-08-load-bounds-readers-early-reader-1-plants.json`
-- `2026-11-08-load-bounds-readers-early-reader-5-plants.json`
-- `2026-11-24-779-inventory-plants.json`
-- `2026-11-24-779-verdicts-plants.json`
-- `review-scope-plants.json`
-- `review-validity-policy-plants.json`
+- `docs/reviews/2026-11-07-installed-checklist-drift-plants/2026-11-07-installed-checklist-drift-plants.json`
+- `docs/reviews/2026-11-07-repourl-stated-check-plants/2026-11-07-repourl-stated-check-plants.json`
+- `docs/reviews/2026-11-07-reviewer-confirmation-plants/2026-11-07-reviewer-confirmation-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-clock-real-grace-clock-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-readers-early-reader-1-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-readers-early-reader-5-plants.json`
+- `docs/reviews/2026-11-24-compat-split/2026-11-24-779-inventory-plants.json`
+- `docs/reviews/2026-11-24-compat-split/2026-11-24-779-verdicts-plants.json`
+- `docs/reviews/review-scope-727/review-scope-plants.json`
+- `docs/reviews/review-scope-727/review-validity-policy-plants.json`
 
 </details>
 
@@ -945,25 +945,25 @@ budget inputs are cleared and the three inherited helper variables persist.
 The following baseline checks ran directly in copies of their declared
 inputs. All declared output assertions matched.
 
-| Manifest baseline                                                                 | Exit | Seconds |
-| --------------------------------------------------------------------------------- | ---- | ------- |
-| `2026-11-07-installed-checklist-drift-plants.json`                                | 0    | 0.267   |
-| `2026-11-07-repourl-stated-check-plants.json`                                     | 0    | 2.589   |
-| `2026-11-07-reviewer-confirmation-plants.json`                                    | 0    | 0.267   |
-| `2026-11-08-load-bounds-clock-real-grace-clock-plants.json`                       | 0    | 5.116   |
-| `2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json`           | 0    | 6.62    |
-| `2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json` | 0    | 6.66    |
-| `2026-11-08-load-bounds-readers-early-reader-1-plants.json`                       | 0    | 0.208   |
-| `2026-11-08-load-bounds-readers-early-reader-5-plants.json`                       | 0    | 0.213   |
-| `review-scope-plants.json`                                                        | 0    | 6.902   |
-| `review-validity-policy-plants.json`                                              | 0    | 0.338   |
+| Manifest baseline                                                                                                            | Exit | Seconds |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---- | ------- |
+| `docs/reviews/2026-11-07-installed-checklist-drift-plants/2026-11-07-installed-checklist-drift-plants.json`                  | 0    | 0.267   |
+| `docs/reviews/2026-11-07-repourl-stated-check-plants/2026-11-07-repourl-stated-check-plants.json`                            | 0    | 2.589   |
+| `docs/reviews/2026-11-07-reviewer-confirmation-plants/2026-11-07-reviewer-confirmation-plants.json`                          | 0    | 0.267   |
+| `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-clock-real-grace-clock-plants.json`                       | 0    | 5.116   |
+| `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json`           | 0    | 6.62    |
+| `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json` | 0    | 6.66    |
+| `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-readers-early-reader-1-plants.json`                       | 0    | 0.208   |
+| `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-readers-early-reader-5-plants.json`                       | 0    | 0.213   |
+| `docs/reviews/review-scope-727/review-scope-plants.json`                                                                     | 0    | 6.902   |
+| `docs/reviews/review-scope-727/review-validity-policy-plants.json`                                                           | 0    | 0.338   |
 
 ### Plant scope and direct replay results
 
 The content-based inventory found 13 runnable manifests. Scope is the
 intersection of the working tree diff against `origin/main` and each
 manifest's declared inputs or the manifest path itself. One manifest is
-claimed. `2026-11-07-installed-checklist-drift-plants.json` is edited and
+claimed. `docs/reviews/2026-11-07-installed-checklist-drift-plants/2026-11-07-installed-checklist-drift-plants.json` is edited and
 declares the changed `bin/build-review-checklists` as an input.
 
 `bin/lib/git-environment.bash` matches `origin/main`. The other mentions of
@@ -971,18 +971,18 @@ the three helper variables are in historical review records.
 
 The 12 unclaimed runnable manifests are:
 
-- `2026-11-05-733-load-timeouts-plants.json`
-- `2026-11-07-repourl-stated-check-plants.json`
-- `2026-11-07-reviewer-confirmation-plants.json`
-- `2026-11-08-load-bounds-clock-real-grace-clock-plants.json`
-- `2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json`
-- `2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json`
-- `2026-11-08-load-bounds-readers-early-reader-1-plants.json`
-- `2026-11-08-load-bounds-readers-early-reader-5-plants.json`
-- `2026-11-24-779-inventory-plants.json`
-- `2026-11-24-779-verdicts-plants.json`
-- `review-scope-plants.json`
-- `review-validity-policy-plants.json`
+- `docs/reviews/2026-11-05-733-load-timeouts-plants/2026-11-05-733-load-timeouts-plants.json`
+- `docs/reviews/2026-11-07-repourl-stated-check-plants/2026-11-07-repourl-stated-check-plants.json`
+- `docs/reviews/2026-11-07-reviewer-confirmation-plants/2026-11-07-reviewer-confirmation-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-clock-real-grace-clock-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-readers-early-reader-1-plants.json`
+- `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-readers-early-reader-5-plants.json`
+- `docs/reviews/2026-11-24-compat-split/2026-11-24-779-inventory-plants.json`
+- `docs/reviews/2026-11-24-compat-split/2026-11-24-779-verdicts-plants.json`
+- `docs/reviews/review-scope-727/review-scope-plants.json`
+- `docs/reviews/review-scope-727/review-validity-policy-plants.json`
 
 There are no new manifests in piece A. The compatibility inventory
 therefore kept its current rows. The inventory unit and Scrut checks
@@ -995,18 +995,18 @@ directory, then rematerialized the original bytes and modes and repeated
 the check. The expected assertion matched for each recorded red exit.
 An exit 0 for the middle phase marks a declared green control.
 
-| Manifest baseline                                                                 | Exit | Seconds |
-| --------------------------------------------------------------------------------- | ---- | ------- |
-| `2026-11-07-installed-checklist-drift-plants.json`                                | 0    | 0.419   |
-| `2026-11-07-repourl-stated-check-plants.json`                                     | 0    | 3.097   |
-| `2026-11-07-reviewer-confirmation-plants.json`                                    | 0    | 0.35    |
-| `2026-11-08-load-bounds-clock-real-grace-clock-plants.json`                       | 0    | 5.931   |
-| `2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json`           | 0    | 7.085   |
-| `2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json` | 0    | 6.843   |
-| `2026-11-08-load-bounds-readers-early-reader-1-plants.json`                       | 0    | 0.513   |
-| `2026-11-08-load-bounds-readers-early-reader-5-plants.json`                       | 0    | 0.505   |
-| `review-scope-plants.json`                                                        | 0    | 8.41    |
-| `review-validity-policy-plants.json`                                              | 0    | 0.552   |
+| Manifest baseline                                                                                                            | Exit | Seconds |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---- | ------- |
+| `docs/reviews/2026-11-07-installed-checklist-drift-plants/2026-11-07-installed-checklist-drift-plants.json`                  | 0    | 0.419   |
+| `docs/reviews/2026-11-07-repourl-stated-check-plants/2026-11-07-repourl-stated-check-plants.json`                            | 0    | 3.097   |
+| `docs/reviews/2026-11-07-reviewer-confirmation-plants/2026-11-07-reviewer-confirmation-plants.json`                          | 0    | 0.35    |
+| `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-clock-real-grace-clock-plants.json`                       | 0    | 5.931   |
+| `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-lifecycle-owner-finalizer-disabled-plants.json`           | 0    | 7.085   |
+| `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-lifecycle-registration-diagnostic-suppressed-plants.json` | 0    | 6.843   |
+| `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-readers-early-reader-1-plants.json`                       | 0    | 0.513   |
+| `docs/reviews/2026-11-08-load-bounds-plants/2026-11-08-load-bounds-readers-early-reader-5-plants.json`                       | 0    | 0.505   |
+| `docs/reviews/review-scope-727/review-scope-plants.json`                                                                     | 0    | 8.41    |
+| `docs/reviews/review-scope-727/review-validity-policy-plants.json`                                                           | 0    | 0.552   |
 
 | Declaration                          | Patch check | Planted exit | Seconds | Restored exit | Seconds |
 | ------------------------------------ | ----------- | ------------ | ------- | ------------- | ------- |
@@ -1045,7 +1045,7 @@ An exit 0 for the middle phase marks a declared green control.
 | `terminal-status`                    | 0           | 1            | 0.237   | 0             | 0.617   |
 | `traversal-error`                    | 0           | 1            | 0.507   | 0             | 0.524   |
 
-The `2026-11-05-733-load-timeouts-plants.json` check calls both restricted
+The `docs/reviews/2026-11-05-733-load-timeouts-plants/2026-11-05-733-load-timeouts-plants.json` check calls both restricted
 runners through its unit tests. All 44 assertion patches and its one
 control patch passed `git apply --check` in copied inputs. The baseline,
 red and restored phases remain unverified.

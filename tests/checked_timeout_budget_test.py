@@ -17,7 +17,7 @@ import time
 from unittest import mock
 
 from checked_test_diagnostics import restart_diagnostic
-from checked_fixture_limits import declared_waits, fixture_margins
+from checked_fixture_limits import declared_waits, fixture_margins, manifest_checks
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.dont_write_bytecode = True
@@ -167,6 +167,48 @@ def document_budgets(policy):
 
 
 class BudgetTests(unittest.TestCase):
+    def test_manifest_detector_paths_use_repository_root(self):
+        with tempfile.TemporaryDirectory(prefix="checked-detector-base-") as directory:
+            root = Path(directory).resolve()
+            with core.root_supervision():
+                result = core.command(["git", "init", "-q"], root, 10, git_boundary=True)
+            self.assertEqual(result["exit_code"], 0, result["stderr"])
+            path = root / "reviews" / "plants.json"
+            path.parent.mkdir()
+            scripts = {"scripts/check.sh": "bash tests/nested.sh\n",
+                       "tests/nested.sh": "sleep 2\nuv run tests/detector.py Case.test_wait\n",
+                       "tests/detector.py": "", "tests/fixtures/notification-clock.bash": ""}
+            for name, content in scripts.items():
+                script = root / name
+                script.parent.mkdir(parents=True, exist_ok=True)
+                script.write_text(content)
+            decoy = path.parent / "scripts/check.sh"
+            decoy.parent.mkdir()
+            decoy.write_text("true\n")
+            manifest = dict(input_base="repository", check="scripts/check.sh", inputs=list(scripts), timeout=60)
+            rows = {row["path"]: row for row in manifest_checks(root, path, manifest, core)}
+            self.assertEqual(rows.keys(), {root / name for name in scripts})
+            self.assertEqual(rows[root / "tests/nested.sh"]["shell_waits"][0]["seconds"], 2)
+            self.assertEqual(rows[root / "tests/detector.py"]["selectors"], ["Case.test_wait"])
+            self.assertEqual(rows[root / "tests/fixtures/notification-clock.bash"]["shell_waits"][0]["seconds"], 120)
+
+    def test_audit_reports_undeclared_base_outside_checkout(self):
+        with tempfile.TemporaryDirectory(prefix="checked-detector-default-") as directory:
+            scratch = Path(directory).resolve()
+            path = scratch / "plants.json"
+            script = scratch / "check.sh"
+            script.write_text("sleep 2\n")
+            manifest = dict(check=script.name, inputs=[script.name], timeout=60)
+            try:
+                checks = manifest_checks(ROOT, path, manifest, core)
+            except ValueError as error:
+                self.fail(f"audit rejected the scratch manifest: {error}")
+            with mock.patch("checked_fixture_limits.fixture_checks", return_value=checks):
+                rows, violations = fixture_margins(ROOT, {}, core)
+            self.assertEqual(violations, [], f"audit reported a violation for the scratch manifest: {violations}")
+            self.assertEqual(rows[0]["fixture"], os.path.relpath(path, ROOT))
+            self.assertEqual(rows[0]["path"], os.path.relpath(script, ROOT))
+
     def test_plant_fixture_execution_covers_declared_detector_waits(self):
         policy = json.loads((ROOT / "tests/data/checked-timeout-budgets.json").read_text())
         with self.assertRaisesRegex(ValueError, "undeclared detector wait"):

@@ -1,10 +1,11 @@
-diff --git a/review-scope-plants.json b/review-scope-plants.json
+diff --git a/docs/reviews/review-scope-727/review-scope-plants.json b/docs/reviews/review-scope-727/review-scope-plants.json
 deleted file mode 100644
-index f7294c1..0000000
---- a/review-scope-plants.json
+index 6535a57..0000000
+--- a/docs/reviews/review-scope-727/review-scope-plants.json
 +++ /dev/null
-@@ -1,63 +0,0 @@
+@@ -1,64 +0,0 @@
 -{
+-  "input_base": "repository",
 -  "inputs": ["plugins/review-until-clean/scripts/review-scope", "plugins/review-until-clean/scripts/review-git.bash", "plugins/review-pr-with-codex/scripts/codex-aspects", "plugins/review-pr-with-codex/scripts/review-git.bash", "bin/lib/git-environment.bash", "tests/fixtures/review-scope-validity", "tests/fixtures/review-scope-plant-check", "tests/data/review-scope-validity/base-tip.patch", "tests/data/review-scope-validity/head.patch", "tests/data/review-scope-validity/merge-base.patch", "tests/data/review-scope-validity/membership.patch", "tests/data/review-scope-validity/head-judge.patch", "tests/data/review-scope-validity/base-message-control.patch"],
 -  "check": "tests/fixtures/review-scope-plant-check",
 -  "timeout": 180,

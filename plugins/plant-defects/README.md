@@ -22,7 +22,9 @@ Every measurement quoted in the references is real, drawn from an eleven-issue v
 ## Checked runner
 
 Run plants with the bundled `scripts/checked-plant` helper through `uv run --script`.
-A manifest declares every input and variant. The runner checks baseline green,
+A manifest declares every input and variant. Inputs default to the manifest
+directory, including outside a checkout. Set `"input_base": "repository"` to use
+the checkout's Git root or the private copy's root. The runner checks baseline green,
 named assertion red, restoration and green in private copies, then writes one
 JSON result. Its renderer generates ledger and status text only from complete,
 successful evidence with current fingerprints. Separate green negative controls

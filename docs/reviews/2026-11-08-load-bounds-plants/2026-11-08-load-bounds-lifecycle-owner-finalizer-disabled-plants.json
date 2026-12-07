@@ -1,4 +1,5 @@
 {
+  "input_base": "repository",
   "inputs": ["bin/lib/git-environment.bash", "bin/lib/capture-child.bash", "tests/fixtures/check-notifications", "tests/fixtures/notification-clock.bash", "tests/notification_load_test.py", "tests/scrut/bugs-gather.md", "plugins/notify/.claude-plugin/plugin.json", "plugins/notify/.codex-plugin/plugin.json", "plugins/notify/README.md", "plugins/notify/assets/claude-code.png", "plugins/notify/assets/codex.png", "plugins/notify/hooks/codex.hooks.json", "plugins/notify/hooks/hooks.json", "plugins/notify/scripts/claude-transcript.jq", "plugins/notify/scripts/codex-failure.jq", "plugins/notify/scripts/notify", "plugins/notify/scripts/watch-codex-failures", "docs/reviews/2026-11-08-load-bounds-plants/check-lifecycle.bash", "docs/reviews/2026-11-08-load-bounds-plants/owner-finalizer-disabled.patch"],
   "check": "docs/reviews/2026-11-08-load-bounds-plants/check-lifecycle.bash",
   "timeout": 600,

@@ -5,9 +5,9 @@ index 26bee8b..5158733 100644
 @@ -1,7 +1,7 @@
  {
    "frameworks": ["unittest", "repository Bash validity fixtures", "scrut"],
-   "historical_records": ["docs/reviews/2026-10-28-error-output-exec-stream-plants.json", "docs/reviews/2026-10-28-error-output-fix-plants.json", "docs/reviews/2026-10-28-error-output-inherited-map-plants.json", "docs/reviews/2026-10-28-error-output-old-regex-plants.json", "docs/reviews/2026-10-29-error-output-parser-exception-plants.json", "docs/reviews/2026-10-29-error-output-rare-plants.json", "docs/reviews/2026-11-02-monitor-pr-client-mode-plants.json"],
+   "historical_records": ["docs/reviews/2026-11-25-anti-patterns-runner/2026-11-25-anti-patterns-runner-plants.json", "docs/reviews/2026-10-28-error-output-exec-stream-plants.json", "docs/reviews/2026-10-28-error-output-fix-plants.json", "docs/reviews/2026-10-28-error-output-inherited-map-plants.json", "docs/reviews/2026-10-28-error-output-old-regex-plants.json", "docs/reviews/2026-10-29-error-output-parser-exception-plants.json", "docs/reviews/2026-10-29-error-output-rare-plants.json", "docs/reviews/2026-11-02-monitor-pr-client-mode-plants.json"],
 -  "rows": [
 +  "invalid_rows": [
      {
-       "manifest": "2026-11-05-733-load-timeouts-plants.json",
+       "manifest": "docs/reviews/2026-11-05-733-load-timeouts-plants/2026-11-05-733-load-timeouts-plants.json",
        "phase": "baseline",
