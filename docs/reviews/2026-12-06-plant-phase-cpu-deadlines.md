@@ -317,3 +317,61 @@ The detached-stdio test uses 16 seconds before runner startup. Logs are in
 27. The seven `dist/codex` files mirror those canonical surfaces. This
     ledger records the allocations and evidence. Neither defines an
     independent clock.
+
+### Critical-only continuation review
+
+One anti-patterns review and all four read-only cleanup reviews completed
+on `1428fd3f`. The anti-patterns review checked all 21 files against
+`4cf5e55b` and reported eight Important findings and two Nits. No reviewer
+reported a Critical finding. The loop ended **stopped: recurring defect**.
+The counts above describe the audit before this review, which found
+omissions. Review locations below refer to `1428fd3f`.
+
+- Important. The deferred-TERM and document probes
+  (`tests/checked_timeout_budget_test.py:410,698-702`) give fixture
+  startup about one second before requiring its ready or output marker.
+  The pipeline probe (`:427-442`) gives worker and stage startup
+  3.6 seconds before cleanup and up to about 1.2 seconds for TERM
+  observation. All can miss their assertions while the cutoff works.
+- Important. `tests/checked_plant_test.py:489-491` charges the time
+  from the child marker through shell exit to the cleanup observation
+  budget. Delay there can leave the initial process listing with no time.
+  The real monotonic deadline at `:65` can also expire before mocked
+  subprocess inspection. Both group tests start fallback cleanup after
+  the verification listing, so a listing exception bypasses it.
+- Important. `tests/checked_plant_test.py:942-951` spends startup time
+  in the eight-second reporting window and does not check the setup PID
+  marker. The detached detector at `:1268-1335` still has an inner
+  nine-second startup bound and shares its cleanup clock across separate
+  operations. A final `communicate()` timeout can leave the context
+  waiting before child cleanup. The teardown also signals a recorded
+  launcher PID after reaping without checking its identity.
+- Important. `tests/checked_plant_test.py:176-179,1005-1128,1408-1417`
+  requires Git readiness, workload progress, markers or capture evidence
+  within production cutoffs. The production timers and issue 814
+  attribution decision stay in their assigned scope.
+- Important. `tests/checked_timeout_budget_test.py:482-492` gives the
+  interrupter two seconds after readiness before natural exit. The
+  scheduler at `:596` invokes a stub with an independent 10-second
+  rendezvous. Review also traced 15-second waits in both invoked
+  lock fixtures. The outer allocations in entries 10 and 15 do not
+  capture those inner waits.
+- Important. `tests/checked_fixture_limits.py:106-124,228-237` misses
+  positional command allocations and compares consecutive waits
+  individually. Detached readiness, reporting and cleanup total up to
+  75 seconds on the main path. The present 225-second enclosing phase
+  has room. The static check could accept a shorter phase that does not.
+  The document audit also sums nominal requests after checking computed
+  wall allocations individually, so it can understate combined use.
+- Nits recorded below threshold. The PR body still describes resolved
+  conflicts. The changelog carries forward the reverted full-index
+  behavior. Cleanup reviewers also noted repeated process-state parsing,
+  the separate 30-second constant, the detached completion deadline
+  variable and missing effective allocation sizes in the ledger.
+  The inclusive 30-second command allocation provides ten seconds for
+  execution and reserves twenty for cleanup.
+
+The full read-only results are `review-*.result.md` in `818-fix2-run`.
+The correctness and trimming loops, declared receipts and merge check,
+push, and PR body update did not start. The merge checker would also need
+the final head published before it can verify the matching receipt tree.
