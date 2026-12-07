@@ -34,6 +34,15 @@ import checked_core as core
 CORE = Path(core.__file__)
 GATE = RUNNER.with_name("checked-gate")
 BUDGETS = Path(os.environ.get("CHECKED_TIMEOUT_BUDGETS", Path(__file__).parent / "data/checked-timeout-budgets.json"))
+TEST_HANG_BACKSTOP = 30
+SYMLINK_ACCEPTED = "runner fingerprinted a symlinked input"
+SETUP_ATTEMPT = (
+    'attempt="${CHECKED_PLANT_MARKERS}/baseline"\n'
+    'if [[ -d "${attempt}" ]]; then\n'
+    '  attempt="${CHECKED_PLANT_MARKERS}/restore"\n'
+    'fi\n'
+    'mkdir -- "${attempt}"\n'
+)
 
 loader = importlib.machinery.SourceFileLoader("checked_plant", str(RUNNER))
 spec = importlib.util.spec_from_loader(loader.name, loader)
@@ -56,6 +65,10 @@ def guard_methods(name, marker):
 class RunnerTests(unittest.TestCase):
     @property
     def deadline(self):
+        return core.deadline_after(TEST_HANG_BACKSTOP)
+
+    @property
+    def mock_deadline(self):
         return core.deadline_after(3)
 
     def setUp(self):
@@ -155,12 +168,12 @@ class RunnerTests(unittest.TestCase):
         fixture_env = dict(CHECKED_GIT_STUB=str(stub.resolve()), CHECKED_REAL_GIT=real_git,
                            CHECKED_GIT_DELAY="0", CHECKED_GIT_FIXTURE_ROOT=str(ROOT),
                            CHECKED_GIT_READY_FILE=str(ready))
-        rejected = core.command([str(stub), "--version"], self.root, 10, git_boundary=True,
+        rejected = core.command([str(stub), "--version"], self.root, TEST_HANG_BACKSTOP, git_boundary=True,
                                 env_overrides=dict(fixture_env, PATH=os.environ["PATH"]))
         self.assertEqual(rejected["exit_code"], 1, "fixture accepted a foreign Git PATH")
         self.assertIn("Git fixture requires its own stub PATH", rejected["stderr"])
         self.assertFalse(ready.exists(), "rejected fixture wrote readiness")
-        probe = core.command(["git", "--version"], self.root, 10, git_boundary=True,
+        probe = core.command(["git", "--version"], self.root, TEST_HANG_BACKSTOP, git_boundary=True,
                              env_overrides=dict(fixture_env, PATH=path))
         self.assertTrue(core.valid_step(probe), "Git fixture positive control was not supervised")
         self.assertEqual(probe["exit_code"], 0, "Git fixture rejected its own PATH alias")
@@ -437,7 +450,7 @@ class RunnerTests(unittest.TestCase):
         for _ in range(3):
             result = core.command([sys.executable, "-c",
                                      "import os; print(os.environ['PYTHONPYCACHEPREFIX']); "
-                                     "print(os.environ['PYTHONDONTWRITEBYTECODE'])"], self.root, 5)
+                                     "print(os.environ['PYTHONDONTWRITEBYTECODE'])"], self.root, TEST_HANG_BACKSTOP)
             self.assertEqual(result["exit_code"], 0, result["stderr"])
             prefix, disabled = result["stdout"].splitlines()
             prefixes.append(prefix)
@@ -447,7 +460,7 @@ class RunnerTests(unittest.TestCase):
     def test_normally_exiting_step_stops_its_group(self):
         child_file = self.root / "child.pid"
         result = core.command(["bash", "-c", 'sleep 60 >/dev/null 2>&1 & echo $! > child.pid; echo marker'],
-                                self.root, 3)
+                                self.root, TEST_HANG_BACKSTOP)
         child = int(child_file.read_text())
         listing = subprocess.run(["ps", "-o", "stat=", "-p", str(child)], capture_output=True, text=True, timeout=core.remaining(self.deadline, "test subprocess"))
         alive = listing.returncode == 0 and not listing.stdout.strip().startswith("Z")
@@ -462,10 +475,33 @@ class RunnerTests(unittest.TestCase):
                 os.kill(child, signal.SIGKILL)
 
     def test_term_ignoring_group_is_stopped(self):
-        script = ('bash -c \'trap "" TERM; echo $$ > child.pid; exec sleep 60\' >/dev/null 2>&1 &\n'
+        ready = self.root / "child.pid"
+        child_script = (
+            "import os, signal, time\n"
+            "from pathlib import Path\n"
+            "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+            "marker = Path('child.starting')\n"
+            "marker.write_text(f'{os.getpid()} {time.monotonic()}\\n')\n"
+            "marker.rename('child.pid')\n"
+            "time.sleep(60)\n"
+        )
+        script = ('"$1" -c "$2" >/dev/null 2>&1 &\n'
                   'while [[ ! -s child.pid ]]; do sleep 0.01; done\necho marker\n')
-        result = core.command(["bash", "-c", script], self.root, 3)
-        child = int((self.root / "child.pid").read_text())
+        cleanup_allocation = self.runtime.cleanup_allocation
+
+        def cleanup_from_ready(allocation, *, cutoff):
+            if not ready.exists():
+                return cleanup_allocation(allocation, cutoff=cutoff)
+            _, started_at = ready.read_text().split()
+            start = float(started_at)
+            # Keep the original three-second bound after the child arms TERM handling.
+            return dict(deadline=start + 3, term_deadline=start + 2, group_deadline=start + 2.5)
+
+        with mock.patch.object(self.runtime, "cleanup_allocation", side_effect=cleanup_from_ready):
+            result = core.command(["bash", "-c", script, "bash", sys.executable, child_script],
+                                  self.root, TEST_HANG_BACKSTOP)
+        self.assertTrue(ready.exists(), restart_diagnostic(result))
+        child = int(ready.read_text().split()[0])
         listing = subprocess.run(["ps", "-o", "stat=", "-p", str(child)], capture_output=True, text=True, timeout=core.remaining(self.deadline, "test subprocess"))
         alive = listing.returncode == 0 and not listing.stdout.strip().startswith("Z")
         try:
@@ -551,7 +587,7 @@ class RunnerTests(unittest.TestCase):
                             **kwargs)
 
         with mock.patch.object(core.subprocess, "run", side_effect=delayed_ps):
-            result = core.command(["bash", "-c", "echo inspected"], self.root, 10)
+            result = core.command(["bash", "-c", "echo inspected"], self.root, TEST_HANG_BACKSTOP)
         self.assertIsNone(result["cleanup_error"], "delayed ps must survive the old inspection limit")
         self.assertTrue(core.valid_step(result), restart_diagnostic(result))
         term_timeout = subprocess.TimeoutExpired(["ps"], 0, stderr="TERM phase exhausted")
@@ -559,7 +595,7 @@ class RunnerTests(unittest.TestCase):
         expirations = []
         with mock.patch.object(core, "live_group", side_effect=[[123], term_timeout, []]) as inspection, mock.patch.object(
                 core, "terminate_group") as terminate:
-            remaining, cause = core.stop_group(123, self.deadline, phase_expirations=expirations)
+            remaining, cause = core.stop_group(123, self.mock_deadline, phase_expirations=expirations)
         self.assertEqual(remaining, [], "TERM phase exhaustion must advance to verified KILL cleanup")
         self.assertIsNone(cause)
         self.assertEqual(terminate.call_args_list, [mock.call(123, signal.SIGTERM), mock.call(123, signal.SIGKILL)])
@@ -568,25 +604,25 @@ class RunnerTests(unittest.TestCase):
         self.assertIn("TERM phase exhausted", expirations[0]["cause"])
         with mock.patch.object(core, "live_group", side_effect=[[123], term_timeout, kill_timeout]), mock.patch.object(
                 core, "terminate_group"):
-            remaining, cause = core.stop_group(123, self.deadline)
+            remaining, cause = core.stop_group(123, self.mock_deadline)
         self.assertIsNotNone(cause, "unknown final KILL state must fail closed")
         self.assertIn("final state unknown", cause)
         self.assertFalse(core.valid_step(dict(result, remaining_pids=remaining, cleanup_error=cause)))
         denied = PermissionError(1, "signal denied")
         with mock.patch.object(core, "live_group", return_value=[123]), mock.patch.object(
                 core, "terminate_group", side_effect=denied):
-            remaining, cause = core.stop_group(123, self.deadline)
+            remaining, cause = core.stop_group(123, self.mock_deadline)
         self.assertEqual(remaining, [123])
         self.assertIn("PermissionError: [Errno 1] signal denied", cause)
         with mock.patch.object(core, "live_group", side_effect=[denied, []]), mock.patch.object(core, "terminate_group"):
-            _, cause = core.stop_group(123, self.deadline)
+            _, cause = core.stop_group(123, self.mock_deadline)
         self.assertIsInstance(cause, str)
         self.assertIn("PermissionError: [Errno 1] signal denied", cause)
         for failure in (subprocess.CalledProcessError(2, ["ps"], output="inspection stdout", stderr="inspection denied"),
                         subprocess.TimeoutExpired(["ps"], 0.25, output=b"inspection stdout", stderr=b"inspection timed out")):
             with self.subTest(failure=type(failure).__name__):
                 with mock.patch.object(core, "live_group", side_effect=failure), mock.patch.object(core, "terminate_group"):
-                    remaining, cause = core.stop_group(123, self.deadline)
+                    remaining, cause = core.stop_group(123, self.mock_deadline)
                 self.assertIsNone(remaining)
                 self.assertIn(type(failure).__name__, cause)
                 self.assertIn("inspection stdout", cause)
@@ -605,22 +641,22 @@ class RunnerTests(unittest.TestCase):
             with self.subTest(state=state):
                 listing = subprocess.CompletedProcess([], 0, f"123 123 {state}\n124 124 R\n", "")
                 with mock.patch.object(core.subprocess, "run", return_value=listing):
-                    self.assertEqual(core.live_group(123, self.deadline), [123] if live else [])
+                    self.assertEqual(core.live_group(123, self.mock_deadline), [123] if live else [])
 
     def test_live_group_keeps_unknown_states(self):
         for state in ("?", "?+", "?E", "E", "SZ", "RS", "S?", "s+", "R1"):
             with self.subTest(state=state), self.fake_ps((0, f"123 123 {state}\n", "")):
-                self.assertEqual(core.live_group(123, self.deadline), [123])
+                self.assertEqual(core.live_group(123, self.mock_deadline), [123])
         self.assertTrue(core.is_live_state(""))
 
     def test_live_group_keeps_malformed_zombie_state(self):
         with self.fake_ps((0, "123 123 Zgarbage\n", "")):
-            self.assertEqual(core.live_group(123, self.deadline), [123])
+            self.assertEqual(core.live_group(123, self.mock_deadline), [123])
 
     def test_live_group_ignores_unrelated_unknown_state(self):
         with self.fake_ps((0, "123 123 SE\n124 124 ?\n", "")):
             try:
-                members = core.live_group(123, self.deadline)
+                members = core.live_group(123, self.mock_deadline)
             except ValueError as error:
                 self.fail(f"An unrelated unknown state blocked group inspection: {error}")
         self.assertEqual(members, [])
@@ -630,7 +666,7 @@ class RunnerTests(unittest.TestCase):
         listings = [listing, listing, AssertionError("polled again after the group departed")]
         with mock.patch.object(core.subprocess, "run", side_effect=listings) as ps, mock.patch.object(
                 core.os, "killpg") as killpg:
-            self.assertEqual(core.stop_group(123, self.deadline), ([], None))
+            self.assertEqual(core.stop_group(123, self.mock_deadline), ([], None))
         self.assertEqual(ps.call_count, 1)
         killpg.assert_not_called()
 
@@ -640,7 +676,7 @@ class RunnerTests(unittest.TestCase):
         listings = [live, live, departed, AssertionError("polled again after the group departed")]
         with mock.patch.object(core.subprocess, "run", side_effect=listings) as ps, mock.patch.object(
                 core.os, "killpg") as killpg, mock.patch.object(core.time, "sleep"):
-            self.assertEqual(core.stop_group(123, self.deadline), ([], None))
+            self.assertEqual(core.stop_group(123, self.mock_deadline), ([], None))
         self.assertEqual(ps.call_count, 3)
         killpg.assert_called_once_with(123, signal.SIGTERM)
 
@@ -673,7 +709,7 @@ class RunnerTests(unittest.TestCase):
                     denial = PermissionError(errno.EPERM, "signal denied") if phase == "eperm" else None
                     with self.fake_ps(*prefix, listing) as ps, mock.patch.object(
                             core, "terminate_group", side_effect=[denial, None]):
-                        members, cause = core.stop_group(123, self.deadline)
+                        members, cause = core.stop_group(123, self.mock_deadline)
                     self.assertEqual(ps.call_count, len(prefix) + 1)
                     if error:
                         self.assertIn(error, cause or "")
@@ -689,7 +725,7 @@ class RunnerTests(unittest.TestCase):
         ]
         with mock.patch.object(core.subprocess, "run", side_effect=listings), mock.patch.object(
                 core.os, "killpg", side_effect=PermissionError(error_number, "signal denied")):
-            return core.stop_group(123, self.deadline)
+            return core.stop_group(123, self.mock_deadline)
 
     def test_eperm_confirms_exiting_group(self):
         for snapshot in ("123 123 SEs\n124 123 RE\n125 125 R\n", "125 125 R\n"):
@@ -804,7 +840,7 @@ class RunnerTests(unittest.TestCase):
 
     def test_leader_identity_accepts_space_padded_day(self):
         with self.fake_ps((0, "Wed Nov  4 00:00:00 2026 sh -c fixture\n", "")):
-            self.assertEqual(core.leader_identity(123, self.deadline),
+            self.assertEqual(core.leader_identity(123, self.mock_deadline),
                              dict(start="Wed Nov 4 00:00:00 2026", command="sh -c fixture"))
 
     def test_ps_uses_fixed_dimensions_and_devnull(self):
@@ -911,16 +947,17 @@ class RunnerTests(unittest.TestCase):
                 self.assertEqual(runtime.pending(), [123])
 
     def test_closed_stdio_parent_timeout_writes_failure(self):
-        parents = self.root / "parents"
-        (self.root / "setup.sh").write_text('echo $$ >> "${CHECKED_PLANT_PARENT_PIDS}"\nexec >/dev/null 2>&1\nsleep 60\n')
-        self.manifest["timeout"] = 3
+        (self.root / "setup.sh").write_text(
+            SETUP_ATTEMPT + 'echo $$ > "${attempt}/parent.pid"\nexec >/dev/null 2>&1\nsleep 60\n')
+        self.manifest["timeout"] = 0.8
         self.path.write_text(json.dumps(self.manifest))
         self.out = self.root / "closed-stdio-run"
+        deadline = core.deadline_after(8)
         with subprocess.Popen([sys.executable, str(RUNNER), "run", str(self.path), str(self.out)],
-                              env=dict(os.environ, CHECKED_PLANT_PARENT_PIDS=str(parents)),
+                              env=dict(os.environ, CHECKED_PLANT_MARKERS=str(self.root)),
                               text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
             try:
-                _, stderr = proc.communicate(timeout=core.remaining(self.deadline, "closed-stdio detector"))
+                _, stderr = proc.communicate(timeout=core.remaining(deadline, "closed-stdio detector"))
             except (subprocess.TimeoutExpired, TimeoutError):
                 self.fail("closed-stdio parent prevented failure JSON")
             finally:
@@ -928,6 +965,8 @@ class RunnerTests(unittest.TestCase):
                     proc.terminate()
                     proc.communicate(timeout=core.remaining(self.deadline, "closed-stdio cleanup"))
             self.assertEqual(proc.returncode, 1, stderr)
+            self.assertTrue((self.root / "baseline/parent.pid").is_file(), "baseline setup did not write its PID marker")
+            self.assertTrue((self.root / "restore/parent.pid").is_file(), "restore setup did not write its PID marker")
             self.result = json.loads((self.out / "results.json").read_text())
             self.assertTrue(self.result["complete"])
             row = self.result["results"][0]
@@ -974,7 +1013,7 @@ class RunnerTests(unittest.TestCase):
 
     def test_timeout_is_setup_error(self):
         (self.root / "setup.sh").write_text('echo "timeout stdout"\necho "timeout stderr" >&2\nsleep 10\n')
-        self.manifest["timeout"] = 3
+        self.manifest["timeout"] = 0.8
         result = self.execute()
         self.assertEqual(self.code, 1)
         self.assertEqual(result["results"][0]["status"], "setup-error")
@@ -983,7 +1022,123 @@ class RunnerTests(unittest.TestCase):
         self.assertIn("timeout stdout", row["baseline_setup"]["stdout"])
         self.assertIn("timeout stderr", row["baseline_setup"]["stderr"])
         self.assertLess(row["baseline_setup"]["exit_code"], 0)
+        measurement = row["baseline_setup"]["deadline_exceeded"]
+        self.assertEqual(measurement["limit"], "wall")
+        self.assertLess(measurement["cpu_seconds"], self.manifest["timeout"])
+        self.assertGreaterEqual(measurement["wall_seconds"], 3 * self.manifest["timeout"])
         self.refused()
+
+    def test_cpu_limit_counts_live_and_waited_children(self):
+        (self.root / "spin.py").write_text(
+                "import signal, sys, time\n"
+                "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+                "budget = float(sys.argv[1])\n"
+                "start = time.process_time()\n"
+                "while time.process_time() - start < budget: pass\n")
+        self.manifest["inputs"].append("spin.py")
+        self.manifest.update(timeout=1.2, git_timeout=10)
+        check = self.root / "check.sh"
+        original = check.read_text()
+        with (mock.patch.dict(os.environ, CHECKED_PLANT_TEST_PYTHON=sys.executable),
+              mock.patch.object(core, "stop_group", wraps=core.stop_group) as stop_group):
+            for commands in ('"$CHECKED_PLANT_TEST_PYTHON" spin.py 5\n',
+                             '"$CHECKED_PLANT_TEST_PYTHON" spin.py 0.7\n' * 2):
+                with self.subTest(commands=commands):
+                    # A timeout after an assertion marker still invalidates the red phase.
+                    marker = "echo 'one check ran: ASSERT subject valid' >&2\n"
+                    check.write_text('if [[ "$(cat subject.txt)" == wrong ]]; then\n'
+                                     + marker + commands + 'exit 1\nfi\n' + original)
+                    result = self.execute()
+                    row = result["results"][0]
+                    self.assertEqual(self.code, 1, restart_diagnostic(result))
+                    self.assertEqual(row["status"], "setup-error")
+                    self.assertIn("one check ran: ASSERT subject valid", row["red"]["stderr"])
+                    self.assertTrue(row["red"]["timed_out"])
+                    measurement = row["red"].get("deadline_exceeded", {})
+                    self.assertEqual(measurement.get("limit"), "cpu")
+                    self.assertGreaterEqual(measurement["cpu_seconds"], self.manifest["timeout"])
+                    self.assertLess(measurement["wall_seconds"], 3 * self.manifest["timeout"])
+                    self.assertTrue(row["red"]["reaped"])
+                    self.assertEqual(row["red"]["remaining_pids"], [])
+                    allocation = row["red"]["supervision"]["allocation"]
+                    term = next(call.kwargs["term_deadline"] for call in stop_group.call_args_list
+                                if call.args[0] == row["red"]["pgid"])
+                    self.assertAlmostEqual(term, allocation["started_at"] + measurement["wall_seconds"]
+                                           + allocation["reserve"], places=5)
+                    self.refused()
+
+    def test_wall_limit_stops_successive_orphaned_workers(self):
+        (self.root / "orphans.py").write_text(
+            "import os, time\n"
+            "for _ in range(4):\n"
+            "    reader, writer = os.pipe()\n"
+            "    launcher = os.fork()\n"
+            "    if launcher == 0:\n"
+            "        os.close(reader)\n"
+            "        launcher_pid = os.getpid()\n"
+            "        if os.fork() != 0:\n"
+            "            os._exit(0)\n"
+            "        while os.getppid() == launcher_pid:\n"
+            "            time.sleep(0.001)\n"
+            "        start = time.process_time()\n"
+            "        while time.process_time() - start < 0.9: pass\n"
+            "        os.write(writer, str(os.getpid()).encode())\n"
+            "        os._exit(0)\n"
+            "    os.close(writer)\n"
+            "    os.waitpid(launcher, 0)\n"
+            "    with os.fdopen(reader, 'rb') as report:\n"
+            "        worker = int(report.read())\n"
+            "    while True:\n"
+            "        try:\n"
+            "            os.kill(worker, 0)\n"
+            "        except ProcessLookupError:\n"
+            "            break\n"
+            "        time.sleep(0.001)\n"
+            "    print('orphan completed 0.9 CPU seconds', flush=True)\n"
+            "time.sleep(10)\n")
+        self.manifest["inputs"].append("orphans.py")
+        self.manifest.update(timeout=3, git_timeout=10)
+        check = self.root / "check.sh"
+        check.write_text('if [[ "$(cat subject.txt)" == wrong ]]; then\n'
+                         "  echo 'one check ran: ASSERT subject valid' >&2\n"
+                         '  "$CHECKED_PLANT_TEST_PYTHON" orphans.py\n'
+                         '  exit 1\nfi\n' + check.read_text())
+        with mock.patch.dict(os.environ, CHECKED_PLANT_TEST_PYTHON=sys.executable):
+            result = self.execute()
+        row = result["results"][0]
+        red = row["red"]
+        self.assertIn("one check ran: ASSERT subject valid", red["stderr"])
+        self.assertEqual(red["stdout"].count("orphan completed 0.9 CPU seconds"), 4, red)
+        self.assertEqual(red.get("deadline_exceeded", {}).get("limit"), "wall", red)
+        self.assertLess(red["deadline_exceeded"]["cpu_seconds"], self.manifest["timeout"])
+        self.assertGreaterEqual(red["deadline_exceeded"]["wall_seconds"], 3 * self.manifest["timeout"])
+        self.assertTrue(red["timed_out"])
+        self.assertTrue(red["reaped"])
+        self.assertEqual(red["remaining_pids"], [])
+        self.assertEqual(self.code, 1)
+        self.assertFalse(result["success"])
+        self.assertEqual(row["status"], "setup-error")
+        self.refused()
+
+    def test_incomplete_cpu_accounting_refuses_a_pass(self):
+        denied = mock.Mock(side_effect=PermissionError("native CPU counter inaccessible"))
+        step = dict(name="check", kind="check", timeout=3, clock="cpu")
+        with mock.patch.object(core, "process_cpu_reader", return_value=denied):
+            result = core.command(["true"], self.root, step["timeout"], step=step)
+        self.assertTrue(denied.called)
+        self.assertEqual(result["exit_code"], 0)
+        self.assertIn("incomplete CPU accounting", result["capture_error"])
+        self.assertFalse(core.valid_step(result))
+
+    def test_low_cpu_work_can_exceed_old_wall_limit(self):
+        self.manifest.update(timeout=2, git_timeout=10)
+        check = self.root / "check.sh"
+        check.write_text("sleep 1.2\n" + check.read_text())
+        result = self.execute()
+        self.assertEqual(self.code, 0, restart_diagnostic(
+            result, retain=self.code != 0, fixture="low-cpu-work"))
+        self.assertEqual(result["results"][0]["status"], "red")
+        self.assertEqual(self.render(), 0)
 
     def test_executable_modes_preserved_and_fingerprinted(self):
         helper = self.root / "helper"
@@ -1121,13 +1276,16 @@ class RunnerTests(unittest.TestCase):
 
     def test_detached_stdio_does_not_block_failure_json(self):
         parent_pids, child_pids = self.root / "parents", self.root / "children"
-        ready = self.root / "ready"
+        baseline_ready = self.root / "baseline/ready"
+        restore_ready = self.root / "restore/ready"
         (self.root / "launcher.py").write_bytes(DETACHED.read_bytes())
         self.manifest["inputs"].append("launcher.py")
-        (self.root / "setup.sh").write_text('exec "${CHECKED_PLANT_TEST_PYTHON}" launcher.py\n')
+        (self.root / "setup.sh").write_text(
+            SETUP_ATTEMPT + 'export CHECKED_PLANT_READY="${attempt}/ready"\n'
+            'exec "${CHECKED_PLANT_TEST_PYTHON}" launcher.py\n')
         policy = json.loads(BUDGETS.read_text())
         self.manifest["timeout"] = policy["detector_execution"]
-        execution_deadline = core.deadline_after(policy["detector_budget"] - core.CLEANUP_MARGIN)
+        detector_window = policy["detector_budget"] - core.CLEANUP_MARGIN
         cleanup_deadline = None
         self.path.write_text(json.dumps(self.manifest))
         out = self.root / "detached-run"
@@ -1135,23 +1293,24 @@ class RunnerTests(unittest.TestCase):
         owned_tmp.mkdir()
         env = dict(os.environ, TMPDIR=str(owned_tmp), CHECKED_PLANT_PARENT_PIDS=str(parent_pids),
                    CHECKED_PLANT_CHILD_PIDS=str(child_pids), CHECKED_PLANT_TEST_PYTHON=sys.executable,
-                   CHECKED_PLANT_READY=str(ready))
+                   CHECKED_PLANT_MARKERS=str(self.root))
         try:
             with subprocess.Popen([sys.executable, str(RUNNER), "run", str(self.path), str(out)],
                                   env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
                 try:
-                    ready_deadline = core.phase_deadline(execution_deadline, 2)
-                    while not ready.exists() and proc.poll() is None and time.monotonic() < ready_deadline:
+                    ready_deadline = core.deadline_after(detector_window)
+                    while not baseline_ready.is_file() and proc.poll() is None and time.monotonic() < ready_deadline:
                         time.sleep(0.01)
-                    if not ready.exists():
+                    if not baseline_ready.is_file():
                         if proc.poll() is not None:
-                            _, stderr = proc.communicate(timeout=core.remaining(execution_deadline, "early runner exit"))
+                            _, stderr = proc.communicate(timeout=core.remaining(self.deadline, "early runner exit"))
                             results = (out / "results.json").read_text() if (out / "results.json").exists() else "no results.json"
                             diagnostic = restart_diagnostic(dict(exit_code=proc.returncode, stderr=stderr, results=results),
                                                             retain=True, fixture="detached-launcher-early-exit")
-                            self.fail("detached launcher exited before readiness; " + diagnostic)
-                        self.fail("detached launcher readiness deadline exceeded")
+                            self.fail("baseline detached launcher exited before readiness; " + diagnostic)
+                        self.fail("baseline detached launcher readiness deadline exceeded")
                     try:
+                        execution_deadline = core.deadline_after(detector_window)
                         _, stderr = proc.communicate(timeout=core.remaining(execution_deadline, "detached detector completion"))
                     except (subprocess.TimeoutExpired, TimeoutError):
                         self.fail("detached stdio prevented bounded failure reporting")
@@ -1163,6 +1322,7 @@ class RunnerTests(unittest.TestCase):
                 self.assertEqual(proc.returncode, 1, restart_diagnostic(
                     dict(exit_code=proc.returncode, stderr=stderr), retain=proc.returncode != 1,
                     fixture="detached-launcher-exit"))
+            self.assertTrue(restore_ready.is_file(), "restore detached launcher did not publish readiness")
             result = json.loads((out / "results.json").read_text())
             self.assertTrue(result["complete"])
             self.assertFalse(result["success"])
@@ -1312,22 +1472,15 @@ class RunnerTests(unittest.TestCase):
         (real / "extra.txt").write_text("extra\n")
         (self.root / "linked").symlink_to("real", target_is_directory=True)
         original = copy.deepcopy(self.manifest)
-        for index, name in enumerate(("alias.txt", "linked/extra.txt")):
+        for name in ("alias.txt", "linked/extra.txt"):
             with self.subTest(name=name):
                 self.manifest = copy.deepcopy(original)
                 self.manifest["inputs"].append(name)
-                self.path.write_text(json.dumps(self.manifest))
-                self.out = self.root / f"link-run-{index}"
-                try:
-                    proc = subprocess.run([sys.executable, str(RUNNER), "run", str(self.path), str(self.out)],
-                                          text=True, capture_output=True, timeout=core.remaining(self.deadline, "test subprocess"))
-                except subprocess.TimeoutExpired:
-                    self.fail("symlink input did not produce a bounded refusal")
-                self.assertEqual(proc.returncode, 1)
-                result = json.loads((self.out / "results.json").read_text())
+                result = self.execute()
                 self.assertTrue(result["complete"])
+                self.assertIsNone(result["inputs"][name], SYMLINK_ACCEPTED)
+                self.assertEqual(self.code, 1)
                 self.assertFalse(result["success"])
-                self.assertIsNone(result["inputs"][name])
                 self.assertIn("symlinked input paths are unsupported", result["reason"])
                 self.refused()
 
@@ -1370,6 +1523,7 @@ class RunnerTests(unittest.TestCase):
             'test_absent_record_aliases_and_refusal_cleanup',
             'test_closed_stdio_parent_timeout_writes_failure',
             'test_continuous_output_keeps_spools_bounded',
+            'test_cpu_limit_counts_live_and_waited_children',
             'test_detached_stdio_does_not_block_failure_json',
             'test_disappearing_manifest_preserves_cause',
             'test_executable_modes_preserved_and_fingerprinted',
@@ -1382,6 +1536,7 @@ class RunnerTests(unittest.TestCase):
             'test_inspection_failure_retains_subprocess_diagnostics',
             'test_invalid_manifests_refuse_records',
             'test_leading_dash_scripts_execute',
+            'test_low_cpu_work_can_exceed_old_wall_limit',
             'test_normally_exiting_step_stops_its_group',
             'test_parsed_manifest_bytes_match_fingerprint',
             'test_private_patches_ignore_ancestor_git_context',
@@ -1408,13 +1563,16 @@ class RunnerTests(unittest.TestCase):
             ("hardlink-protection", "require(len(set(identities)) == len(identities) and not (set(identities) & protected_ids),", "require(True,",
              "FAIL: test_hardlinked_destinations_refused"),
             ("timeout-evidence", "timed_out = True", "timed_out = False", "FAIL: test_timeout_is_setup_error"),
+            ("cpu-limit", 'self.cpu >= self.limit', 'False', "FAIL: test_cpu_limit_counts_live_and_waited_children"),
+            ("wall-backstop", "PLANT_WALL_RATIO = 3", "PLANT_WALL_RATIO = 1", "FAIL: test_timeout_is_setup_error"),
+            ("low-cpu-work", ', clock="cpu"', '', "FAIL: test_low_cpu_work_can_exceed_old_wall_limit"),
             ("control-verdict", 'require(matches(row["control"], manifest["green"]),', 'require(True,',
              "FAIL: test_green_controls_are_separate_and_checked"),
             ("script-operands", '["bash", "-euo", "pipefail", "--",', '["bash", "-euo", "pipefail",',
              "FAIL: test_leading_dash_scripts_execute"),
             ("skip-evidence", 'and all(s in output for s in wanted["contains"])\n            and not any(s in output for s in wanted.get("excludes", [])))',
              'and True)', "FAIL: test_skipped_unittest_control_refused"),
-            ("bounded-capture", "budget = execution_deadline - time.monotonic()", "budget = timeout",
+            ("bounded-capture", "budget = clock.remaining() if clock else execution_deadline - time.monotonic()", "budget = timeout",
              "FAIL: test_detached_stdio_does_not_block_failure_json"),
             ("truncated-evidence", "output_truncated = output_truncated or any(len(data) > OUTPUT_LIMIT for data in output)",
              "output_truncated = False", "FAIL: test_truncated_output_cannot_pass"),
@@ -1480,6 +1638,8 @@ class RunnerTests(unittest.TestCase):
             patch = name + ".patch"
             methods = guard_methods(name, marker)
             required = [marker, "FAILED (failures="]
+            if name == "symlink-input":
+                required.append(SYMLINK_ACCEPTED)
             if name != "hardlink-protection" or case_aliases:
                 required.extend("FAIL: " + method for method in methods[1:])
             selected = " ".join("RunnerTests." + method for method in methods)
@@ -1488,9 +1648,6 @@ class RunnerTests(unittest.TestCase):
                           'uv run --no-project regressions.py ' + selected + ' -q\n')
             (self.root / "contracts.sh").write_text(check_script)
             mutated = original.replace(old, new)
-            if name == "bounded-capture":
-                mutated = mutated.replace('if time.monotonic() >= execution_deadline:\n                            timed_out = True',
-                                          'if False:\n                            timed_out = True')
             if name == "recheck-cause":
                 extra_core = sources["checked_core.py"].replace('for name in ("stdout", "stderr"):', 'for name in ():')
                 mutated += '\ndef unchecked_cause():\n    try:\n        raise ValueError("sample")\n    except ValueError as failure:\n        return str(failure)\n'
@@ -1520,7 +1677,7 @@ class RunnerTests(unittest.TestCase):
                     allocation = observation["supervision"]["allocation"]
                     recorded = self.runtime.states()[allocation["scope"]]
                     self.assertEqual(recorded["parent"], allocation["parent"])
-                    self.assertAlmostEqual(recorded["deadline"] - recorded["started_at"], recorded["requested"])
+                    self.assertTrue(core.allocation_matches_limit(recorded))
             self.assertEqual(self.render(), 0)
 
     def test_input_and_evidence_destinations_protected(self):

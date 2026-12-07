@@ -23,6 +23,8 @@ import time
 
 OUTPUT_LIMIT = 1024 * 1024
 CLEANUP_MARGIN = 15
+PLANT_WALL_RATIO = 3
+CPU_SAMPLE_INTERVAL = 0.25
 IO_LIMIT = 15
 ACTIVE_DEADLINE = ContextVar("supervision_deadline", default=None)
 ACTIVE_RUNTIME = ContextVar("supervision_runtime", default=None)
@@ -223,6 +225,121 @@ def live_group(pid, deadline):
             if group == pid and is_live_state(state)]
 
 
+def process_cpu_reader():
+    """Return user + system CPU seconds, including children already waited for."""
+    if sys.platform == "linux":
+        ticks = os.sysconf("SC_CLK_TCK")
+
+        def read(pid):
+            try:
+                data, _ = read_regular(Path(f"/proc/{pid}/stat"))
+                fields = data.rsplit(b")", 1)[1].split()
+            except (FileNotFoundError, ProcessLookupError):
+                return 0
+            return sum(map(int, fields[11:15])) / ticks
+
+        return read
+    require(sys.platform == "darwin", "plant CPU accounting requires macOS or Linux")
+    import ctypes
+
+    timebase = (ctypes.c_uint32 * 2)()
+    require(ctypes.CDLL(None).mach_timebase_info(timebase) == 0 and all(timebase),
+            "could not read the Darwin CPU timebase")
+    seconds_per_tick = timebase[0] / timebase[1] / 1e9
+    proc_pid_rusage = ctypes.CDLL("/usr/lib/libproc.dylib", use_errno=True).proc_pid_rusage
+    proc_pid_rusage.argtypes = (ctypes.c_int, ctypes.c_int, ctypes.c_void_p)
+    # rusage_info_v1 contains a 16-byte UUID, 10 process and 6 child counters.
+    usage = (ctypes.c_uint64 * 18)()
+
+    def read(pid):
+        if proc_pid_rusage(pid, 1, usage) != 0:
+            error = ctypes.get_errno()
+            if error == errno.ESRCH:
+                return 0
+            raise OSError(error, os.strerror(error))
+        return (usage[2] + usage[3] + usage[12] + usage[13]) * seconds_per_tick
+
+    return read
+
+
+def ps_cpu_seconds(value):
+    days, separator, clock = value.partition("-")
+    seconds = int(days) * 86400 if separator else 0
+    fields = (clock if separator else days).split(":")
+    return seconds + sum(float(field) * 60 ** place for place, field in enumerate(reversed(fields)))
+
+
+class PlantClock:
+    def __init__(self, pid, allocation, read_cpu):
+        self.pid = pid
+        self.start = allocation["started_at"]
+        self.wall = allocation["execution_deadline"]
+        self.limit = allocation["requested"]
+        self.read_cpu = read_cpu
+        self.sample_at = self.start + CPU_SAMPLE_INTERVAL
+        self.cpu = 0.0
+        self.expiration = None
+
+    def sample(self):
+        listing = launch(["ps", "-axo", "pid=,ppid=,pgid=,time="], deadline=self.wall, synchronous=True,
+                         env=ps_environment(), stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True)
+        require(not listing.stderr, "CPU process inspection failed: " + listing.stderr)
+        children, parents, fallback, group_members = {}, {}, {}, []
+        for line in listing.stdout.splitlines():
+            pid_text, parent_text, group_text, cpu_text = line.split()
+            pid, parent, group = map(int, (pid_text, parent_text, group_text))
+            children.setdefault(parent, []).append(pid)
+            parents[pid] = parent
+            fallback[pid] = cpu_text
+            if group == self.pid:
+                group_members.append(pid)
+        pending, members = [self.pid, *group_members], set()
+        for pid in pending:
+            if pid not in members:
+                members.add(pid)
+                pending.extend(children.get(pid, ()))
+        # Read ancestors first so a concurrent reap can only move CPU into an
+        # already-read record. The following sample picks up the transferred CPU.
+        pending = [pid for pid in members if parents.get(pid) not in members]
+        seconds, unreadable = 0.0, []
+        for pid in pending:
+            try:
+                seconds += self.read_cpu(pid)
+            except PermissionError:
+                # A setuid command can deny the native per-process query.
+                seconds += ps_cpu_seconds(fallback[pid])
+                unreadable.append(pid)
+            pending.extend(children.get(pid, ()))
+        self.cpu = max(self.cpu, seconds)
+        return unreadable
+
+    def remaining(self, *, final=False):
+        now = time.monotonic()
+        unreadable = []
+        if now < self.wall and (final or now >= self.sample_at):
+            try:
+                unreadable = self.sample()
+            except (subprocess.TimeoutExpired, TimeoutError):
+                if time.monotonic() < self.wall:
+                    raise
+            now = time.monotonic()
+            self.sample_at = now + CPU_SAMPLE_INTERVAL
+        # Samples can lose CPU when a worker leaves the tree, is reaped outside
+        # it, or completes between samples. The wall backstop still bounds the phase.
+        if self.cpu >= self.limit:
+            limit = "cpu"
+        elif now >= self.wall:
+            limit = "wall"
+        else:
+            limit = None
+        if limit is not None:
+            self.expiration = dict(limit=limit, cpu_seconds=self.cpu, wall_seconds=now - self.start)
+            return 0
+        if final:
+            require(not unreadable, f"incomplete CPU accounting for process IDs {unreadable}")
+        return min(self.wall, self.sample_at) - now
+
+
 def leader_identity(pid, deadline):
     result = launch(["ps", "-o", "lstart=", "-o", "command=", "-p", str(pid)], deadline=deadline, synchronous=True,
                     env=ps_environment(LC_ALL="C", TZ="UTC"), stdin=subprocess.DEVNULL,
@@ -332,6 +449,7 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
     target = target or "aux/" + uuid.uuid4().hex
     observe(journal, "command", target, argv=argv)
     deadline, execution_deadline = allocation["deadline"], allocation["execution_deadline"]
+    read_cpu = process_cpu_reader() if allocation.get("clock") == "cpu" else None
     cache_cleanup = []
     with temporary_directory(prefix="checked-plant-cache-", cleanup_causes=cache_cleanup) as cache:
         env = dict(os.environ, PYTHONPYCACHEPREFIX=cache, PYTHONDONTWRITEBYTECODE="1",
@@ -368,6 +486,7 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
             except (OSError, ValueError, subprocess.SubprocessError) as error:
                 registration_error = failure_cause(error)
             observe(journal, "started", target, pgid=process.pid)
+            clock = PlantClock(process.pid, allocation, read_cpu) if read_cpu is not None else None
             timed_out, output_truncated, reaped = False, False, False
             termination_requested, capture_error = False, None
             counts = {process.stdout: 0, process.stderr: 0}
@@ -383,7 +502,7 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
                         os.set_blocking(transport.fileno(), False)
                         selector.register(transport, selectors.EVENT_READ, destination)
                     while selector.get_map():
-                        budget = execution_deadline - time.monotonic()
+                        budget = clock.remaining() if clock else execution_deadline - time.monotonic()
                         if budget <= 0:
                             timed_out = True
                             observe(journal, "flags", target, timed_out=True)
@@ -411,15 +530,18 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
                             break
                 if not (timed_out or output_truncated):
                     while (exited := os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG)) is None:
-                        if time.monotonic() >= execution_deadline:
+                        budget = clock.remaining() if clock else execution_deadline - time.monotonic()
+                        if budget <= 0:
                             timed_out = True
                             observe(journal, "flags", target, timed_out=True)
                             break
-                        time.sleep(min(0.01, max(0, execution_deadline - time.monotonic())))
+                        time.sleep(min(0.01, budget))
                     if exited is not None:
+                        if clock and clock.remaining(final=True) <= 0:
+                            timed_out = True
                         code = exited.si_status if exited.si_code == os.CLD_EXITED else -exited.si_status
                         observe(journal, "exit", target, code=code)
-            except OSError as error:
+            except (OSError, ValueError, subprocess.SubprocessError) as error:
                 capture_error = failure_cause(error)
                 observe(journal, "error", target, cause=capture_error)
             finally:
@@ -434,7 +556,8 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
                 termination_requested = True
                 observe(journal, "flags", target, timed_out=timed_out, output_truncated=output_truncated,
                         termination_requested=True)
-                cleanup = runtime.cleanup_allocation(allocation)
+                cutoff = clock.start + clock.expiration["wall_seconds"] if clock and clock.expiration else None
+                cleanup = runtime.cleanup_allocation(allocation, cutoff=cutoff)
                 cleanup_deadline = cleanup["deadline"]
                 phase_expirations = []
                 remaining_pids, cleanup_error = stop_group(process.pid, cleanup["group_deadline"],
@@ -486,6 +609,7 @@ def _command(argv, root, timeout, *, git_boundary=False, env_overrides=None, jou
         cleanup_error = "; ".join(filter(None, (cleanup_error, *cache_cleanup)))
         observe(journal, "cleanup", target, remaining_pids=remaining_pids, cause=cleanup_error)
     return dict(exit_code=process.returncode, stdout=stdout, stderr=stderr, timed_out=timed_out,
+                **({"deadline_exceeded": clock.expiration} if clock and clock.expiration else {}),
                 termination_requested=termination_requested, terminated=process.returncode is not None and process.returncode < 0,
                 reaped=reaped, output_truncated=output_truncated, capture_error=capture_error,
                 pgid=process.pid, remaining_pids=remaining_pids, cleanup_error=cleanup_error,
@@ -726,6 +850,12 @@ def validate_fixed_limits(steps, parent_limit=None):
         require(parent_limit is None or limit <= parent_limit, "nested fixed limit exceeds its parent")
 
 
+def execution_budget(timeout, *, clock=None, pipeline=False):
+    reserve = min(CLEANUP_MARGIN, timeout / (4 if pipeline else 3))
+    execution = PLANT_WALL_RATIO * timeout if clock == "cpu" else timeout - 2 * reserve
+    return execution, reserve
+
+
 class SupervisionRuntime:
     def __init__(self, journal, scope, cancellation=None):
         self.journal, self.scope = journal, scope
@@ -748,14 +878,16 @@ class SupervisionRuntime:
         parent = os.environ.get("CHECKED_STEP_LIMIT")
         validate_fixed_limits([dict(timeout=timeout)], float(parent) if parent is not None else None)
         now = time.monotonic()
-        phases = 3 if pipeline else 2
-        reserve = min(CLEANUP_MARGIN, timeout / (phases + 1))
-        deadline = now + timeout
-        execution_deadline = deadline - 2 * reserve
+        clock = step.get("clock") if step else None
+        execution, reserve = execution_budget(timeout, clock=clock, pipeline=pipeline)
+        execution_deadline = now + execution
+        deadline = execution_deadline + 2 * reserve
         allocation = dict(scope=uuid.uuid4().hex, parent=self.scope, started_at=now,
                           deadline=deadline, execution_deadline=execution_deadline,
                           term_deadline=deadline - reserve, group_deadline=deadline - reserve / 2,
                           reserve=reserve, requested=timeout, step=step)
+        if clock == "cpu":
+            allocation["clock"] = clock
         if pipeline:
             allocation["worker_deadline"] = execution_deadline - reserve
         self.validate_allocation(allocation)
@@ -768,12 +900,12 @@ class SupervisionRuntime:
 
     def validate_allocation(self, value):
         require(value["parent"] == self.scope, "supervised step has the wrong parent")
-        require(math.isclose(value["deadline"] - value["started_at"], value["requested"], abs_tol=1e-6)
-                and value["started_at"] < value["execution_deadline"] < value["term_deadline"] < value["deadline"],
+        require(allocation_matches_limit(value),
                 "supervised step differs from its fixed limit")
 
-    def cleanup_allocation(self, value):
-        return {key: value[key] for key in ("deadline", "term_deadline", "group_deadline")}
+    def cleanup_allocation(self, value, *, cutoff=None):
+        unused = max(0, value["execution_deadline"] - cutoff) if cutoff is not None else 0
+        return {key: value[key] - unused for key in ("deadline", "term_deadline", "group_deadline")}
 
     def states(self):
         self.journal.flush()
@@ -910,8 +1042,19 @@ def validate_plan_observations(steps, observations):
         allocation = row["supervision"]["allocation"]
         require(allocation["step"] == row["step"] and allocation["requested"] == row["step"]["timeout"],
                 "execution budget differs from its plan")
-        require(math.isclose(allocation["deadline"] - allocation["started_at"], row["step"]["timeout"], abs_tol=1e-6),
-                "executed wall-clock limit differs from its plan")
+        require(allocation_matches_limit(allocation), "executed limit differs from its plan")
+
+
+def allocation_matches_limit(value):
+    start, execution, deadline = (value[key] for key in ("started_at", "execution_deadline", "deadline"))
+    clock = (value["step"] or {}).get("clock")
+    if value.get("clock") != clock or not start < execution < value["term_deadline"] < deadline:
+        return False
+    if clock == "cpu":
+        expected, reserve = execution_budget(value["requested"], clock=clock, pipeline="worker_deadline" in value)
+        return (math.isclose(execution - start, expected, abs_tol=1e-6)
+                and math.isclose(deadline - execution, 2 * reserve, abs_tol=1e-6))
+    return math.isclose(deadline - start, value["requested"], abs_tol=1e-6)
 
 
 class ReceiptFold(dict):

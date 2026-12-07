@@ -53,10 +53,22 @@ fails publication. Its outcome is `control-green`, never a red plant. Either lis
 may be omitted; at least one declaration is required. Names are unique across both
 lists. The runner executes assertion variants first, then green controls.
 
-`timeout` is the positive finite wall-clock limit for each setup and check,
-in seconds, at most 3600. TERM, KILL and reap time is included in that limit.
+`timeout` gives each setup and check phase up to 3600 CPU seconds. On macOS and
+Linux the runner samples user and system time for the phase's process group
+and descendants, including CPU already charged to a parent by a child wait.
+When native counters are inaccessible, the process listing provides an
+estimate while a child is active. A phase whose final sample still has
+inaccessible counters is incomplete.
+CPU can go uncounted when orphaned workers leave the sampled tree, are reaped
+outside it, or when children finish without their CPU reaching a sampled parent.
+The CPU budget stops runaway work.
+The wall-clock backstop is three times the CPU budget, with a separate bounded
+reserve for TERM, KILL and reap. This allows scheduling delays while bounding
+phases with uncounted CPU or blocked on locks, I/O or sleep. Either cutoff makes
+the phase incomplete and starts the cleanup reserve. Neither cutoff can count
+as a pass or a defect detection.
 Optional `git_timeout` sets the inclusive limit for Git init, patch validation and
-patch application; it defaults to `timeout` and has the same range. The execution
+patch application in wall-clock seconds. It defaults to `timeout` and has the same range. The execution
 plan names the actual calls and their fixed limits. A nested call's declared
 limit cannot exceed its parent's declared limit. This comparison uses durations,
 not remaining time; completed calls never consume a later call's allowance.
@@ -144,7 +156,9 @@ sets `output_truncated`, stops the owned process group and fails the step. On
 timeout or overflow, transports close without waiting for escaped descendants.
 Parent waits and final file reads are bounded, so neither inherited descriptors
 nor continuous output can prevent failure publication. Results record timeout, termination and
-reaping state as well as the exit code. Timed-out, unreaped or truncated steps
+reaping state as well as the exit code. When a plant phase reaches either
+limit, `deadline_exceeded` identifies the limit and records the sampled CPU
+and elapsed wall time in seconds. Timed-out, unreaped or truncated steps
 never count as assertion evidence. A timeout stops the step's process group;
 checks must clean up descendants that deliberately create separate sessions.
 Normally exiting steps also stop their remaining process group with bounded TERM

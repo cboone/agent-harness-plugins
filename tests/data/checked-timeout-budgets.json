@@ -1,6 +1,6 @@
 {
   "limit": 300,
-  "detector_execution": 10,
+  "detector_execution": 3,
   "detector_budget": 45,
   "checks": {
     "assertion-verdict": 30,
@@ -8,10 +8,13 @@
     "executable-mode": 30,
     "hardlink-protection": 30,
     "timeout-evidence": 30,
+    "cpu-limit": 10,
+    "wall-backstop": 10,
+    "low-cpu-work": 10,
     "control-verdict": 30,
     "script-operands": 30,
     "skip-evidence": 30,
-    "bounded-capture": 90,
+    "bounded-capture": 75,
     "truncated-evidence": 30,
     "manifest-empty": 30,
     "manifest-zero-red": 30,
@@ -52,15 +55,15 @@
     },
     "checked-plant-guards-4.md": {
       "partition": 4,
-      "variants": ["timeout-evidence", "control-verdict"]
+      "variants": ["timeout-evidence", "control-verdict", "wall-backstop"]
     },
     "checked-plant-guards-5.md": {
       "partition": 5,
-      "variants": ["script-operands", "skip-evidence"]
+      "variants": ["script-operands", "skip-evidence", "cpu-limit"]
     },
     "checked-plant-guards-6.md": {
       "partition": 6,
-      "variants": ["truncated-evidence", "manifest-empty"]
+      "variants": ["truncated-evidence", "manifest-empty", "low-cpu-work"]
     },
     "checked-plant-guards-7.md": {
       "partition": 7,

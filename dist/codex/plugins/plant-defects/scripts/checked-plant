@@ -120,8 +120,8 @@ def execution_plan(manifest, kind="plant"):
             steps.extend(dict(name=name, timeout=git_timeout, kind="git")
                          for name in ("git_init", "git_validate", "git_apply"))
         if manifest.get("setup"):
-            steps.append(dict(name=phase + "_setup", timeout=timeout, kind="setup"))
-        steps.append(dict(name=phase, timeout=timeout, kind="check"))
+            steps.append(dict(name=phase + "_setup", timeout=timeout, kind="setup", clock="cpu"))
+        steps.append(dict(name=phase, timeout=timeout, kind="check", clock="cpu"))
     return steps
 
 

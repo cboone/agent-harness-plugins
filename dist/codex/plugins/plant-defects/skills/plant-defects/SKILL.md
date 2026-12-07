@@ -113,6 +113,8 @@ Related plugins in this catalog: `write-lean-code` for the compile-time API regr
 The runner's manifest supports `timeout` for setup/check execution and optional
 `git_timeout` for Git initialization, patch validation and patch application.
 Both default to 60 seconds when `timeout` is omitted; otherwise `git_timeout`
-defaults to `timeout`. Each fixed wall-clock limit includes cleanup. Nested helpers retain containment
-ownership; their declared limits cannot exceed their parent limits. See `./references/checked-runner.md` for the limits,
-execution plan and fail-closed group records.
+defaults to `timeout`. Setup and check phases use a process-tree CPU budget and
+a wall-clock backstop at three times that budget, plus bounded cleanup. Git
+limits are wall-clock limits that include cleanup. Nested helpers retain
+containment ownership. Their declared limits cannot exceed their parent limits.
+See `./references/checked-runner.md` for the execution plan and group records.

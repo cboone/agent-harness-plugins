@@ -149,19 +149,26 @@ def document_budgets(policy):
     import checked_plant_test as plant_tests
     totals = {}
     for name, document in policy["documents"].items():
+        limit = document.get("limit", policy["limit"])
+        core.validate_fixed_limits([dict(timeout=limit)], policy["limit"])
         if "variants" in document or "gate_variants" in document:
             key, checks = ("variants", "checks") if "variants" in document else ("gate_variants", "gate_checks")
             plans = [plant_tests.runner.execution_plan(dict(timeout=policy[checks][variant],
                                                             git_timeout=policy["git_timeout"]))
                      for variant in document[key]]
-            total = sum(step["timeout"] for plan in plans for step in plan)
+            document_window, _ = core.execution_budget(limit)
+            total = 0
             for plan in plans:
-                core.validate_fixed_limits(plan, policy["limit"])
+                core.validate_fixed_limits(plan, limit)
+                for step in plan:
+                    total += step["timeout"]
+                    execution, reserve = core.execution_budget(step["timeout"], clock=step.get("clock"))
+                    if execution + 2 * reserve > document_window:
+                        raise ValueError(f"{name}: {step['name']} wall allocation exceeds document execution window")
         else:
-            total = document["limit"]
-            core.validate_fixed_limits([dict(timeout=total)], policy["limit"])
-        if total > policy["limit"]:
-            raise ValueError(f"{name}: outer limits exceed document cap")
+            total = limit
+        if total > limit:
+            raise ValueError(f"{name}: combined declared durations exceed document cap")
         totals[name] = total
     return totals
 
@@ -179,7 +186,7 @@ class BudgetTests(unittest.TestCase):
         self.assertTrue([row["seconds"] for row in module_wait] == [8],
                         "module detector wait was omitted or unrelated method widened the check")
         old = copy.deepcopy(policy)
-        old["detector_budget"], old["checks"]["bounded-capture"] = 60, 60
+        old["detector_budget"], old["checks"]["bounded-capture"] = 60, 20
         _, old_violations = fixture_margins(ROOT, old, core)
         self.assertTrue(any(row.get("fixture") == "checks/bounded-capture" and row.get("seconds") == 45
                             for row in old_violations), "old detector wait was accepted by the static guard")
@@ -286,7 +293,7 @@ class BudgetTests(unittest.TestCase):
                 seen.append(core.ACTIVE_DEADLINE.get())
                 return original_states()
             with mock.patch.object(runtime, "states", side_effect=states):
-                result = core.command([sys.executable, "-c", "pass"], Path(directory), 6)
+                result = core.command([sys.executable, "-c", "pass"], Path(directory), 30)
             self.assertEqual(result["exit_code"], 0)
             self.assertEqual(seen[0], result["supervision"]["allocation"]["deadline"],
                              "parent state inspection did not inherit call deadline")
@@ -567,8 +574,8 @@ class BudgetTests(unittest.TestCase):
             source = (ROOT / "tests/scrut" / name).read_text()
             self.assertIn('tests/run_checked_budget.py" ' + name, source)
         oversized = copy.deepcopy(policy)
-        oversized["checks"]["bounded-capture"] = policy["limit"]
-        with self.assertRaises(ValueError):
+        oversized["checks"]["bounded-capture"] = 90
+        with self.assertRaisesRegex(ValueError, "wall allocation exceeds document execution window"):
             document_budgets(oversized)
 
     def test_checked_documents_serialize_and_other_documents_overlap(self):
