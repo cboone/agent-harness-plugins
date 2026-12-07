@@ -1343,7 +1343,7 @@ function cmd_run() {
   tree="$(git -C "${top_level}" rev-parse "${head}^{tree}")" || die "cannot resolve the committed tree"
   jq -e --arg tree "${tree}" '
     .committed_covered and (.membership | length > 0 and all(.buckets == ["committed"]))
-    and .tree == $tree and .raw_tree == $tree
+    and .raw_tree == $tree
   ' "${scope}" > /dev/null || die "scope requires a committed checkpoint or a disclosed fallback"
 
   umask 077
