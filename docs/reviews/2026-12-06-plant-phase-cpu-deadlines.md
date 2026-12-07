@@ -482,3 +482,107 @@ false pass for readiness. This is test-only and can affect a passing
 result, so it falls outside the approved load-only deferrals. The
 closed-stdio phase split and its plants, trim, PR publication, and the
 declared receipt steps did not proceed.
+
+### Full shared-marker audit at `88091c99`
+
+CONDUCTOR authorized both stdio fixes after the finish 3 stop. The
+audit used every path from `git diff origin/main...HEAD --name-only`
+against merge base `4cf5e55b`. It traced readiness and PID evidence
+from each producer to its assertion across baseline, restoration,
+setup and check. Two sites changed. The audit found no third site.
+
+| Path                                                                                 | Audit result                                                                                        |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `plugins/plant-defects/.claude-plugin/plugin.json`                                   | Version metadata.                                                                                   |
+| `plugins/plant-defects/CHANGELOG.md`                                                 | Release prose.                                                                                      |
+| `plugins/plant-defects/scripts/checked-plant`                                        | Named steps capture phase-specific evidence. Baseline and restoration each materialize the subject. |
+| `plugins/plant-defects/scripts/checked_core.py`                                      | The supervisor records allocation scope, process ID, capture and cleanup per command.               |
+| `plugins/plant-defects/skills/plant-defects/SKILL.md`                                | Deadline guidance.                                                                                  |
+| `plugins/plant-defects/skills/plant-defects/references/checked-gate.md`              | Nested gate limits.                                                                                 |
+| `plugins/plant-defects/skills/plant-defects/references/checked-runner.md`            | Phase limits and evidence rules.                                                                    |
+| `dist/codex/plugins/plant-defects/.claude-plugin/plugin.json`                        | Generated version metadata.                                                                         |
+| `dist/codex/plugins/plant-defects/CHANGELOG.md`                                      | Generated release prose.                                                                            |
+| `dist/codex/plugins/plant-defects/scripts/checked-plant`                             | Generated named-step implementation.                                                                |
+| `dist/codex/plugins/plant-defects/scripts/checked_core.py`                           | Generated supervisor implementation.                                                                |
+| `dist/codex/plugins/plant-defects/skills/plant-defects/SKILL.md`                     | Generated deadline guidance.                                                                        |
+| `dist/codex/plugins/plant-defects/skills/plant-defects/references/checked-gate.md`   | Generated nested gate limits.                                                                       |
+| `dist/codex/plugins/plant-defects/skills/plant-defects/references/checked-runner.md` | Generated phase and evidence rules.                                                                 |
+| `docs/reviews/2026-12-06-plant-phase-cpu-deadlines.md`                               | Historical evidence and this inventory.                                                             |
+| `tests/checked_fixture_limits.py`                                                    | Static wait and allocation checks.                                                                  |
+| `tests/checked_plant_test.py`                                                        | Two stdio marker fixes. Test results below.                                                         |
+| `tests/checked_timeout_budget_test.py`                                               | Setup and check evidence remains distinct. Test results below.                                      |
+| `tests/data/checked-timeout-budgets.json`                                            | Limits and selectors only.                                                                          |
+| `tests/scrut/checked-plant.md`                                                       | One suite invocation and its own exit and summary.                                                  |
+| `tests/scrut/checked-timeout-budgets.md`                                             | One suite invocation and its own exit and summary.                                                  |
+
+In `tests/checked_plant_test.py`:
+
+- Changed `test_closed_stdio_parent_timeout_writes_failure` and
+  `test_detached_stdio_does_not_block_failure_json`. Each attempt
+  writes its own marker. Detached reporting starts at baseline
+  readiness and checks restored readiness after the runner exits.
+  The detached PID logs are read during teardown, which checks each
+  child by its own stop marker.
+- Kept `test_git_budget_and_execution_plan`. The positive-control
+  readiness marker is cleared before the timeout probe.
+- Kept `test_normally_exiting_step_stops_its_group` and
+  `test_term_ignoring_group_is_stopped`. Each PID comes from its own
+  command.
+- Kept `test_bytecode_isolation_each_phase`,
+  `test_real_plants_red_restore_green`, `test_strict_setup_and_cause`,
+  `test_failed_restore_preserves_original_failure`,
+  `test_restored_check_error_preserves_cause`,
+  `test_green_controls_are_separate_and_checked`,
+  `test_timeout_is_setup_error`,
+  `test_cpu_limit_counts_live_and_waited_children`,
+  `test_wall_limit_stops_successive_orphaned_workers`,
+  `test_incomplete_cpu_accounting_refuses_a_pass`,
+  `test_low_cpu_work_can_exceed_old_wall_limit`,
+  `test_truncated_output_cannot_pass`,
+  `test_continuous_output_keeps_spools_bounded` and
+  `test_runner_guards_detect_their_own_plants`. They use command
+  return data, phase-specific captured output, or scoped records.
+  The spool test checks truncation in baseline's own capture.
+- Kept `test_inspection_failure_retains_subprocess_diagnostics`,
+  `test_live_group_parses_state_and_flags_in_their_own_positions`,
+  `test_live_group_keeps_unknown_states`,
+  `test_live_group_keeps_malformed_zombie_state`,
+  `test_live_group_ignores_unrelated_unknown_state`,
+  `test_stop_group_skips_signals_for_departed_members`,
+  `test_stop_group_polls_until_only_departed_members`,
+  `test_stop_group_requires_reliable_process_table`,
+  `test_leader_identity_accepts_space_padded_day` and
+  `test_symlink_inputs_are_refused`. They use mock responses,
+  individual results or input paths.
+
+In `tests/checked_timeout_budget_test.py`:
+
+- Kept `test_plant_fixture_execution_covers_declared_detector_waits`
+  and `test_document_bounds_use_executed_declarations`. They check
+  declarations, allocations and their recorded results.
+- Kept `test_parent_state_reads_use_call_deadline_and_expired_launch_refuses`,
+  `test_pipeline_journal_lock_cannot_launch_expired_stage` and
+  `test_audit_lock_obeys_inclusive_call_limit`. Their parent and
+  lock-holder evidence is tied to each invocation.
+- Kept `test_first_term_during_cleanup_is_deferred`,
+  `test_nested_supervisor_unwinds_and_lost_supervisor_is_red`,
+  `test_checked_documents_serialize_and_other_documents_overlap` and
+  `test_document_driver_enforces_execution_deadline`. Producers use
+  separate case or document paths, or output captured in their own
+  command.
+
+Both focused stdio tests exited 0 before and after the marker change.
+The runner recorded these exits in the two checked plant results:
+
+| Missing marker                     | Both present | Planted | Both present after restoration |
+| ---------------------------------- | -----------: | ------: | -----------------------------: |
+| Closed stdio, baseline PID         |            0 |       1 |                              0 |
+| Closed stdio, restored PID         |            0 |       1 |                              0 |
+| Detached stdio, baseline readiness |            0 |       1 |                              0 |
+| Detached stdio, restored readiness |            0 |       1 |                              0 |
+
+Each plant reached the assertion for its own attempt. Both checked
+renders exited 0. Evidence is in `818-finish4-run/closed-plants/results.json`
+and `818-finish4-run/detached-plants/results.json` beside the handoff.
+The ten Queue 109 groups remain test-only and load-only. Issue 820
+tracks the separate teardown defect.
