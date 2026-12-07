@@ -76,6 +76,11 @@ function main() {
   git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm base
   local base
   base="$(git rev-parse HEAD)"
+  if [[ "${scenario}" == base-tip || "${scenario}" == merge-base ]]; then
+    git branch review-base "${base}"
+    base=review-base
+    git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm intermediate --allow-empty
+  fi
   printf 'feature\n' >> "${source_name}"
   git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qam feature
 
@@ -125,6 +130,21 @@ function main() {
         run_aspects "${subject}" "${run[@]}" --out-dir "${fixture}/out"
       [[ "${status}" == 1 && ! -s "${fixture}/status" && ! -e "${fixture}/out/code.json" ]] || fail_case
       grep -Fq 'source scope changed during aspect execution' <<< "${diagnostic}" || fail_case
+      ;;
+    base-tip)
+      local tip
+      tip="$(printf 'base advance\n' | git -c user.name=Fixture -c user.email=fixture@example.invalid \
+        commit-tree 'review-base^{tree}' -p review-base)"
+      git update-ref refs/heads/review-base "${tip}"
+      run_aspects "${subject}" "${run[@]}" --out-dir "${fixture}/out"
+      [[ "${status}" == 0 && -f "${fixture}/log/code.args" ]] || fail_case
+      jq -e 'length == 1 and .[0].status == "ok"' "${fixture}/status" > /dev/null || fail_case
+      ;;
+    merge-base)
+      git update-ref refs/heads/review-base 'HEAD^'
+      run_aspects "${subject}" "${run[@]}" --out-dir "${fixture}/out"
+      [[ "${status}" == 1 && ! -e "${fixture}/log/code.args" ]] || fail_case
+      grep -Fq 'scope validity check failed' <<< "${diagnostic}" || fail_case
       ;;
     parent-swap)
       use_runner_stub

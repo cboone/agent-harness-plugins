@@ -30,6 +30,20 @@ PASS: publish-reply-link
 PASS: publish-log-link
 ```
 
+## Base-tip movement with the same merge base preserves the run
+
+```scrut
+$ "${CHECK_ASPECT_BOUNDARIES_BIN}" base-tip
+PASS: base-tip
+```
+
+## A merge-base change with the same trees and paths refuses the run
+
+```scrut
+$ "${CHECK_ASPECT_BOUNDARIES_BIN}" merge-base
+PASS: merge-base
+```
+
 ## Batch and flat input files require fresh destinations
 
 ```scrut
