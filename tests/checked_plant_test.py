@@ -1029,6 +1029,59 @@ class RunnerTests(unittest.TestCase):
                                            + allocation["reserve"], places=5)
                     self.refused()
 
+    def test_wall_limit_stops_successive_orphaned_workers(self):
+        (self.root / "orphans.py").write_text(
+            "import os, time\n"
+            "for _ in range(4):\n"
+            "    reader, writer = os.pipe()\n"
+            "    launcher = os.fork()\n"
+            "    if launcher == 0:\n"
+            "        os.close(reader)\n"
+            "        launcher_pid = os.getpid()\n"
+            "        if os.fork() != 0:\n"
+            "            os._exit(0)\n"
+            "        while os.getppid() == launcher_pid:\n"
+            "            time.sleep(0.001)\n"
+            "        start = time.process_time()\n"
+            "        while time.process_time() - start < 0.9: pass\n"
+            "        os.write(writer, str(os.getpid()).encode())\n"
+            "        os._exit(0)\n"
+            "    os.close(writer)\n"
+            "    os.waitpid(launcher, 0)\n"
+            "    with os.fdopen(reader, 'rb') as report:\n"
+            "        worker = int(report.read())\n"
+            "    while True:\n"
+            "        try:\n"
+            "            os.kill(worker, 0)\n"
+            "        except ProcessLookupError:\n"
+            "            break\n"
+            "        time.sleep(0.001)\n"
+            "    print('orphan completed 0.9 CPU seconds', flush=True)\n"
+            "time.sleep(10)\n")
+        self.manifest["inputs"].append("orphans.py")
+        self.manifest.update(timeout=3, git_timeout=10)
+        check = self.root / "check.sh"
+        check.write_text('if [[ "$(cat subject.txt)" == wrong ]]; then\n'
+                         "  echo 'one check ran: ASSERT subject valid' >&2\n"
+                         '  "$CHECKED_PLANT_TEST_PYTHON" orphans.py\n'
+                         '  exit 1\nfi\n' + check.read_text())
+        with mock.patch.dict(os.environ, CHECKED_PLANT_TEST_PYTHON=sys.executable):
+            result = self.execute()
+        row = result["results"][0]
+        red = row["red"]
+        self.assertIn("one check ran: ASSERT subject valid", red["stderr"])
+        self.assertEqual(red["stdout"].count("orphan completed 0.9 CPU seconds"), 4, red)
+        self.assertEqual(red.get("deadline_exceeded", {}).get("limit"), "wall", red)
+        self.assertLess(red["deadline_exceeded"]["cpu_seconds"], self.manifest["timeout"])
+        self.assertGreaterEqual(red["deadline_exceeded"]["wall_seconds"], 3 * self.manifest["timeout"])
+        self.assertTrue(red["timed_out"])
+        self.assertTrue(red["reaped"])
+        self.assertEqual(red["remaining_pids"], [])
+        self.assertEqual(self.code, 1)
+        self.assertFalse(result["success"])
+        self.assertEqual(row["status"], "setup-error")
+        self.refused()
+
     def test_incomplete_cpu_accounting_refuses_a_pass(self):
         denied = mock.Mock(side_effect=PermissionError("native CPU counter inaccessible"))
         step = dict(name="check", kind="check", timeout=3, clock="cpu")
