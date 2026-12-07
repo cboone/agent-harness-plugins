@@ -160,3 +160,29 @@ directory.
   `:180-189,542-543` are static samples. `:148-171` computes document
   use. `tests/checked_fixture_limits.py:16-18,97-126,228-237` measures
   detector waits against their containing phase budget.
+
+### Continuation review
+
+Anti-patterns and the four read-only cleanup reviewers completed one
+continuation pass over `7fe44953..730536a4`, following the rounds above.
+The anti-patterns loop ended **stopped: recurring defect** with two
+Important findings. Locations below are at `730536a4`.
+
+- `tests/checked_plant_test.py:1266` gives detached-stdio readiness at
+  most 15 seconds of the 30-second execution window. A readiness marker
+  and valid report could both arrive within 30 seconds, but the earlier
+  cutoff fails the test and terminates the runner.
+- `tests/checked_plant_test.py:446,455-457,471-474` uses wall allocations
+  of 5, 3, and 3 seconds for bytecode isolation, normal group exit, and
+  TERM-ignoring group exit. Their reserved cleanup leaves at most about
+  1.67, 1, and 1 seconds for successful child startup. Startup can miss
+  those windows under load even when the tested behavior is correct.
+
+Both findings predate the continuation. The review identified them as
+incidental limits on correct results. They remain open for a design
+decision. The PR body still describes the resolved base-branch conflicts.
+Cleanup suggested putting the symlink verdict in its variant declaration
+and making the two-second mock clock's dependency on the three-second
+budget explicit at the call site. Those suggestions remain unapplied
+because the loop stopped on the recurring defect. The correctness and
+trimming loops, final checks, and push did not start.
