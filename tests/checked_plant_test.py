@@ -958,6 +958,7 @@ class RunnerTests(unittest.TestCase):
                     proc.terminate()
                     proc.communicate(timeout=core.remaining(self.deadline, "closed-stdio cleanup"))
             self.assertEqual(proc.returncode, 1, stderr)
+            self.assertTrue(parents.is_file(), "setup did not write its PID marker")
             self.result = json.loads((self.out / "results.json").read_text())
             self.assertTrue(self.result["complete"])
             row = self.result["results"][0]
