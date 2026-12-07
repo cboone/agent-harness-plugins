@@ -34,6 +34,8 @@ import checked_core as core
 CORE = Path(core.__file__)
 GATE = RUNNER.with_name("checked-gate")
 BUDGETS = Path(os.environ.get("CHECKED_TIMEOUT_BUDGETS", Path(__file__).parent / "data/checked-timeout-budgets.json"))
+TEST_HANG_BACKSTOP = 30
+SYMLINK_ACCEPTED = "runner fingerprinted a symlinked input"
 
 loader = importlib.machinery.SourceFileLoader("checked_plant", str(RUNNER))
 spec = importlib.util.spec_from_loader(loader.name, loader)
@@ -56,6 +58,10 @@ def guard_methods(name, marker):
 class RunnerTests(unittest.TestCase):
     @property
     def deadline(self):
+        return core.deadline_after(TEST_HANG_BACKSTOP)
+
+    @property
+    def mock_deadline(self):
         return core.deadline_after(3)
 
     def setUp(self):
@@ -559,7 +565,7 @@ class RunnerTests(unittest.TestCase):
         expirations = []
         with mock.patch.object(core, "live_group", side_effect=[[123], term_timeout, []]) as inspection, mock.patch.object(
                 core, "terminate_group") as terminate:
-            remaining, cause = core.stop_group(123, self.deadline, phase_expirations=expirations)
+            remaining, cause = core.stop_group(123, self.mock_deadline, phase_expirations=expirations)
         self.assertEqual(remaining, [], "TERM phase exhaustion must advance to verified KILL cleanup")
         self.assertIsNone(cause)
         self.assertEqual(terminate.call_args_list, [mock.call(123, signal.SIGTERM), mock.call(123, signal.SIGKILL)])
@@ -568,25 +574,25 @@ class RunnerTests(unittest.TestCase):
         self.assertIn("TERM phase exhausted", expirations[0]["cause"])
         with mock.patch.object(core, "live_group", side_effect=[[123], term_timeout, kill_timeout]), mock.patch.object(
                 core, "terminate_group"):
-            remaining, cause = core.stop_group(123, self.deadline)
+            remaining, cause = core.stop_group(123, self.mock_deadline)
         self.assertIsNotNone(cause, "unknown final KILL state must fail closed")
         self.assertIn("final state unknown", cause)
         self.assertFalse(core.valid_step(dict(result, remaining_pids=remaining, cleanup_error=cause)))
         denied = PermissionError(1, "signal denied")
         with mock.patch.object(core, "live_group", return_value=[123]), mock.patch.object(
                 core, "terminate_group", side_effect=denied):
-            remaining, cause = core.stop_group(123, self.deadline)
+            remaining, cause = core.stop_group(123, self.mock_deadline)
         self.assertEqual(remaining, [123])
         self.assertIn("PermissionError: [Errno 1] signal denied", cause)
         with mock.patch.object(core, "live_group", side_effect=[denied, []]), mock.patch.object(core, "terminate_group"):
-            _, cause = core.stop_group(123, self.deadline)
+            _, cause = core.stop_group(123, self.mock_deadline)
         self.assertIsInstance(cause, str)
         self.assertIn("PermissionError: [Errno 1] signal denied", cause)
         for failure in (subprocess.CalledProcessError(2, ["ps"], output="inspection stdout", stderr="inspection denied"),
                         subprocess.TimeoutExpired(["ps"], 0.25, output=b"inspection stdout", stderr=b"inspection timed out")):
             with self.subTest(failure=type(failure).__name__):
                 with mock.patch.object(core, "live_group", side_effect=failure), mock.patch.object(core, "terminate_group"):
-                    remaining, cause = core.stop_group(123, self.deadline)
+                    remaining, cause = core.stop_group(123, self.mock_deadline)
                 self.assertIsNone(remaining)
                 self.assertIn(type(failure).__name__, cause)
                 self.assertIn("inspection stdout", cause)
@@ -605,22 +611,22 @@ class RunnerTests(unittest.TestCase):
             with self.subTest(state=state):
                 listing = subprocess.CompletedProcess([], 0, f"123 123 {state}\n124 124 R\n", "")
                 with mock.patch.object(core.subprocess, "run", return_value=listing):
-                    self.assertEqual(core.live_group(123, self.deadline), [123] if live else [])
+                    self.assertEqual(core.live_group(123, self.mock_deadline), [123] if live else [])
 
     def test_live_group_keeps_unknown_states(self):
         for state in ("?", "?+", "?E", "E", "SZ", "RS", "S?", "s+", "R1"):
             with self.subTest(state=state), self.fake_ps((0, f"123 123 {state}\n", "")):
-                self.assertEqual(core.live_group(123, self.deadline), [123])
+                self.assertEqual(core.live_group(123, self.mock_deadline), [123])
         self.assertTrue(core.is_live_state(""))
 
     def test_live_group_keeps_malformed_zombie_state(self):
         with self.fake_ps((0, "123 123 Zgarbage\n", "")):
-            self.assertEqual(core.live_group(123, self.deadline), [123])
+            self.assertEqual(core.live_group(123, self.mock_deadline), [123])
 
     def test_live_group_ignores_unrelated_unknown_state(self):
         with self.fake_ps((0, "123 123 SE\n124 124 ?\n", "")):
             try:
-                members = core.live_group(123, self.deadline)
+                members = core.live_group(123, self.mock_deadline)
             except ValueError as error:
                 self.fail(f"An unrelated unknown state blocked group inspection: {error}")
         self.assertEqual(members, [])
@@ -630,7 +636,7 @@ class RunnerTests(unittest.TestCase):
         listings = [listing, listing, AssertionError("polled again after the group departed")]
         with mock.patch.object(core.subprocess, "run", side_effect=listings) as ps, mock.patch.object(
                 core.os, "killpg") as killpg:
-            self.assertEqual(core.stop_group(123, self.deadline), ([], None))
+            self.assertEqual(core.stop_group(123, self.mock_deadline), ([], None))
         self.assertEqual(ps.call_count, 1)
         killpg.assert_not_called()
 
@@ -640,7 +646,7 @@ class RunnerTests(unittest.TestCase):
         listings = [live, live, departed, AssertionError("polled again after the group departed")]
         with mock.patch.object(core.subprocess, "run", side_effect=listings) as ps, mock.patch.object(
                 core.os, "killpg") as killpg, mock.patch.object(core.time, "sleep"):
-            self.assertEqual(core.stop_group(123, self.deadline), ([], None))
+            self.assertEqual(core.stop_group(123, self.mock_deadline), ([], None))
         self.assertEqual(ps.call_count, 3)
         killpg.assert_called_once_with(123, signal.SIGTERM)
 
@@ -673,7 +679,7 @@ class RunnerTests(unittest.TestCase):
                     denial = PermissionError(errno.EPERM, "signal denied") if phase == "eperm" else None
                     with self.fake_ps(*prefix, listing) as ps, mock.patch.object(
                             core, "terminate_group", side_effect=[denial, None]):
-                        members, cause = core.stop_group(123, self.deadline)
+                        members, cause = core.stop_group(123, self.mock_deadline)
                     self.assertEqual(ps.call_count, len(prefix) + 1)
                     if error:
                         self.assertIn(error, cause or "")
@@ -689,7 +695,7 @@ class RunnerTests(unittest.TestCase):
         ]
         with mock.patch.object(core.subprocess, "run", side_effect=listings), mock.patch.object(
                 core.os, "killpg", side_effect=PermissionError(error_number, "signal denied")):
-            return core.stop_group(123, self.deadline)
+            return core.stop_group(123, self.mock_deadline)
 
     def test_eperm_confirms_exiting_group(self):
         for snapshot in ("123 123 SEs\n124 123 RE\n125 125 R\n", "125 125 R\n"):
@@ -804,7 +810,7 @@ class RunnerTests(unittest.TestCase):
 
     def test_leader_identity_accepts_space_padded_day(self):
         with self.fake_ps((0, "Wed Nov  4 00:00:00 2026 sh -c fixture\n", "")):
-            self.assertEqual(core.leader_identity(123, self.deadline),
+            self.assertEqual(core.leader_identity(123, self.mock_deadline),
                              dict(start="Wed Nov 4 00:00:00 2026", command="sh -c fixture"))
 
     def test_ps_uses_fixed_dimensions_and_devnull(self):
@@ -1429,22 +1435,15 @@ class RunnerTests(unittest.TestCase):
         (real / "extra.txt").write_text("extra\n")
         (self.root / "linked").symlink_to("real", target_is_directory=True)
         original = copy.deepcopy(self.manifest)
-        for index, name in enumerate(("alias.txt", "linked/extra.txt")):
+        for name in ("alias.txt", "linked/extra.txt"):
             with self.subTest(name=name):
                 self.manifest = copy.deepcopy(original)
                 self.manifest["inputs"].append(name)
-                self.path.write_text(json.dumps(self.manifest))
-                self.out = self.root / f"link-run-{index}"
-                try:
-                    proc = subprocess.run([sys.executable, str(RUNNER), "run", str(self.path), str(self.out)],
-                                          text=True, capture_output=True, timeout=core.remaining(self.deadline, "test subprocess"))
-                except subprocess.TimeoutExpired:
-                    self.fail("symlink input did not produce a bounded refusal")
-                self.assertEqual(proc.returncode, 1)
-                result = json.loads((self.out / "results.json").read_text())
+                result = self.execute()
                 self.assertTrue(result["complete"])
+                self.assertIsNone(result["inputs"][name], SYMLINK_ACCEPTED)
+                self.assertEqual(self.code, 1)
                 self.assertFalse(result["success"])
-                self.assertIsNone(result["inputs"][name])
                 self.assertIn("symlinked input paths are unsupported", result["reason"])
                 self.refused()
 
@@ -1602,6 +1601,8 @@ class RunnerTests(unittest.TestCase):
             patch = name + ".patch"
             methods = guard_methods(name, marker)
             required = [marker, "FAILED (failures="]
+            if name == "symlink-input":
+                required.append(SYMLINK_ACCEPTED)
             if name != "hardlink-protection" or case_aliases:
                 required.extend("FAIL: " + method for method in methods[1:])
             selected = " ".join("RunnerTests." + method for method in methods)
