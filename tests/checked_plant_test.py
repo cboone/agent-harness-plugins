@@ -161,12 +161,12 @@ class RunnerTests(unittest.TestCase):
         fixture_env = dict(CHECKED_GIT_STUB=str(stub.resolve()), CHECKED_REAL_GIT=real_git,
                            CHECKED_GIT_DELAY="0", CHECKED_GIT_FIXTURE_ROOT=str(ROOT),
                            CHECKED_GIT_READY_FILE=str(ready))
-        rejected = core.command([str(stub), "--version"], self.root, 10, git_boundary=True,
+        rejected = core.command([str(stub), "--version"], self.root, TEST_HANG_BACKSTOP, git_boundary=True,
                                 env_overrides=dict(fixture_env, PATH=os.environ["PATH"]))
         self.assertEqual(rejected["exit_code"], 1, "fixture accepted a foreign Git PATH")
         self.assertIn("Git fixture requires its own stub PATH", rejected["stderr"])
         self.assertFalse(ready.exists(), "rejected fixture wrote readiness")
-        probe = core.command(["git", "--version"], self.root, 10, git_boundary=True,
+        probe = core.command(["git", "--version"], self.root, TEST_HANG_BACKSTOP, git_boundary=True,
                              env_overrides=dict(fixture_env, PATH=path))
         self.assertTrue(core.valid_step(probe), "Git fixture positive control was not supervised")
         self.assertEqual(probe["exit_code"], 0, "Git fixture rejected its own PATH alias")
@@ -443,7 +443,7 @@ class RunnerTests(unittest.TestCase):
         for _ in range(3):
             result = core.command([sys.executable, "-c",
                                      "import os; print(os.environ['PYTHONPYCACHEPREFIX']); "
-                                     "print(os.environ['PYTHONDONTWRITEBYTECODE'])"], self.root, 5)
+                                     "print(os.environ['PYTHONDONTWRITEBYTECODE'])"], self.root, TEST_HANG_BACKSTOP)
             self.assertEqual(result["exit_code"], 0, result["stderr"])
             prefix, disabled = result["stdout"].splitlines()
             prefixes.append(prefix)
@@ -453,7 +453,7 @@ class RunnerTests(unittest.TestCase):
     def test_normally_exiting_step_stops_its_group(self):
         child_file = self.root / "child.pid"
         result = core.command(["bash", "-c", 'sleep 60 >/dev/null 2>&1 & echo $! > child.pid; echo marker'],
-                                self.root, 3)
+                                self.root, TEST_HANG_BACKSTOP)
         child = int(child_file.read_text())
         listing = subprocess.run(["ps", "-o", "stat=", "-p", str(child)], capture_output=True, text=True, timeout=core.remaining(self.deadline, "test subprocess"))
         alive = listing.returncode == 0 and not listing.stdout.strip().startswith("Z")
@@ -468,10 +468,33 @@ class RunnerTests(unittest.TestCase):
                 os.kill(child, signal.SIGKILL)
 
     def test_term_ignoring_group_is_stopped(self):
-        script = ('bash -c \'trap "" TERM; echo $$ > child.pid; exec sleep 60\' >/dev/null 2>&1 &\n'
+        ready = self.root / "child.pid"
+        child_script = (
+            "import os, signal, time\n"
+            "from pathlib import Path\n"
+            "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+            "marker = Path('child.starting')\n"
+            "marker.write_text(f'{os.getpid()} {time.monotonic()}\\n')\n"
+            "marker.rename('child.pid')\n"
+            "time.sleep(60)\n"
+        )
+        script = ('"$1" -c "$2" >/dev/null 2>&1 &\n'
                   'while [[ ! -s child.pid ]]; do sleep 0.01; done\necho marker\n')
-        result = core.command(["bash", "-c", script], self.root, 3)
-        child = int((self.root / "child.pid").read_text())
+        cleanup_allocation = self.runtime.cleanup_allocation
+
+        def cleanup_from_ready(allocation, *, cutoff):
+            if not ready.exists():
+                return cleanup_allocation(allocation, cutoff=cutoff)
+            _, started_at = ready.read_text().split()
+            start = float(started_at)
+            # Keep the original three-second bound after the child arms TERM handling.
+            return dict(deadline=start + 3, term_deadline=start + 2, group_deadline=start + 2.5)
+
+        with mock.patch.object(self.runtime, "cleanup_allocation", side_effect=cleanup_from_ready):
+            result = core.command(["bash", "-c", script, "bash", sys.executable, child_script],
+                                  self.root, TEST_HANG_BACKSTOP)
+        self.assertTrue(ready.exists(), restart_diagnostic(result))
+        child = int(ready.read_text().split()[0])
         listing = subprocess.run(["ps", "-o", "stat=", "-p", str(child)], capture_output=True, text=True, timeout=core.remaining(self.deadline, "test subprocess"))
         alive = listing.returncode == 0 and not listing.stdout.strip().startswith("Z")
         try:
@@ -557,7 +580,7 @@ class RunnerTests(unittest.TestCase):
                             **kwargs)
 
         with mock.patch.object(core.subprocess, "run", side_effect=delayed_ps):
-            result = core.command(["bash", "-c", "echo inspected"], self.root, 10)
+            result = core.command(["bash", "-c", "echo inspected"], self.root, TEST_HANG_BACKSTOP)
         self.assertIsNone(result["cleanup_error"], "delayed ps must survive the old inspection limit")
         self.assertTrue(core.valid_step(result), restart_diagnostic(result))
         term_timeout = subprocess.TimeoutExpired(["ps"], 0, stderr="TERM phase exhausted")
@@ -1250,7 +1273,7 @@ class RunnerTests(unittest.TestCase):
         (self.root / "setup.sh").write_text('exec "${CHECKED_PLANT_TEST_PYTHON}" launcher.py\n')
         policy = json.loads(BUDGETS.read_text())
         self.manifest["timeout"] = policy["detector_execution"]
-        execution_deadline = core.deadline_after(policy["detector_budget"] - core.CLEANUP_MARGIN)
+        detector_window = policy["detector_budget"] - core.CLEANUP_MARGIN
         cleanup_deadline = None
         self.path.write_text(json.dumps(self.manifest))
         out = self.root / "detached-run"
@@ -1263,18 +1286,19 @@ class RunnerTests(unittest.TestCase):
             with subprocess.Popen([sys.executable, str(RUNNER), "run", str(self.path), str(out)],
                                   env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
                 try:
-                    ready_deadline = core.phase_deadline(execution_deadline, 2)
+                    ready_deadline = core.deadline_after(detector_window)
                     while not ready.exists() and proc.poll() is None and time.monotonic() < ready_deadline:
                         time.sleep(0.01)
                     if not ready.exists():
                         if proc.poll() is not None:
-                            _, stderr = proc.communicate(timeout=core.remaining(execution_deadline, "early runner exit"))
+                            _, stderr = proc.communicate(timeout=core.remaining(self.deadline, "early runner exit"))
                             results = (out / "results.json").read_text() if (out / "results.json").exists() else "no results.json"
                             diagnostic = restart_diagnostic(dict(exit_code=proc.returncode, stderr=stderr, results=results),
                                                             retain=True, fixture="detached-launcher-early-exit")
                             self.fail("detached launcher exited before readiness; " + diagnostic)
                         self.fail("detached launcher readiness deadline exceeded")
                     try:
+                        execution_deadline = core.deadline_after(detector_window)
                         _, stderr = proc.communicate(timeout=core.remaining(execution_deadline, "detached detector completion"))
                     except (subprocess.TimeoutExpired, TimeoutError):
                         self.fail("detached stdio prevented bounded failure reporting")

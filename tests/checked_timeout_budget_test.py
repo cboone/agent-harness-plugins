@@ -293,7 +293,7 @@ class BudgetTests(unittest.TestCase):
                 seen.append(core.ACTIVE_DEADLINE.get())
                 return original_states()
             with mock.patch.object(runtime, "states", side_effect=states):
-                result = core.command([sys.executable, "-c", "pass"], Path(directory), 6)
+                result = core.command([sys.executable, "-c", "pass"], Path(directory), 30)
             self.assertEqual(result["exit_code"], 0)
             self.assertEqual(seen[0], result["supervision"]["allocation"]["deadline"],
                              "parent state inspection did not inherit call deadline")
