@@ -206,6 +206,8 @@ git commit -S -m "feat: scaffold Lean library project"
 
 ### 10. Summary
 
+Use [GitHub release settings](./references/release-settings.md) for immutable releases and release-tag protection on the new GitHub repository. Include pending setup in the summary if the remote does not exist yet.
+
 Print a summary listing the generated files, dependency family and ref, whether paper-backed stubs were created, workflow pins used, and the verification commands that passed or failed.
 
 ## Error Handling

@@ -34,6 +34,13 @@ SHARED_REFERENCES=(
   "plugins/review-anti-patterns/scripts/run-codex-review|plugins/review-pr-with-codex/scripts/run-codex-review"
   "plugins/review-anti-patterns/scripts/run-codex-review|plugins/review-until-clean/scripts/run-codex-review"
   "plugins/notify/scripts/claude-transcript.jq|plugins/attention-log/scripts/claude-transcript.jq"
+  "plugins/scaffold-new-repo/skills/scaffold-new-repo/references/release-settings.md|plugins/scaffold-go-cli/skills/scaffold-go-cli/references/release-settings.md"
+  "plugins/scaffold-new-repo/skills/scaffold-new-repo/references/release-settings.md|plugins/scaffold-go-library/skills/scaffold-go-library/references/release-settings.md"
+  "plugins/scaffold-new-repo/skills/scaffold-new-repo/references/release-settings.md|plugins/scaffold-lean-library/skills/scaffold-lean-library/references/release-settings.md"
+  "plugins/scaffold-new-repo/skills/scaffold-new-repo/references/release-settings.md|plugins/scaffold-rust-cli/skills/scaffold-rust-cli/references/release-settings.md"
+  "plugins/scaffold-new-repo/skills/scaffold-new-repo/references/release-settings.md|plugins/scaffold-zig-cli/skills/scaffold-zig-cli/references/release-settings.md"
+  "plugins/scaffold-new-repo/skills/scaffold-new-repo/references/release-settings.md|plugins/set-up-installers/skills/set-up-installers/references/release-settings.md"
+  "plugins/scaffold-new-repo/skills/scaffold-new-repo/references/release-settings.md|plugins/refresh-project-scaffolding/skills/refresh-project-scaffolding/references/release-settings.md"
 )
 readonly SHARED_REFERENCES
 

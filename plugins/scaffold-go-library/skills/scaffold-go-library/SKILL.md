@@ -137,6 +137,8 @@ Read `./references/ci-workflow.md` for the CI workflow template and create `.git
 
 ### 15. Generate Release Workflow
 
+Use [GitHub release settings](./references/release-settings.md) for immutable releases and release-tag protection on the new GitHub repository. Release steps must attach every file before publishing, since immutable releases refuse later uploads. Include pending settings in the summary.
+
 Read `./references/release-workflow.md` for the release workflow template and create `.github/workflows/release.yml` from it.
 
 No replacements needed.

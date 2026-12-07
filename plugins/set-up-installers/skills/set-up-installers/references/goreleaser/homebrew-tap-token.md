@@ -20,6 +20,8 @@ gh repo create GITHUB-USERNAME/homebrew-tap --public --description "Homebrew tap
 
 Replace `GITHUB-USERNAME` with the user's actual GitHub username throughout this section.
 
+For a newly created tap, follow [GitHub release settings](../release-settings.md) before continuing.
+
 ## 2. Check for an Existing Secret
 
 Check whether the secret is already configured:
