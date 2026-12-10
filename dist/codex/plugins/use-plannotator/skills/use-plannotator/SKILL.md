@@ -66,8 +66,8 @@ description: >-
    Read the thread with `read_thread` to confirm the actual answer before acting
    on permission or a relayed reply. Act only on answered items; leave remaining
    questions open. `Skipped` on a question card or `Skipped by the person` from
-   “Skip them” leaves the question unanswered. The person usually has no answer
-   yet or needs more information. A skip opens no gate and closes no work.
+   “Skip them” leaves the question unanswered. The person may have no answer
+   yet or may need more information. A skip opens no gate and closes no work.
    Keep waiting on the decision in the work record. If it still matters, ask
    again once, on its own, with the information the person needs, or ask what
    information is missing. Treat an archived thread as closed without
