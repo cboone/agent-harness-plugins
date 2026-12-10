@@ -65,9 +65,14 @@ description: >-
    `waiting` result is not an answer; retain its cursor for the next wait.
    Read the thread with `read_thread` to confirm the actual answer before acting
    on permission or a relayed reply. Act only on answered items; leave remaining
-   questions open. Treat a skipped question as declined, an archived thread as
-   closed without approval, and an acknowledgement as receipt rather than an
-   answer. If a reply says “Set aside for now; don't wait on these”, stop waiting
+   questions open. `Skipped` on a question card or `Skipped by the person` from
+   “Skip them” leaves the question unanswered. The person usually has no answer
+   yet or needs more information. A skip opens no gate and closes no work.
+   Keep waiting on the decision in the work record. If it still matters, ask
+   again once, on its own, with the information the person needs, or ask what
+   information is missing. Treat an archived thread as closed without
+   approval, and an acknowledgement as receipt rather than an answer.
+   If a reply says “Set aside for now; don't wait on these”, stop waiting
    on the listed questions: they closed unanswered. Ask again only if still needed.
    Keep waiting when a thread is only marked read for later; that is not an answer.
 1. **Act, then reply in the same thread.** Report what the answer led to with
