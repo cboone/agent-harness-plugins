@@ -123,3 +123,50 @@ withdrawn, exit 143. Canonical plant-defects is `1.5.0`; the generated mirror
 remains at `1.4.0`. The build, final version check, lint, validation and
 final-head focused Scrut and Python checks remain pending. The declared
 `checks` step has not started. The full suite remains reserved for TOOLING.
+
+## Run b class decision
+
+TOOLING removed reporter-text attribution from both execution and receipt
+verification. These paths share the same literal-output predicate. Manifest
+validation still requires at least one exclusive literal per variant, which
+also rejects identical and subset evidence. The eight manifest migrations
+above remain in scope.
+
+The current manifest names one shared Bash check script. The runner lacks a
+per-variant command interface that can enforce single-node selection.
+Version `1.5.0` omits `red.node`. TOOLING can file the follow-up for
+per-variant argv with pytest and unittest node selection. A crash before an
+assertion in the same test can still receive credit if the output contains
+the expected evidence. Checks can select a single node in their scripts.
+
+The class audit covers the runner constants, node validation, both reporter
+parsers, the shared red predicate, and its callers during execution and receipt
+verification. The old parser fixtures are removed. The neighbouring-marker,
+subset and shared unittest subtest fixtures check refusal before baseline.
+The two-variant control checks red credit, restoration, green and rendering.
+The split-stream fixture guards the single-stream unique literal requirement.
+The README, skill and runner reference describe the manifest contract checked
+by these fixtures. The crash limitation is documented above and in all three
+user-facing descriptions.
+
+### Run b regression results
+
+Each detector ran alone with the fixed-base `1.4.0` runner, then with the
+candidate. The legacy refusals below are detector failures, meaning the
+contract was violated. The candidate detector exits show the expected behavior.
+
+- Neighbouring evidence, exit 1 then exit 0. The legacy runner reached baseline
+  with overlapping evidence. The candidate refused at manifest validation.
+- Subset evidence, exit 1 then exit 0. The legacy runner reached baseline with
+  the subset. The candidate refused at manifest validation.
+- Shared parameterized message, exit 1 then exit 0. The legacy runner gave
+  credit when the first unittest subtest raised before its assertion and the
+  second supplied the shared message. The candidate refused the identical
+  literals at manifest validation.
+- Split-stream literal, exit 1 then exit 0. The legacy runner gave credit using
+  the join between stdout and stderr. The candidate refused the red verdict.
+- Correct evidence control, exit 0 on both. Both variants were credited,
+  restored and rendered.
+
+The preparatory `make build` exited 0. Both canonical and generated
+plant-defects manifests report `1.5.0`.
