@@ -167,7 +167,7 @@
       "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/apply-result-unchecked.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["FAIL: apply-after (exit "],
+        "contains": ["FAIL: apply-after (exit ", "Apply returned success despite source drift"],
         "excludes": ["syntax error", "command not found"]
       }
     },
@@ -176,7 +176,7 @@
       "patch": "docs/reviews/2026-11-30-738-codex-aspects-plants/apply-reverse-omitted.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["FAIL: apply-after (exit "],
+        "contains": ["FAIL: apply-after (exit ", "Apply left the simplification in the worktree"],
         "excludes": ["syntax error", "command not found"]
       }
     },

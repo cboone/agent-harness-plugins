@@ -13,7 +13,7 @@
       "patch": "docs/reviews/2026-11-07-reviewer-confirmation-plants/old-codex-wording.patch",
       "red": {
         "exit_code": 50,
-        "contains": ["Codex activation is always unverifiable from the tree"],
+        "contains": ["Codex finding severity is conditional on a review run"],
         "excludes": ["Error:"]
       }
     },
@@ -67,7 +67,7 @@
       "patch": "docs/reviews/2026-11-07-reviewer-confirmation-plants/instruction-files-overclaim.patch",
       "red": {
         "exit_code": 50,
-        "contains": ["Copilot installation leaves activation unconfirmed"],
+        "contains": ["Instruction files alone leave reviewer execution unconfirmed"],
         "excludes": ["Error:"]
       }
     },
@@ -76,7 +76,7 @@
       "patch": "docs/reviews/2026-11-07-reviewer-confirmation-plants/report-partitions-omitted.patch",
       "red": {
         "exit_code": 50,
-        "contains": ["Copilot installation leaves activation unconfirmed"],
+        "contains": ["The report separates wiring from unconfirmed reviewer status"],
         "excludes": ["Error:"]
       }
     },

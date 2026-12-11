@@ -31,7 +31,7 @@
       "patch": "tests/data/review-scope-validity/helper-ref.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["review validity policy: plugins/review-until-clean/scripts/review-scope: ref-based scope comparison\n"],
+        "contains": ["review validity policy: plugins/review-until-clean/scripts/review-scope: ref-based scope comparison in [[ expression ]]\n"],
         "excludes": ["Traceback", "SyntaxError", "command not found"]
       }
     },
@@ -49,7 +49,7 @@
       "patch": "tests/data/review-scope-validity/helper-quoted-test.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["review validity policy: plugins/review-until-clean/scripts/review-scope: ref-based scope comparison\n"],
+        "contains": ["review validity policy: plugins/review-until-clean/scripts/review-scope: ref-based scope comparison in test command\n"],
         "excludes": ["Traceback", "SyntaxError", "command not found"]
       }
     },

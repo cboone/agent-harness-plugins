@@ -522,7 +522,9 @@ class BudgetTests(unittest.TestCase):
     def test_supervision_limits_derive_from_deadlines(self):
         for name in ("checked_core.py", "checked-plant"):
             source = (ROOT / "plugins/plant-defects/scripts" / name).read_text()
-            self.assertEqual(literal_limits(source), [], name)
+            lines = source.splitlines()
+            violations = [lines[line - 1].strip() for line in literal_limits(source)]
+            self.assertEqual(violations, [], name)
         tree = ast.parse((ROOT / "plugins/plant-defects/scripts/checked_core.py").read_text())
         factories = {"allocate", "deadline_after", "phase_deadline"}
         for function in (node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)):
@@ -687,7 +689,7 @@ class BudgetTests(unittest.TestCase):
                     continue
                 for text in assertion_messages(ast.unparse(method)):
                     self.assertTrue(all(word not in text for word in excluded),
-                                    "reserved verdict token in assertion message")
+                                    f"{path}: reserved verdict token in assertion message")
 
     def test_document_driver_enforces_execution_deadline(self):
         with tempfile.TemporaryDirectory(prefix="checked-document-budget-") as directory:

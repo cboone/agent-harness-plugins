@@ -490,7 +490,7 @@
       "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/runner-pin-model.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["FAIL: review-anti-patterns-defaults", "FAIL: unexpected Codex arguments"],
+        "contains": ["FAIL: review-anti-patterns-defaults", "FAIL: unexpected Codex arguments", "Argument before prompt: --model\n"],
         "excludes": ["syntax error", "command not found"]
       }
     },
@@ -508,7 +508,7 @@
       "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/runner-pin-effort.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["FAIL: review-anti-patterns-defaults", "FAIL: unexpected Codex arguments"],
+        "contains": ["FAIL: review-anti-patterns-defaults", "FAIL: unexpected Codex arguments", "Argument before prompt: model_reasoning_effort=\"high\"\n"],
         "excludes": ["syntax error", "command not found"]
       }
     },
@@ -526,7 +526,7 @@
       "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/runner-pin-window.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["FAIL: review-anti-patterns-defaults", "FAIL: unexpected Codex arguments"],
+        "contains": ["FAIL: review-anti-patterns-defaults", "FAIL: unexpected Codex arguments", "Argument before prompt: model_context_window=1000\n"],
         "excludes": ["syntax error", "command not found"]
       }
     },
