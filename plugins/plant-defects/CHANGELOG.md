@@ -2,7 +2,8 @@
 
 ## 1.5.0
 
-- Require each checked-plant variant to declare unique assertion evidence.
+- Require each checked-plant variant to declare output evidence distinct from
+  other variants under substring matching.
 
 ## 1.4.0
 

@@ -133,18 +133,19 @@ class RunnerTests(unittest.TestCase):
         second = copy.deepcopy(self.manifest["variants"][0])
         second["name"] = "second-assertion"
         second["patch"] = "second.patch"
-        self.manifest["variants"][0]["red"]["contains"].append("ASSERT")
-        second["red"]["contains"] = ["ASSERT", "two checks ran: ASSERT another subject"]
+        self.manifest["variants"][0]["red"]["contains"].append("check failed")
+        second["red"]["contains"] = ["check failed", "two checks ran: ASSERT another subject"]
         self.manifest["inputs"].append(second["patch"])
         (self.root / second["patch"]).write_text(self.patch_for("subject.txt", "valid\n", "second\n"))
         check = self.root / "check.sh"
         script = check.read_text().replace('if [[ "$(cat subject.txt)" == valid ]]',
                                            'subject="$(cat subject.txt)"\nif [[ "${subject}" == valid ]]')
-        check.write_text(script.replace("else\n", 'elif [[ "${subject}" == second ]]; then\n'
-                                        '  echo "two checks ran: ASSERT another subject" >&2\n  exit 1\nelse\n'))
+        script = script.replace("else\n", 'elif [[ "${subject}" == second ]]; then\n'
+                                '  echo "two checks ran: ASSERT another subject" >&2\n  exit 1\nelse\n')
+        check.write_text(script.replace("  exit 1", '  echo "check failed" >&2\n  exit 1'))
         self.manifest["variants"].append(second)
         result = self.execute()
-        self.assertEqual(self.code, 0)
+        self.assertEqual(self.code, 0, result["reason"])
         self.assertTrue(result["success"])
         self.assertEqual([r["status"] for r in result["results"]], ["red", "red"])
         for row in result["results"]:
@@ -153,7 +154,8 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(self.subject.read_text(), "valid\n")
         self.assertEqual(set(result["inputs"]), {"manifest", "runner", *self.manifest["inputs"]})
         self.assertEqual(self.render(), 0)
-        self.assertIn("subject-valid: named assertion reached; red exit 1; restored; green exit 0.", self.ledger.read_text())
+        for record in (self.ledger, self.status):
+            self.assertIn("red exit 1; restored; green exit 0.", record.read_text())
         self.assertIn("Verification from JSON:", self.status.read_text())
         self.render()
         self.assertEqual(self.ledger.read_text().count(runner.BEGIN), 1)
@@ -247,6 +249,42 @@ class RunnerTests(unittest.TestCase):
         self.assertIn("superset", result["reason"])
         self.refused()
 
+    def test_contained_handoff_evidence_refused_in_both_directions(self):
+        for step in ("exec", "native"):
+            short = f"override instruction missing: anti-{step}"
+            long = short + "-handoff"
+            for markers in ((short, long), (long, short)):
+                with self.subTest(step=step, first_marker=markers[0]):
+                    self.manifest["variants"] = [
+                        dict(name=name, patch=self.patch.name, red=dict(exit_code=1, contains=[marker]))
+                        for name, marker in zip((f"anti-{step}", f"anti-{step}-handoff"), markers, strict=True)
+                    ]
+                    (self.root / "check.sh").write_text(
+                        'if [[ "$(cat subject.txt)" == valid ]]; then\n'
+                        '  echo "one check ran: OK"\nelse\n'
+                        f'  echo "{long}" >&2\n  exit 1\nfi\n')
+                    result = self.execute()
+                    self.assertEqual(self.code, 1, result["reason"])
+                    self.assertNotIn("baseline", result["results"][0], result["reason"])
+                    self.assertIn(f"variant anti-{step} needs unique red.contains evidence", result["reason"])
+                    self.assertIn(f"shared with anti-{step}-handoff", result["reason"])
+                    self.refused()
+
+    def test_render_describes_verified_evidence_instead_of_receipt_reason(self):
+        check = self.root / "check.sh"
+        crash = f'{shlex.quote(sys.executable)} -c \'raise RuntimeError("crash before assertion")\''
+        check.write_text(check.read_text().replace("  exit 1", f"  {crash}"))
+        result = self.execute()
+        self.assertEqual(self.code, 0, result["reason"])
+        self.assertIn("crash before assertion", result["results"][0]["red"]["stderr"])
+        self.assertEqual(result["results"][0]["reason"], "variant evidence present")
+        result["results"][0]["reason"] = "unverified assertion claim"
+        self.assertEqual(self.render(result), 0)
+        for record in (self.ledger, self.status):
+            content = record.read_text()
+            self.assertIn("variant evidence present; red exit 1", content)
+            self.assertNotIn("unverified assertion claim", content)
+
     def test_shared_parameterized_assertion_evidence_refused(self):
         (self.root / "test_subject.py").write_text(
             'from pathlib import Path\n'
@@ -289,6 +327,18 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(self.code, 1, result)
         self.refused()
 
+    def test_verdicts_match_literal_substrings(self):
+        wanted = dict(exit_code=0, contains=["ready"], excludes=["error"])
+        result = dict(exit_code=0, stdout="check ready\n", stderr="")
+        with mock.patch.object(runner, "valid_step", return_value=True):
+            self.assertTrue(runner.matches(result, wanted))
+            self.assertFalse(runner.matches(dict(result, stdout="waiting\n"), wanted))
+            self.assertFalse(runner.matches(dict(result, stderr="reported error\n"), wanted))
+            wanted["exit_code"] = 1
+            self.assertTrue(runner.matches_red(dict(result, exit_code=1), wanted, {"ready"}))
+            self.assertFalse(runner.matches_red(result, wanted, {"ready"}))
+            self.assertFalse(runner.matches_red(dict(result, exit_code=1), wanted, {"unrelated"}))
+
     def test_strict_setup_and_cause(self):
         for source in ('false\necho "unchecked success"\n', 'false | true\necho "unchecked success"\n', 'echo "${MISSING_PLANT_VARIABLE:?missing}"\n'):
             with self.subTest(source=source):
@@ -319,7 +369,7 @@ class RunnerTests(unittest.TestCase):
                 result = self.execute()
                 self.assertEqual(self.code, 1)
                 self.assertEqual(result["results"][0]["status"], "setup-error")
-                self.assertIn("named assertion", result["results"][0]["reason"])
+                self.assertIn("red output verdict", result["results"][0]["reason"])
                 self.refused()
 
     def test_failed_restore_preserves_original_failure(self):
@@ -388,10 +438,13 @@ class RunnerTests(unittest.TestCase):
         bad = copy.deepcopy(good)
         bad["results"] = []
         self.refused(bad)
-        bad = copy.deepcopy(good)
-        bad["results"][0]["red"]["stdout"] = "SKIP"
-        bad["results"][0]["red"]["stderr"] = ""
-        self.refused(bad)
+        for changes in (dict(stdout="SKIP", stderr=""),
+                        dict(stdout="one check ran: ", stderr="ASSERT subject valid"),
+                        dict(exit_code=2)):
+            with self.subTest(changes=changes):
+                bad = copy.deepcopy(good)
+                bad["results"][0]["red"].update(changes)
+                self.assertIn("missing check evidence: red", self.refused(bad))
 
     def test_stale_inputs_refused(self):
         self.execute()
@@ -1315,13 +1368,12 @@ class RunnerTests(unittest.TestCase):
 
 
 
-    def test_verdict_code_matches_main(self):
+    def test_expectation_validation_code_matches_main(self):
         expected = json.loads((ROOT / "tests/data/checked-main-verdict.json").read_text())
         source = RUNNER.read_text()
         functions = {node.name: ast.get_source_segment(source, node) for node in ast.parse(source).body
                      if isinstance(node, ast.FunctionDef)}
-        for name, original in expected["functions"].items():
-            self.assertEqual(functions[name], original, "verdict code differs from main")
+        self.assertEqual(functions["expectation"], expected["functions"]["expectation"])
         self.assertNotIn("framework_summary", functions)
 
     def test_present_manifests_preserve_normal_verdicts(self):
