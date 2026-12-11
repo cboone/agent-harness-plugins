@@ -268,6 +268,12 @@ including the generated mirror. The sites below describe changes from
 - `tests/checked_plant_test.py:222`, `:239`, `:288` and `:321` retain
   the equality, subset, parameter-message and split-stream checks.
   `tests/scrut/checked-plant.md:11` updates the behavior suite count.
+- `tests/checked_plant_test.py:1716` and `:1737` update the active
+  skip-evidence and forbidden-output plant anchors for the common predicate.
+  The legacy-exit plant at
+  `docs/reviews/2026-11-24-compat-split/changed-legacy-verdict.patch:8`
+  uses the current surrounding matcher line. The 733 archive still selects
+  `test_verdict_code_matches_main` by its existing name.
 - `plugins/plant-defects/README.md:24`, `:33`,
   `plugins/plant-defects/skills/plant-defects/SKILL.md:66`,
   `plugins/plant-defects/skills/plant-defects/references/checked-runner.md:55`,
@@ -363,3 +369,14 @@ lines are alongside the receipts in the run directory.
 - `assertion-credit-claim`, `assertion-refusal-claim` and
   `render-receipt-claim` exercise red evidence wording in the run result,
   refusal and generated records.
+
+### Focused check repair
+
+The first declared attempt on `eed935aa` exited 1. The two guard documents
+for skip and forbidden output and the timeout budget document exited 2.
+Their fixture and syntax checks found mutation anchors for the previous
+matcher shape. The timeout budget inventory also follows the legacy
+verdict test name in the 733 archive. The anchor changes and restored
+selector preserve those checks. The first attempt's other 71 documents,
+handoff replay, build, mirror, lint, validation, version checks, manifest
+loads and tree check exited 0.

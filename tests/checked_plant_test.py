@@ -1368,7 +1368,7 @@ class RunnerTests(unittest.TestCase):
 
 
 
-    def test_expectation_validation_code_matches_main(self):
+    def test_verdict_code_matches_main(self):
         expected = json.loads((ROOT / "tests/data/checked-main-verdict.json").read_text())
         source = RUNNER.read_text()
         functions = {node.name: ast.get_source_segment(source, node) for node in ast.parse(source).body
@@ -1713,7 +1713,7 @@ class RunnerTests(unittest.TestCase):
              "FAIL: test_green_controls_are_separate_and_checked"),
             ("script-operands", '["bash", "-euo", "pipefail", "--",', '["bash", "-euo", "pipefail",',
              "FAIL: test_leading_dash_scripts_execute"),
-            ("skip-evidence", 'and all(s in output for s in wanted["contains"])\n            and not any(s in output for s in wanted.get("excludes", [])))',
+            ("skip-evidence", 'and all(contains_literal(output, s) for s in wanted["contains"])\n            and not any(contains_literal(output, s) for s in wanted.get("excludes", [])))',
              'and True)', "FAIL: test_skipped_unittest_control_refused"),
             ("bounded-capture", "budget = clock.remaining() if clock else execution_deadline - time.monotonic()", "budget = timeout",
              "FAIL: test_detached_stdio_does_not_block_failure_json"),
@@ -1734,7 +1734,7 @@ class RunnerTests(unittest.TestCase):
              "FAIL: test_fifo_input_fails_without_waiting"),
             ("symlink-input", "require(not current.is_symlink(),", "require(True,",
              "FAIL: test_symlink_inputs_are_refused"),
-            ("forbidden-output", 'and not any(s in output for s in wanted.get("excludes", []))', 'and True',
+            ("forbidden-output", 'and not any(contains_literal(output, s) for s in wanted.get("excludes", []))', 'and True',
              "FAIL: test_forbidden_output_blocks_records"),
             ("parallel-reader", "def load_manifest(path):", "def unchecked(path):\n    return path.read_text()\n\n\ndef load_manifest(path):",
              "FAIL: test_external_read_paths_are_centralized"),
