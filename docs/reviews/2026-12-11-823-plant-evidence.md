@@ -217,3 +217,149 @@ waited for the lock. The recurrence stopped the rerun while queued, exit 143.
 No focused checks ran on the corrected head. The first-attempt exits and the
 stopped rerun receipt are retained in the run directory. The full
 `make test-all` remains with TOOLING pending the class decision.
+
+## Run c substring containment audit
+
+CONDUCTOR approved one relation for manifest validation, verdicts and reports.
+Each variant still needs at least one literal of its own. A literal is shared when it
+contains another variant's literal or appears within one. The red verdict
+checks the declared failing exit, required output, excluded output and the
+presence of at least one own literal within a single stream. Per-variant test
+node selection is deferred to cboone/agent-harness-plugins#826.
+
+### Sites
+
+The search covered the fixed-base diff and full text of every touched file,
+including the generated mirror. The sites below describe changes from
+`c5fc483e` unless labeled as carried from earlier runs.
+
+- `plugins/plant-defects/scripts/checked-plant:27`, `:201`, `:202` and
+  `:325` changed. The successful red reason describes output evidence. The
+  refusal describes the red output verdict. Rendering uses the reason for
+  the verified outcome instead of publishing arbitrary receipt prose.
+- `plugins/plant-defects/scripts/checked-plant:73` remains the manifest
+  validation entry to `unique_evidence`. Lines 76 and 91 changed to use one
+  directional substring predicate and test both directions between variants.
+  Lines 96 and 97 still require one own literal and name all conflicting
+  neighbours on refusal.
+- `plugins/plant-defects/scripts/checked-plant:101` and `:106` retain exit and
+  string shape checks. These validate input types, independent of evidence
+  attribution.
+- `plugins/plant-defects/scripts/checked-plant:161`, `:164`, `:165` and
+  `:168` changed. Combined-output required and excluded predicates and
+  single-stream own evidence all use `contains_literal`. Joining the streams
+  for general predicates continues to support existing manifests.
+- `plugins/plant-defects/scripts/checked-plant:190`, `:205`, `:219` and
+  `:305` retain the baseline, control, restored and receipt verdict callers.
+  The green control's success reason at line 206 moves to the shared text
+  table with the same label. The ledger and status at lines 328 and 338 share
+  one set of sentences from the rechecked rows.
+- `2026-12-02-q5-codex-defaults-plants.json:142`, `:151`, `:160` and
+  `:169` changed to include each full diagnostic line ending. The producer at
+  `tests/scrut/codex-override-instructions.md:13` already emits that newline.
+- `tests/checked_plant_test.py:132`, `:252`, `:273`, `:330`, `:365`,
+  `:410` and `:1371` changed. They cover independent literals, both containment
+  directions, red receipt and publication wording, preserved substring
+  matching and refusal wording. The exact source comparison in
+  `tests/data/checked-main-verdict.json:3` now pins only expectation validation.
+  The behavior check at `tests/checked_plant_test.py:1379` still compares
+  normal verdicts with the fixed-base samples and independently prints missing
+  or forbidden strings on a mismatch.
+- `tests/checked_plant_test.py:222`, `:239`, `:288` and `:321` retain
+  the equality, subset, parameter-message and split-stream checks.
+  `tests/scrut/checked-plant.md:11` updates the behavior suite count.
+- `plugins/plant-defects/README.md:24`, `:33`,
+  `plugins/plant-defects/skills/plant-defects/SKILL.md:66`,
+  `plugins/plant-defects/skills/plant-defects/references/checked-runner.md:55`,
+  `:63` and `plugins/plant-defects/CHANGELOG.md:5` changed to describe the
+  checked exit and output. The generated files under
+  `dist/codex/plugins/plant-defects/` mirror those canonical lines and the
+  runner and have no independent comparison.
+
+Carried evidence inputs and producers were checked against the new relation.
+The manifest migration sites below are unchanged from run b except for the
+four handoff markers above. Markers are data and are checked by the shared
+matcher when these manifests load or run.
+
+- `2026-11-05-733-load-timeouts-plants.json:16`, `:25`, `:34`, `:52`,
+  `:61`, `:79`, `:88`, `:97`, `:106`, `:115`, `:124`, `:133`,
+  `:151`, `:160`, `:169`, `:178`, `:196`, `:214`, `:223`,
+  `:232`, `:241`, `:250`, `:259`, `:313`, `:331`, `:340`,
+  `:376`, `:385` and `:394` use detector-specific diagnostics alongside
+  shared test names and progress markers.
+- `2026-11-07-reviewer-confirmation-plants.json:7`, `:16`, `:70` and
+  `:79` use the current case count and individual case names from
+  `tests/scrut/review-config-reporting.md:65`, `:69`, `:90`, `:96` and
+  `:105`.
+- `2026-11-24-779-inventory-plants.json:35`, `:44` and `:53` use the
+  diagnostic alternatives produced by `tests/checked_plant_inventory_test.py:29`.
+- `2026-11-24-779-verdicts-plants.json:98` and `:107` use the independent
+  missing and forbidden diagnostic branches in the compatibility test.
+- `2026-11-30-738-codex-aspects-plants.json:170` and `:179` use the
+  individual failure strings produced by
+  `tests/fixtures/check-aspect-boundaries:20`, `:219` and `:220`.
+- `2026-11-30-shared-review-runner-plants.json:35`, `:188`, `:323` and
+  `:386` distinguish four failures that share one fixture heading.
+- `2026-12-02-q5-codex-defaults-plants.json:493`, `:511` and `:529`
+  distinguish Codex arguments printed by the stub at
+  `tests/fixtures/anti-patterns-codex-stub:67`.
+- `review-validity-policy-plants.json:34` and `:52` distinguish validation
+  messages emitted by `bin/check-review-validity.py:135`.
+- `tests/checked_timeout_budget_test.py:525` and `:691` still emit the
+  source and assertion string diagnostics the manifests above consume. Its
+  assertion text scan is an independent authoring guard for excluded tokens.
+  `tests/fingerprint_load_test.py:440` is a cleanup failure stub that
+  accepts the real call signature and supplies a failure reason.
+
+### Claim coverage
+
+- **Manifest strings and both containment directions.** The handoff test
+  models the exec and native labels and reverses their order. The exact
+  overlap, subset and parameter fixtures cover equal or reused literals.
+  The two-variant control shows shared progress text can supplement an own
+  literal. The example in the README and skill is a candidate own literal
+  under these same rules.
+- **Expected failing exit, required strings and exclusions.** The literal
+  verdict test exercises success, absent required text, forbidden text, a
+  mismatched exit and absent own evidence. The split-stream test shows an
+  own literal assembled only by joining the streams cannot earn credit.
+  The render refusal test verifies the same boundary and exact exit on
+  saved output.
+- **Red status and crash limitation.** The receipt wording test supplies
+  matching output, then exits via a pre-assertion `RuntimeError`. It
+  checks the recorded reason and both rendered destinations, including
+  replacement of unverified receipt prose. The two-variant control
+  verifies the displayed red exit, restored inputs and green exit.
+- **Green, controls and publication.** The two-variant control exercises
+  baseline, restoration and green using the restored inputs.
+  `test_green_controls_are_separate_and_checked` covers the green-only
+  outcome. `test_broken_variant_blocks_records_and_marks_unrun`,
+  `test_render_rejects_incomplete_or_failed_rows` and
+  `test_stale_inputs_refused` check failure and publication boundaries.
+  Selection in the shared check script and independent confirmation of
+  assertion execution are operator instructions.
+
+### Parent comparison
+
+- The handoff detector exited 1 on `c5fc483e` and 0 with the candidate. The
+  parent reached the baseline despite the overlap.
+- The wording detector exited 1 on `c5fc483e` and 0 with the candidate. The
+  parent reason claimed assertion execution after the synthetic crash.
+- The independent two-variant control and literal verdict compatibility test
+  both exited 0 on the parent and the candidate.
+
+### Checked defect results
+
+Each plant ran its detector on an isolated candidate copy, then on that copy
+with one change applied. The runner captured baseline 0, detector 1 under the
+patch, and restored detector 0 for each case. The generated ledgers and status
+lines are alongside the receipts in the run directory.
+
+- `literal-equality`, `missing-required-output`, `ignored-excluded-output`
+  and `uncredited-evidence` exercise the literal verdict test.
+- `containment-forward-only` and `containment-reverse-only` exercise the
+  handoff detector on opposite orderings of the exec and native pairs.
+- `joined-owned-evidence` exercises the single-stream boundary.
+- `assertion-credit-claim`, `assertion-refusal-claim` and
+  `render-receipt-claim` exercise red evidence wording in the run result,
+  refusal and generated records.
