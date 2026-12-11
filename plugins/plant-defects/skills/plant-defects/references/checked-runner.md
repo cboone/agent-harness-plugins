@@ -34,7 +34,8 @@ part of the result file.
       "patch": "plants/example.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["FAIL: test_required_boundary", "Ran 1 test", "FAILED (failures=1)"],
+        "node": "test_required_boundary (test_boundary.BoundaryTests.test_required_boundary)",
+        "contains": ["restored input should match its original digest", "Ran 1 test"],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     }
@@ -52,6 +53,22 @@ after applying it. A control that goes red, skips, fails setup or never runs
 fails publication. Its outcome is `control-green`, never a red plant. Either list
 may be omitted; at least one declaration is required. Names are unique across both
 lists. The runner executes assertion variants first, then green controls.
+
+Each variant's `red.contains` must include its own assertion evidence. Use at
+least one literal that no other variant lists. Shared progress markers can
+supplement it. The runner rejects a manifest if any variant has only shared
+literals, including when its list is identical to or a subset of another list.
+
+For pytest and unittest, set the optional `red.node` to tie a unique literal
+to the assertion failure for that test. Use a pytest node ID such as
+`tests/test_boundary.py::test_required_boundary[restored]` and keep the
+failure details and short test summary enabled, with color off. Use
+the full unittest name from the `FAIL:` heading, including any subTest label,
+such as `test_required_boundary (test_boundary.BoundaryTests.test_required_boundary) (phase='restored')`.
+Report the assertion failure block on one output stream. The runner requires
+an unambiguous assertion failure for the named node and at least one unique
+literal in that block. Other literals and exclusions still apply to the
+combined output.
 
 `timeout` gives each setup and check phase up to 3600 CPU seconds. On macOS and
 Linux the runner samples user and system time for the phase's process group

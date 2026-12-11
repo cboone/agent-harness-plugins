@@ -10,6 +10,7 @@ import importlib.util
 import io
 import json
 import os
+import shlex
 import signal
 import shutil
 import stat
@@ -131,6 +132,14 @@ class RunnerTests(unittest.TestCase):
     def test_real_plants_red_restore_green(self):
         second = copy.deepcopy(self.manifest["variants"][0])
         second["name"] = "second-assertion"
+        second["patch"] = "second.patch"
+        second["red"]["contains"] = ["two checks ran: ASSERT another subject"]
+        self.manifest["inputs"].append(second["patch"])
+        (self.root / second["patch"]).write_text(self.patch_for("subject.txt", "valid\n", "second\n"))
+        check = self.root / "check.sh"
+        check.write_text(check.read_text().replace(
+            "else\n", 'elif [[ "$(cat subject.txt)" == second ]]; then\n'
+            '  echo "two checks ran: ASSERT another subject" >&2\n  exit 1\nelse\n'))
         self.manifest["variants"].append(second)
         result = self.execute()
         self.assertEqual(self.code, 0)
@@ -197,13 +206,131 @@ class RunnerTests(unittest.TestCase):
 
     def test_broken_variant_blocks_records_and_marks_unrun(self):
         self.patch.write_text("not a patch\n")
-        self.manifest["variants"].append(dict(self.manifest["variants"][0], name="never-ran"))
+        self.manifest["variants"].append(dict(name="never-ran", patch=self.patch.name,
+                                              red=dict(exit_code=1, contains=["other assertion"])))
         result = self.execute()
         self.assertEqual(self.code, 1)
         self.assertEqual([r["status"] for r in result["results"]], ["setup-error", "unrun"])
         self.assertIn("step failed", result["results"][0]["reason"])
         self.assertFalse(result["success"])
         self.refused()
+
+    def test_neighbouring_assertion_evidence_refused(self):
+        evidence = "one check ran: ASSERT subject valid"
+        first = self.manifest["variants"][0]
+        first["red"]["contains"] = [evidence, "LEFT"]
+        check = self.root / "check.sh"
+        check.write_text(check.read_text().replace(evidence, evidence + " LEFT"))
+        self.manifest["variants"] += [
+            dict(name="left", patch=self.patch.name, red=dict(exit_code=1, contains=["LEFT", "left assertion"])),
+            dict(name="right", patch=self.patch.name, red=dict(exit_code=1, contains=[evidence, "right assertion"])),
+        ]
+        result = self.execute()
+        self.assertIn("unique", result["reason"])
+        for name in ("subject-valid", "left", "right"):
+            self.assertIn(name, result["reason"])
+        self.assertNotIn("baseline", result["results"][0])
+        self.refused()
+
+    def test_subset_assertion_evidence_refused(self):
+        first = self.manifest["variants"][0]
+        second = copy.deepcopy(first)
+        second["name"] = "superset"
+        second["red"]["contains"].append("additional assertion evidence")
+        self.manifest["variants"].append(second)
+        result = self.execute()
+        self.assertIn("unique", result["reason"])
+        self.assertIn("subject-valid", result["reason"])
+        self.assertIn("superset", result["reason"])
+        self.assertNotIn("baseline", result["results"][0])
+        self.refused()
+
+    def run_node_check(self, node, output):
+        self.manifest["variants"][0]["red"] = dict(
+            exit_code=1, node=node, contains=["subject assertion marker"])
+        (self.root / "check.sh").write_text(
+            'if [[ "$(cat subject.txt)" == valid ]]; then\n'
+            '  echo "one check ran: OK"\nelse\n'
+            "  printf '%s\\n' " + shlex.quote(output) + " >&2\n  exit 1\nfi\n")
+        return self.execute()
+
+    def test_node_crash_before_assertion_refused(self):
+        node = "test_subject (test_check.SubjectTests.test_subject)"
+        result = self.run_node_check(node, f"""
+======================================================================
+ERROR: {node}
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_check.py", line 10, in test_subject
+    raise RuntimeError("subject assertion marker")
+RuntimeError: subject assertion marker
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (errors=1)
+""")
+        self.assertEqual(self.code, 1, result)
+        self.assertTrue(result["results"][0]["green_passed"])
+        self.refused()
+
+    def test_other_parameter_supplies_assertion_evidence(self):
+        output = """
+=================================== FAILURES ===================================
+_____________________________ test_subject[first] ______________________________
+tests/test_check.py:10: in test_subject
+    raise RuntimeError("before assertion")
+E   RuntimeError: before assertion
+____________________________ test_subject[second] ______________________________
+tests/test_check.py:11: in test_subject
+    assert False, "subject assertion marker"
+E   AssertionError: subject assertion marker
+=========================== short test summary info ============================
+FAILED tests/test_check.py::test_subject[first] - RuntimeError: before assertion
+FAILED tests/test_check.py::test_subject[second] - AssertionError: subject assertion marker
+============================== 2 failed in 0.01s ===============================
+"""
+        first = "tests/test_check.py::test_subject[first]"
+        for report in (output, output.replace("RuntimeError", "AssertionError")):
+            result = self.run_node_check(first, report)
+            self.assertEqual(self.code, 1, result)
+            self.assertTrue(result["results"][0]["green_passed"])
+            self.refused()
+        self.manifest["variants"].append(dict(
+            name="neighbour", patch=self.patch.name,
+            red=dict(exit_code=1, contains=["before assertion", "other assertion marker"])))
+        self.manifest["variants"][0]["red"]["contains"].append("before assertion")
+        result = self.execute()
+        self.assertEqual(self.code, 1, result)
+        self.assertEqual([row["status"] for row in result["results"]], ["setup-error", "unrun"])
+        self.manifest["variants"].pop()
+        result = self.run_node_check("tests/test_check.py::test_subject[second]", output)
+        self.assertEqual(self.code, 0, result)
+        self.assertEqual(self.render(), 0)
+
+    def test_node_assertion_credited_and_rechecked_on_render(self):
+        node = "test_subject (test_check.SubjectTests.test_subject) (case='second')"
+        result = self.run_node_check(node, f"""
+======================================================================
+FAIL: {node}
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_check.py", line 12, in test_subject
+    self.assertTrue(False, message)
+AssertionError: subject assertion marker
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)
+""")
+        self.assertEqual(self.code, 0, result)
+        self.assertEqual(result["results"][0]["status"], "red")
+        self.assertTrue(result["results"][0]["green_passed"])
+        self.assertEqual(self.render(), 0)
+        result["results"][0]["red"]["stderr"] = result["results"][0]["red"]["stderr"].replace(
+            "FAIL:", "ERROR:", 1)
+        self.assertIn("missing check evidence: red", self.refused(result))
 
     def test_strict_setup_and_cause(self):
         for source in ('false\necho "unchecked success"\n', 'false | true\necho "unchecked success"\n', 'echo "${MISSING_PLANT_VARIABLE:?missing}"\n'):
@@ -1250,7 +1377,12 @@ class RunnerTests(unittest.TestCase):
                 continue
             with self.subTest(manifest=row["manifest"], phase=row["phase"]), mock.patch.object(
                     runner, "valid_step", return_value=True):
-                self.assertEqual(runner.matches(row["result"], row["wanted"]), row["legacy_verdict"])
+                result, wanted = row["result"], row["wanted"]
+                output = result["stdout"] + result["stderr"]
+                missing = [marker for marker in wanted["contains"] if marker not in output]
+                forbidden = [marker for marker in wanted.get("excludes", []) if marker in output]
+                self.assertEqual(runner.matches(result, wanted), row["legacy_verdict"],
+                                 f"missing evidence {missing!r}; forbidden evidence {forbidden!r}")
 
     def test_skipped_unittest_control_refused(self):
         (self.root / "control_test.py").write_text(
@@ -1555,7 +1687,7 @@ class RunnerTests(unittest.TestCase):
             'test_unsupported_runtime_refuses_before_spawn',
         }
         changes = [
-            ("assertion-verdict", 'require(matches(row["red"], variant["red"]),', 'require(True,',
+            ("assertion-verdict", 'require(matches_red(row["red"], variant["red"], markers),', 'require(True,',
              "FAIL: test_unexpected_pass_and_unrelated_error_are_failures"),
             ("publication-verdict", 'require(row["status"] == outcome(kind) and row["restored"] is True and row["green_passed"] is True,',
              'require(True,', "FAIL: test_render_rejects_incomplete_or_failed_rows"),

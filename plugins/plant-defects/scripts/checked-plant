@@ -6,6 +6,7 @@
 """Run declared private plants; publish records only from verified JSON evidence."""
 
 import argparse
+from collections import defaultdict
 from pathlib import Path
 import re
 import shutil
@@ -24,6 +25,9 @@ from checked_core import (
 SCHEMA = 1
 BEGIN = "<!-- checked-plants:start -->"
 END = "<!-- checked-plants:end -->"
+UNITTEST_BLOCK = re.compile(r"^={10,}\n(FAIL|ERROR): ([^\n]+)\n-{10,}\n(.*?)(?=^[=-]{10,}$|\Z)", re.M | re.S)
+PYTEST_SECTION = re.compile(r"^={3,} (.+?) ={3,}$", re.M)
+PYTEST_BLOCK = re.compile(r"^_{3,} (.+?) _{3,}$", re.M)
 
 
 def load_manifest(path):
@@ -66,9 +70,30 @@ def validate_manifest(manifest):
         require(variant.get("patch") in inputs, "variant/control patch must be an input")
         if kind == "plant":
             expectation(variant.get("red"), red=True)
+            if "node" in variant["red"]:
+                node = variant["red"]["node"]
+                require(isinstance(node, str) and node and node == node.strip() and node.splitlines() == [node],
+                        f"{variant['name']}: red.node must be a nonempty single-line test node")
         else:
             require("red" not in variant, "a green control cannot declare a red expectation")
     expectation(manifest.get("green"), red=False)
+    return unique_evidence(manifest.get("variants", []))
+
+
+def unique_evidence(variants):
+    owners = defaultdict(set)
+    for variant in variants:
+        for marker in variant["red"]["contains"]:
+            owners[marker].add(variant["name"])
+    evidence = {}
+    for variant in variants:
+        name = variant["name"]
+        markers = variant["red"]["contains"]
+        evidence[name] = {marker for marker in markers if len(owners[marker]) == 1}
+        if not evidence[name]:
+            neighbours = sorted(set().union(*(owners[marker] for marker in markers)) - {name})
+            raise ValueError(f"variant {name} needs unique red.contains evidence; shared with {', '.join(neighbours)}")
+    return evidence
 
 
 def expectation(value, *, red):
@@ -137,6 +162,59 @@ def matches(result, wanted):
             and all(s in output for s in wanted["contains"])
             and not any(s in output for s in wanted.get("excludes", [])))
 
+
+def unittest_assertions(output, node):
+    for verdict, label, block in UNITTEST_BLOCK.findall(output):
+        if label != node:
+            continue
+        block = re.split(r"^(?:Stdout|Stderr):$", block, maxsplit=1, flags=re.M)[0]
+        traceback = block.rsplit("Traceback (most recent call last):\n", 1)[-1]
+        exception = next((line for line in traceback.splitlines() if line and not line[0].isspace()), "")
+        yield block if verdict == "FAIL" and re.match(r"AssertionError(?::|$)", exception) else None
+
+
+def pytest_assertions(output, node):
+    path, separator, local = node.partition("::")
+    if not (path and separator and local):
+        return
+    name, bracket, parameters = local.partition("[")
+    heading = name.replace("::", ".") + bracket + parameters
+    sections = PYTEST_SECTION.split(output)
+    failures = []
+    assertion = []
+    for section, body in zip(sections[1::2], sections[2::2], strict=True):
+        if section == "FAILURES":
+            parts = PYTEST_BLOCK.split(body)
+            failures.extend(block for title, block in zip(parts[1::2], parts[2::2], strict=True)
+                            if title == heading)
+        if section == "short test summary info":
+            for line in body.splitlines():
+                if line == f"ERROR {node}" or line.startswith(f"ERROR {node} - "):
+                    assertion.append(False)
+                prefix = f"FAILED {node} - "
+                if line.startswith(prefix):
+                    cause = line.removeprefix(prefix)
+                    assertion.append(bool(re.match(r"(?:AssertionError(?::|$)|assert(?:\s|$))", cause)))
+                elif line == f"FAILED {node}":
+                    assertion.append(False)
+    if assertion:
+        yield failures[0] if assertion == [True] and len(failures) == 1 else None
+
+
+def matches_red(result, wanted, markers):
+    if not matches(result, wanted):
+        return False
+    node = wanted.get("node")
+    if node is None:
+        return True
+    blocks = []
+    for stream in ("stdout", "stderr"):
+        output = result[stream]
+        blocks.extend(unittest_assertions(output, node))
+        blocks.extend(pytest_assertions(output, node))
+    return len(blocks) == 1 and blocks[0] is not None and any(marker in blocks[0] for marker in markers)
+
+
 def check(root, manifest, row, phase, plan):
     if manifest.get("setup"):
         row[phase + "_setup"] = plan.run(phase + "_setup", ["bash", "-euo", "pipefail", "--", manifest["setup"]], root, runner=command)
@@ -146,7 +224,7 @@ def check(root, manifest, row, phase, plan):
     require(valid_step(row[phase]), f"{phase} check incomplete, timed out or truncated: {row[phase]}")
 
 
-def run_variant(parent, manifest, contents, variant, row):
+def run_variant(parent, manifest, contents, variant, row, markers):
     root = parent / "subject"
     root.mkdir()
     materialize(root, manifest, contents)
@@ -165,7 +243,7 @@ def run_variant(parent, manifest, contents, variant, row):
                      "apply", *args, str(patch)], root, plan, step)
         if row["kind"] == "plant":
             check(root, manifest, row, "red", plan)
-            require(matches(row["red"], variant["red"]), "plant did not satisfy its named assertion verdict")
+            require(matches_red(row["red"], variant["red"], markers), "plant did not satisfy its named assertion verdict")
             row.update(status="red", reason="named assertion reached")
         else:
             check(root, manifest, row, "control", plan)
@@ -199,7 +277,7 @@ def run(path, out):
         manifest, parsed = load_manifest(path)
         report["results"] = [dict(kind=kind, name=v["name"], status="unrun", reason="preceding variant/control did not complete",
                                   restored=False, green_passed=False) for kind, v in declarations(manifest)]
-        validate_manifest(manifest)
+        evidence = validate_manifest(manifest)
         with root_supervision(out):
             before, contents = snapshot(path, manifest, report["inputs"])
             require(all(v is not None for v in before.values()),
@@ -208,7 +286,7 @@ def run(path, out):
             for row, (_, variant) in zip(report["results"], declarations(manifest), strict=True):
                 cleanup = []
                 with temporary_directory(prefix="checked-plant-", cleanup_causes=cleanup) as work:
-                    run_variant(Path(work), manifest, contents, variant, row)
+                    run_variant(Path(work), manifest, contents, variant, row, evidence.get(variant["name"]))
                 if cleanup:
                     row.update(status="setup-error", reason="; ".join([row["reason"], *cleanup]))
                 if row["status"] != outcome(row["kind"]) or not row["restored"] or not row["green_passed"]:
@@ -253,7 +331,7 @@ def verified(value):
             and value["inputs_unchanged"] is True, "incomplete or failed result")
     path = Path(value["manifest"])
     manifest, parsed = load_manifest(path)
-    validate_manifest(manifest)
+    evidence = validate_manifest(manifest)
     current, failures = snapshot(path, manifest, retain=False)
     require(not failures, "; ".join(failures.values()))
     require(current["manifest"] == parsed, "manifest changed after parsing")
@@ -269,7 +347,9 @@ def verified(value):
         phase = "red" if kind == "plant" else "control"
         expected = variant["red"] if kind == "plant" else manifest["green"]
         for phase, wanted in (("baseline", manifest["green"]), (phase, expected), ("green", manifest["green"])):
-            require(matches(row[phase], wanted), "missing check evidence: " + phase)
+            passed = (matches_red(row[phase], wanted, evidence[variant["name"]]) if phase == "red"
+                      else matches(row[phase], wanted))
+            require(passed, "missing check evidence: " + phase)
             if manifest.get("setup"):
                 require(valid_step(row[phase + "_setup"])
                         and type(row[phase + "_setup"]["exit_code"]) is int and row[phase + "_setup"]["exit_code"] == 0,

@@ -30,6 +30,12 @@ use the same gate and are never counted as red plants. Setup failures and unrun 
 fail the run. See the [runner reference](skills/plant-defects/references/checked-runner.md)
 for the manifest and commands.
 
+Give each variant its own assertion evidence in `red.contains`. At least one
+literal must be unique within the manifest, such as
+`"contains": ["restored input should match its original digest"]`. For pytest and
+unittest, also declare `red.node` so the runner checks that the named test failed
+an assertion and its failure block contains a unique literal.
+
 ## Usage
 
 ```text
