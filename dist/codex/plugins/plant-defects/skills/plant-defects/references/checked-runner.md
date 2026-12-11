@@ -52,7 +52,7 @@ part of the result file.
 }
 ```
 
-Assertion variants go in `variants` and must reach their declared red assertion.
+Assertion variants go in `variants` and must satisfy their declared red exit and output expectations.
 Negative controls that must stay green go in the separate `controls` list; each
 has a unique name and patch and must satisfy the manifest's `green` expectation
 after applying it. A control that goes red, skips, fails setup or never runs
@@ -60,10 +60,11 @@ fails publication. Its outcome is `control-green`, never a red plant. Either lis
 may be omitted; at least one declaration is required. Names are unique across both
 lists. The runner executes assertion variants first, then green controls.
 
-Each variant's `red.contains` must include its own assertion evidence. Use at
-least one literal that no other variant lists. Shared progress markers can
-supplement it. The runner rejects a manifest if any variant has only shared
-literals, including when its list is identical to or a subset of another list.
+Each variant's `red.contains` must include its own output evidence. A literal
+is shared if it contains another variant's literal or appears within one.
+Each variant needs at least one literal that is neither. Shared progress
+markers can supplement it. The runner rejects a manifest if any variant has
+only shared literals.
 
 The red run must exit with the declared failing code and emit at least one
 unique literal in a single output stream. All literals and exclusions are

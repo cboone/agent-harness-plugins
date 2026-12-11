@@ -6,7 +6,6 @@
 """Run declared private plants; publish records only from verified JSON evidence."""
 
 import argparse
-from collections import defaultdict
 from pathlib import Path
 import re
 import shutil
@@ -25,6 +24,7 @@ from checked_core import (
 SCHEMA = 1
 BEGIN = "<!-- checked-plants:start -->"
 END = "<!-- checked-plants:end -->"
+SUCCESS_REASONS = {"red": "variant evidence present", "control-green": "green control verified"}
 
 
 def load_manifest(path):
@@ -73,19 +73,28 @@ def validate_manifest(manifest):
     return unique_evidence(manifest.get("variants", []))
 
 
+def contains_literal(text, literal):
+    return literal in text
+
+
 def unique_evidence(variants):
-    owners = defaultdict(set)
-    for variant in variants:
-        for marker in variant["red"]["contains"]:
-            owners[marker].add(variant["name"])
     evidence = {}
     for variant in variants:
         name = variant["name"]
-        markers = variant["red"]["contains"]
-        evidence[name] = {marker for marker in markers if len(owners[marker]) == 1}
+        markers = set(variant["red"]["contains"])
+        shared = set()
+        neighbours = []
+        for other in variants:
+            if other["name"] == name:
+                continue
+            overlap = {marker for marker in markers for candidate in other["red"]["contains"]
+                       if contains_literal(marker, candidate) or contains_literal(candidate, marker)}
+            if overlap:
+                shared.update(overlap)
+                neighbours.append(other["name"])
+        evidence[name] = markers - shared
         if not evidence[name]:
-            neighbours = sorted(set().union(*(owners[marker] for marker in markers)) - {name})
-            raise ValueError(f"variant {name} needs unique red.contains evidence; shared with {', '.join(neighbours)}")
+            raise ValueError(f"variant {name} needs unique red.contains evidence; shared with {', '.join(sorted(neighbours))}")
     return evidence
 
 
@@ -152,13 +161,13 @@ def checked(argv, root, plan, step):
 def matches(result, wanted):
     output = result["stdout"] + result["stderr"]
     return (valid_step(result) and type(result["exit_code"]) is int and result["exit_code"] == wanted["exit_code"]
-            and all(s in output for s in wanted["contains"])
-            and not any(s in output for s in wanted.get("excludes", [])))
+            and all(contains_literal(output, s) for s in wanted["contains"])
+            and not any(contains_literal(output, s) for s in wanted.get("excludes", [])))
 
 
 def matches_red(result, wanted, markers):
     return (matches(result, wanted)
-            and any(marker in result[stream] for stream in ("stdout", "stderr") for marker in markers))
+            and any(contains_literal(result[stream], marker) for stream in ("stdout", "stderr") for marker in markers))
 
 
 def check(root, manifest, row, phase, plan):
@@ -189,12 +198,12 @@ def run_variant(parent, manifest, contents, variant, row, markers):
                      "apply", *args, str(patch)], root, plan, step)
         if row["kind"] == "plant":
             check(root, manifest, row, "red", plan)
-            require(matches_red(row["red"], variant["red"], markers), "plant did not satisfy its named assertion verdict")
-            row.update(status="red", reason="named assertion reached")
+            require(matches_red(row["red"], variant["red"], markers), "plant did not satisfy its red output verdict")
+            row.update(status="red", reason=SUCCESS_REASONS["red"])
         else:
             check(root, manifest, row, "control", plan)
             require(matches(row["control"], manifest["green"]), "green control failed")
-            row.update(status="control-green", reason="green control verified")
+            row.update(status="control-green", reason=SUCCESS_REASONS["control-green"])
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         row.update(status="setup-error", reason=failure_cause(error))
     finally:
@@ -313,7 +322,8 @@ def render(result, ledger, status):
     sentences = []
     for row in value["results"]:
         phase = "red" if row["kind"] == "plant" else "control"
-        sentences.append(f"{row['kind']} {row['name']}: {row['reason']}; {phase} exit {row[phase]['exit_code']}; "
+        reason = SUCCESS_REASONS[row["status"]]
+        sentences.append(f"{row['kind']} {row['name']}: {reason}; {phase} exit {row[phase]['exit_code']}; "
                          f"restored; green exit {row['green']['exit_code']}.")
     block = BEGIN + "\n\n## Verified plants and controls\n\n" + "\n\n".join(sentences) + f"\n\nEvidence: `{result}`.\n\n" + END
     with reserve_outputs([ledger, status], protected) as ((ledger_stream, status_stream), contents):
