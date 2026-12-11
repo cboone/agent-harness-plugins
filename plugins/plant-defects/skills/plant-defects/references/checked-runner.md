@@ -23,7 +23,14 @@ part of the result file.
 
 ```json
 {
-  "inputs": ["src/subject.py", "tests/check.sh", "tests/setup.sh", "plants/example.patch", "plants/ignored-control.patch"],
+  "inputs": [
+    "src/subject.py",
+    "tests/test_boundary.py",
+    "tests/check.sh",
+    "tests/setup.sh",
+    "plants/example.patch",
+    "plants/ignored-control.patch"
+  ],
   "setup": "tests/setup.sh",
   "check": "tests/check.sh",
   "timeout": 60,
@@ -34,7 +41,6 @@ part of the result file.
       "patch": "plants/example.patch",
       "red": {
         "exit_code": 1,
-        "node": "test_required_boundary (test_boundary.BoundaryTests.test_required_boundary)",
         "contains": ["restored input should match its original digest", "Ran 1 test"],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
@@ -59,17 +65,17 @@ least one literal that no other variant lists. Shared progress markers can
 supplement it. The runner rejects a manifest if any variant has only shared
 literals, including when its list is identical to or a subset of another list.
 
-For pytest and unittest, set the optional `red.node` to tie a unique literal
-to the assertion failure for that test. Use a pytest node ID such as
-`tests/test_boundary.py::test_required_boundary[restored]` and keep the
-failure details and short test summary enabled, for example with
-`--tb=short -r fE --color=no`. Use
-the full unittest name from the `FAIL:` heading, including any subTest label,
-such as `test_required_boundary (test_boundary.BoundaryTests.test_required_boundary) (phase='restored')`.
-Report the assertion failure block on one output stream. The runner requires
-an unambiguous assertion failure for the named node and at least one unique
-literal in that block. Other literals and exclusions still apply to the
-combined output.
+The red run must exit with the declared failing code and emit at least one
+unique literal in a single output stream. All literals and exclusions are
+also checked against the combined output.
+
+Select a single test in the shared check script where possible. For pytest,
+use a node ID such as `tests/test_boundary.py::test_required_boundary[restored]`.
+For unittest, use a dotted name such as
+`test_boundary.BoundaryTests.test_required_boundary`. The runner checks exit
+status and literal output. If the same test crashes before the assertion and
+the output contains the expected evidence, the runner can still credit the
+variant. Use `red.excludes` for known error markers.
 
 `timeout` gives each setup and check phase up to 3600 CPU seconds. On macOS and
 Linux the runner samples user and system time for the phase's process group

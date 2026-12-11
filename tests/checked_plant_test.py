@@ -228,10 +228,10 @@ class RunnerTests(unittest.TestCase):
             dict(name="right", patch=self.patch.name, red=dict(exit_code=1, contains=[evidence, "right assertion"])),
         ]
         result = self.execute()
+        self.assertNotIn("baseline", result["results"][0], result)
         self.assertIn("unique", result["reason"])
         for name in ("subject-valid", "left", "right"):
             self.assertIn(name, result["reason"])
-        self.assertNotIn("baseline", result["results"][0])
         self.refused()
 
     def test_subset_assertion_evidence_refused(self):
@@ -241,139 +241,44 @@ class RunnerTests(unittest.TestCase):
         second["red"]["contains"].append("additional assertion evidence")
         self.manifest["variants"].append(second)
         result = self.execute()
+        self.assertNotIn("baseline", result["results"][0], result)
         self.assertIn("unique", result["reason"])
         self.assertIn("subject-valid", result["reason"])
         self.assertIn("superset", result["reason"])
-        self.assertNotIn("baseline", result["results"][0])
         self.refused()
 
-    def run_node_check(self, node, output):
-        self.manifest["variants"][0]["red"] = dict(
-            exit_code=1, node=node, contains=["subject assertion marker"])
+    def test_shared_parameterized_assertion_evidence_refused(self):
+        (self.root / "test_subject.py").write_text(
+            'from pathlib import Path\n'
+            'import unittest\n\n'
+            'class SubjectTests(unittest.TestCase):\n'
+            '    def test_subject(self):\n'
+            '        subject = Path("subject.txt").read_text().strip()\n'
+            '        for case in ("first", "second"):\n'
+            '            with self.subTest(case=case):\n'
+            '                if case == "first" and subject == "wrong":\n'
+            '                    raise RuntimeError("before assertion")\n'
+            '                self.assertEqual(subject, "valid", "shared assertion marker")\n'
+        )
         (self.root / "check.sh").write_text(
-            'if [[ "$(cat subject.txt)" == valid ]]; then\n'
-            '  echo "one check ran: OK"\nelse\n'
-            "  printf '%s\\n' " + shlex.quote(output) + " >&2\n  exit 1\nfi\n")
-        return self.execute()
-
-    def test_node_crash_before_assertion_refused(self):
-        node = "test_subject (test_check.SubjectTests.test_subject)"
-        result = self.run_node_check(node, f"""
-======================================================================
-ERROR: {node}
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "test_check.py", line 10, in test_subject
-    raise RuntimeError("subject assertion marker")
-RuntimeError: subject assertion marker
-
-----------------------------------------------------------------------
-Ran 1 test in 0.001s
-
-FAILED (errors=1)
-""")
-        self.assertEqual(self.code, 1, result)
-        self.assertTrue(result["results"][0]["green_passed"])
-        self.refused()
-
-    def test_other_parameter_supplies_assertion_evidence(self):
-        output = """
-=================================== FAILURES ===================================
-_____________________________ test_subject[first] ______________________________
-tests/test_check.py:10: in test_subject
-    raise RuntimeError("before assertion")
-E   RuntimeError: before assertion
-____________________________ test_subject[second] ______________________________
-tests/test_check.py:11: in test_subject
-    assert False, "subject assertion marker"
-E   AssertionError: subject assertion marker
-=========================== short test summary info ============================
-FAILED tests/test_check.py::test_subject[first] - RuntimeError: before assertion
-FAILED tests/test_check.py::test_subject[second] - AssertionError: subject assertion marker
-============================== 2 failed in 0.01s ===============================
-"""
-        first = "tests/test_check.py::test_subject[first]"
-        for report in (output, output.replace("RuntimeError", "AssertionError")):
-            result = self.run_node_check(first, report)
-            self.assertEqual(self.code, 1, result)
-            self.assertTrue(result["results"][0]["green_passed"])
-            self.refused()
-        self.manifest["variants"].append(dict(
-            name="neighbour", patch=self.patch.name,
-            red=dict(exit_code=1, contains=["before assertion", "other assertion marker"])))
-        self.manifest["variants"][0]["red"]["contains"].append("before assertion")
+            f'{shlex.quote(sys.executable)} -m unittest test_subject.SubjectTests.test_subject\n'
+        )
+        (self.root / "second.patch").write_text(self.patch_for("subject.txt", "valid\n", "second\n"))
+        self.manifest["inputs"].extend(("test_subject.py", "second.patch"))
+        self.manifest["green"] = dict(exit_code=0, contains=["Ran 1 test", "\nOK\n"])
+        self.manifest["variants"] = [
+            dict(name="first-parameter", patch=self.patch.name,
+                 red=dict(exit_code=1, contains=["shared assertion marker"])),
+            dict(name="second-parameter", patch="second.patch",
+                 red=dict(exit_code=1, contains=["shared assertion marker"])),
+        ]
         result = self.execute()
         self.assertEqual(self.code, 1, result)
-        self.assertEqual([row["status"] for row in result["results"]], ["setup-error", "unrun"])
-        self.manifest["variants"].pop()
-        result = self.run_node_check("tests/test_check.py::test_subject[second]", output)
-        self.assertEqual(self.code, 0, result)
-        self.assertEqual(self.render(), 0)
-
-    def test_node_assertion_credited_and_rechecked_on_render(self):
-        node = "test_subject (test_check.SubjectTests.test_subject) (case='second')"
-        result = self.run_node_check(node, f"""
-======================================================================
-FAIL: {node}
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "test_check.py", line 12, in test_subject
-    self.assertTrue(False, message)
-AssertionError: subject assertion marker
-
-----------------------------------------------------------------------
-Ran 1 test in 0.001s
-
-FAILED (failures=1)
-""")
-        self.assertEqual(self.code, 0, result)
-        self.assertEqual(result["results"][0]["status"], "red")
-        self.assertTrue(result["results"][0]["green_passed"])
-        self.assertEqual(self.render(), 0)
-        result["results"][0]["red"]["stderr"] = result["results"][0]["red"]["stderr"].replace(
-            "FAIL:", "ERROR:", 1)
-        self.assertIn("missing check evidence: red", self.refused(result))
-
-    def test_pytest_capture_cannot_supply_assertion_marker(self):
-        result = self.run_node_check("tests/test_check.py::test_subject", """
-=================================== FAILURES ===================================
-_________________________________ test_subject _________________________________
-tests/test_check.py:10: in test_subject
-    assert False
-E   assert False
------------------------------ Captured stdout call -----------------------------
-subject assertion marker
-=========================== short test summary info ============================
-FAILED tests/test_check.py::test_subject - assert False
-""")
-        self.assertEqual(self.code, 1, result)
+        self.assertIn("unique", result["reason"])
+        self.assertIn("first-parameter", result["reason"])
+        self.assertIn("second-parameter", result["reason"])
+        self.assertNotIn("baseline", result["results"][0])
         self.refused()
-
-    def test_pytest_same_heading_uses_exact_node_and_bare_summary(self):
-        output = """
-=================================== FAILURES ===================================
-_ test_subject _
-first/test_check.py:10: in test_subject
-    raise RuntimeError("before assertion")
-E   RuntimeError: before assertion
-_ test_subject _
-second/test_check.py:10: in test_subject
-    assert False, message
-E   AssertionError: subject assertion marker
-=========================== short test summary info ============================
-FAILED first/test_check.py::test_subject
-FAILED second/test_check.py::test_subject
-"""
-        first, second = "first/test_check.py::test_subject", "second/test_check.py::test_subject"
-        result = self.run_node_check(first, output)
-        self.assertEqual(self.code, 1, result)
-        self.refused()
-        result = self.run_node_check(second, output)
-        self.assertEqual(self.code, 0, result)
-        self.assertEqual(self.render(), 0)
-        summary_start = output.index("\n=========================== short test summary info")
-        result = self.run_node_check(second, output + output[summary_start:])
-        self.assertEqual(self.code, 1, result)
 
     def test_unique_marker_cannot_span_output_streams(self):
         (self.root / "check.sh").write_text(

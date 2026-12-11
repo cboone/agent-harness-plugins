@@ -3,8 +3,6 @@
 ## 1.5.0
 
 - Require each checked-plant variant to declare unique assertion evidence.
-- Support an optional pytest or unittest failure node that ties the evidence to
-  the named assertion.
 
 ## 1.4.0
 

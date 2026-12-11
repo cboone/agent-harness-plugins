@@ -30,6 +30,13 @@ use the same gate and are never counted as red plants. Setup failures and unrun 
 fail the run. See the [runner reference](skills/plant-defects/references/checked-runner.md)
 for the manifest and commands.
 
+Give each variant its own assertion evidence in `red.contains`. At least one
+literal must be unique within the manifest, such as
+`"contains": ["restored input should match its original digest"]`. Select the
+intended test in the check script where possible. If the same test crashes
+before the assertion and the output contains the expected evidence, the runner
+can still credit the variant.
+
 ## Usage
 
 ```text

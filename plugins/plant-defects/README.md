@@ -32,9 +32,10 @@ for the manifest and commands.
 
 Give each variant its own assertion evidence in `red.contains`. At least one
 literal must be unique within the manifest, such as
-`"contains": ["restored input should match its original digest"]`. For pytest and
-unittest, also declare `red.node` so the runner checks that the named test failed
-an assertion and its failure block contains a unique literal.
+`"contains": ["restored input should match its original digest"]`. Select the
+intended test in the check script where possible. If the same test crashes
+before the assertion and the output contains the expected evidence, the runner
+can still credit the variant.
 
 ## Usage
 
