@@ -380,3 +380,49 @@ verdict test name in the 733 archive. The anchor changes and restored
 selector preserve those checks. The first attempt's other 71 documents,
 handoff replay, build, mirror, lint, validation, version checks, manifest
 loads and tree check exited 0.
+
+### Completed focused rerun
+
+The declared `checks` step on `6e688af6` exited 0. Build, mirror comparison,
+lint, validation, version checks, all 17 manifest loads, both archive
+replays and the final tree check exited 0. All 74 Scrut documents ran
+individually and exited 0. The `checked-plant.md` snapshot matched the
+80-test Python suite. Both repaired guards and the timeout budget document
+passed. The full `make test-all` remains with TOOLING.
+
+### Critical round 1
+
+All four cleanup aspects completed with exit 0 on `6e688af6`. The first
+anti-patterns launch exited 2 at preflight because its prompt lacked the
+full head SHA. The retry exited 0 and its complete reply passed schema and
+receipt hash verification on the same head. The first launch ran no reviewer
+and did not consume a round.
+
+- **Reviewer Important, classified Important, parked.** The manifest
+  check at `plugins/plant-defects/scripts/checked-plant:91` compares
+  individual literals. Two literals in another variant's output can
+  overlap and together supply the first variant's literal. For example
+  `B: left` and `right B` can jointly supply `left right` on a single
+  line. The red execution check at line 201 and receipt check at line 305
+  would both credit the first variant. This recurs in the neighbouring
+  evidence mechanism.
+- **Reviewer Important, classified Important, parked.** The receipt path
+  at `plugins/plant-defects/scripts/checked-plant:305` accepts output
+  arrays because the step validation at
+  `plugins/plant-defects/scripts/checked_core.py:620` checks completion
+  flags only. At lines 77 and 162 of the runner, this changes the
+  evidence relation to list membership. Required literals can be present
+  as elements while excluded substrings inside other elements go
+  undetected. Execution decodes its output as text. This difference
+  affects red, baseline, restored green and green control receipt checks.
+
+Source tracing confirmed both findings. The review identified incorrect
+local plant credit as the impact. The cleanup aspects suggested consolidating
+outcome mapping, expectation data and shell comparison labels, reducing
+pair scans and diagnostic allocations, inlining the shared predicate, and
+simplifying fixture setup and assertions. These suggestions are Nit and
+remain recorded. The shared predicate implements the approved contract.
+
+**End state: stopped: recurring defect.** Counts are one Nit round, two
+Important rounds and one Critical round. The third recurrence halts the
+workstream. The focused review and trim passes did not start.
