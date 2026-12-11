@@ -62,7 +62,8 @@ literals, including when its list is identical to or a subset of another list.
 For pytest and unittest, set the optional `red.node` to tie a unique literal
 to the assertion failure for that test. Use a pytest node ID such as
 `tests/test_boundary.py::test_required_boundary[restored]` and keep the
-failure details and short test summary enabled, with color off. Use
+failure details and short test summary enabled, for example with
+`--tb=short -r fE --color=no`. Use
 the full unittest name from the `FAIL:` heading, including any subTest label,
 such as `test_required_boundary (test_boundary.BoundaryTests.test_required_boundary) (phase='restored')`.
 Report the assertion failure block on one output stream. The runner requires

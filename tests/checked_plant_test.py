@@ -133,13 +133,15 @@ class RunnerTests(unittest.TestCase):
         second = copy.deepcopy(self.manifest["variants"][0])
         second["name"] = "second-assertion"
         second["patch"] = "second.patch"
-        second["red"]["contains"] = ["two checks ran: ASSERT another subject"]
+        self.manifest["variants"][0]["red"]["contains"].append("ASSERT")
+        second["red"]["contains"] = ["ASSERT", "two checks ran: ASSERT another subject"]
         self.manifest["inputs"].append(second["patch"])
         (self.root / second["patch"]).write_text(self.patch_for("subject.txt", "valid\n", "second\n"))
         check = self.root / "check.sh"
-        check.write_text(check.read_text().replace(
-            "else\n", 'elif [[ "$(cat subject.txt)" == second ]]; then\n'
-            '  echo "two checks ran: ASSERT another subject" >&2\n  exit 1\nelse\n'))
+        script = check.read_text().replace('if [[ "$(cat subject.txt)" == valid ]]',
+                                           'subject="$(cat subject.txt)"\nif [[ "${subject}" == valid ]]')
+        check.write_text(script.replace("else\n", 'elif [[ "${subject}" == second ]]; then\n'
+                                        '  echo "two checks ran: ASSERT another subject" >&2\n  exit 1\nelse\n'))
         self.manifest["variants"].append(second)
         result = self.execute()
         self.assertEqual(self.code, 0)
@@ -331,6 +333,56 @@ FAILED (failures=1)
         result["results"][0]["red"]["stderr"] = result["results"][0]["red"]["stderr"].replace(
             "FAIL:", "ERROR:", 1)
         self.assertIn("missing check evidence: red", self.refused(result))
+
+    def test_pytest_capture_cannot_supply_assertion_marker(self):
+        result = self.run_node_check("tests/test_check.py::test_subject", """
+=================================== FAILURES ===================================
+_________________________________ test_subject _________________________________
+tests/test_check.py:10: in test_subject
+    assert False
+E   assert False
+----------------------------- Captured stdout call -----------------------------
+subject assertion marker
+=========================== short test summary info ============================
+FAILED tests/test_check.py::test_subject - assert False
+""")
+        self.assertEqual(self.code, 1, result)
+        self.refused()
+
+    def test_pytest_same_heading_uses_exact_node_and_bare_summary(self):
+        output = """
+=================================== FAILURES ===================================
+_ test_subject _
+first/test_check.py:10: in test_subject
+    raise RuntimeError("before assertion")
+E   RuntimeError: before assertion
+_ test_subject _
+second/test_check.py:10: in test_subject
+    assert False, message
+E   AssertionError: subject assertion marker
+=========================== short test summary info ============================
+FAILED first/test_check.py::test_subject
+FAILED second/test_check.py::test_subject
+"""
+        first, second = "first/test_check.py::test_subject", "second/test_check.py::test_subject"
+        result = self.run_node_check(first, output)
+        self.assertEqual(self.code, 1, result)
+        self.refused()
+        result = self.run_node_check(second, output)
+        self.assertEqual(self.code, 0, result)
+        self.assertEqual(self.render(), 0)
+        summary_start = output.index("\n=========================== short test summary info")
+        result = self.run_node_check(second, output + output[summary_start:])
+        self.assertEqual(self.code, 1, result)
+
+    def test_unique_marker_cannot_span_output_streams(self):
+        (self.root / "check.sh").write_text(
+            'if [[ "$(cat subject.txt)" == valid ]]; then\n'
+            '  echo "one check ran: OK"\nelse\n'
+            '  printf "one check ran: "\n  echo "ASSERT subject valid" >&2\n  exit 1\nfi\n')
+        result = self.execute()
+        self.assertEqual(self.code, 1, result)
+        self.refused()
 
     def test_strict_setup_and_cause(self):
         for source in ('false\necho "unchecked success"\n', 'false | true\necho "unchecked success"\n', 'echo "${MISSING_PLANT_VARIABLE:?missing}"\n'):
@@ -1378,11 +1430,13 @@ FAILED (failures=1)
             with self.subTest(manifest=row["manifest"], phase=row["phase"]), mock.patch.object(
                     runner, "valid_step", return_value=True):
                 result, wanted = row["result"], row["wanted"]
-                output = result["stdout"] + result["stderr"]
-                missing = [marker for marker in wanted["contains"] if marker not in output]
-                forbidden = [marker for marker in wanted.get("excludes", []) if marker in output]
-                self.assertEqual(runner.matches(result, wanted), row["legacy_verdict"],
-                                 f"missing evidence {missing!r}; forbidden evidence {forbidden!r}")
+                verdict = runner.matches(result, wanted)
+                if verdict != row["legacy_verdict"]:
+                    output = result["stdout"] + result["stderr"]
+                    missing = [marker for marker in wanted["contains"] if marker not in output]
+                    forbidden = [marker for marker in wanted.get("excludes", []) if marker in output]
+                    self.assertEqual(verdict, row["legacy_verdict"],
+                                     f"missing evidence {missing!r}; forbidden evidence {forbidden!r}")
 
     def test_skipped_unittest_control_refused(self):
         (self.root / "control_test.py").write_text(

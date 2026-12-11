@@ -26,8 +26,10 @@ SCHEMA = 1
 BEGIN = "<!-- checked-plants:start -->"
 END = "<!-- checked-plants:end -->"
 UNITTEST_BLOCK = re.compile(r"^={10,}\n(FAIL|ERROR): ([^\n]+)\n-{10,}\n(.*?)(?=^[=-]{10,}$|\Z)", re.M | re.S)
-PYTEST_SECTION = re.compile(r"^={3,} (.+?) ={3,}$", re.M)
-PYTEST_BLOCK = re.compile(r"^_{3,} (.+?) _{3,}$", re.M)
+PYTEST_SECTION = re.compile(r"^=+ (.+?) =+$", re.M)
+PYTEST_BLOCK = re.compile(r"^_+ ((?=[^\n]*[^\s_]).+?) _+$", re.M)
+PYTEST_CAPTURE = re.compile(r"^-+ Captured .+? -+$", re.M)
+PYTEST_EXCEPTION = re.compile(r"(?m)(?:^E(?: +[^\n]*)?$\n?)+")
 
 
 def load_manifest(path):
@@ -164,9 +166,11 @@ def matches(result, wanted):
 
 
 def unittest_assertions(output, node):
-    for verdict, label, block in UNITTEST_BLOCK.findall(output):
+    for match in UNITTEST_BLOCK.finditer(output):
+        verdict, label = match.group(1, 2)
         if label != node:
             continue
+        block = match.group(3)
         block = re.split(r"^(?:Stdout|Stderr):$", block, maxsplit=1, flags=re.M)[0]
         traceback = block.rsplit("Traceback (most recent call last):\n", 1)[-1]
         exception = next((line for line in traceback.splitlines() if line and not line[0].isspace()), "")
@@ -180,25 +184,45 @@ def pytest_assertions(output, node):
     name, bracket, parameters = local.partition("[")
     heading = name.replace("::", ".") + bracket + parameters
     sections = PYTEST_SECTION.split(output)
-    failures = []
-    assertion = []
-    for section, body in zip(sections[1::2], sections[2::2], strict=True):
-        if section == "FAILURES":
-            parts = PYTEST_BLOCK.split(body)
-            failures.extend(block for title, block in zip(parts[1::2], parts[2::2], strict=True)
-                            if title == heading)
-        if section == "short test summary info":
-            for line in body.splitlines():
-                if line == f"ERROR {node}" or line.startswith(f"ERROR {node} - "):
-                    assertion.append(False)
-                prefix = f"FAILED {node} - "
-                if line.startswith(prefix):
-                    cause = line.removeprefix(prefix)
-                    assertion.append(bool(re.match(r"(?:AssertionError(?::|$)|assert(?:\s|$))", cause)))
-                elif line == f"FAILED {node}":
-                    assertion.append(False)
-    if assertion:
-        yield failures[0] if assertion == [True] and len(failures) == 1 else None
+    summaries = [body for title, body in zip(sections[1::2], sections[2::2], strict=True)
+                 if title == "short test summary info"]
+    reports = [body for title, body in zip(sections[1::2], sections[2::2], strict=True)
+               if title == "FAILURES"]
+
+    def named(summary_node):
+        return summary_node == node or summary_node.startswith(f"{node} - ")
+
+    rows = [line.partition(" ")[::2] for summary in summaries for line in summary.splitlines()]
+    if any(verdict == "ERROR" and named(summary_node) for verdict, summary_node in rows):
+        yield None
+        return
+    failed = [summary_node for verdict, summary_node in rows if verdict == "FAILED"]
+    if not any(named(summary_node) for summary_node in failed):
+        return
+    if len(reports) != 1 or len(summaries) != 1:
+        yield None
+        return
+
+    # Pytest lists the same failure reports in order in both sections. The
+    # traceback heading alone can be shared by tests in different files.
+    parts = PYTEST_BLOCK.split(reports[0])
+    titles, bodies = parts[1::2], parts[2::2]
+    if len(titles) != len(failed):
+        yield None
+        return
+    for summary_node, title, block in zip(failed, titles, bodies, strict=True):
+        if not named(summary_node) or title != heading:
+            continue
+        capture = PYTEST_CAPTURE.search(block)
+        if capture:
+            block = block[:capture.start()]
+        diagnostics = list(PYTEST_EXCEPTION.finditer(block))
+        if diagnostics:
+            exception = diagnostics[-1].group().splitlines()[0][1:].lstrip()
+            if re.match(r"(?:AssertionError(?::|$)|assert(?:\s|$))", exception):
+                yield block
+                continue
+        yield None
 
 
 def matches_red(result, wanted, markers):
@@ -206,7 +230,7 @@ def matches_red(result, wanted, markers):
         return False
     node = wanted.get("node")
     if node is None:
-        return True
+        return any(marker in result[stream] for stream in ("stdout", "stderr") for marker in markers)
     blocks = []
     for stream in ("stdout", "stderr"):
         output = result[stream]
