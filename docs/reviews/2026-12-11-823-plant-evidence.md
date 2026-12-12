@@ -440,3 +440,14 @@ marker, and status wording limited to the checked exit and output.
 Both cases are deferred to
 [issue #826](https://github.com/cboone/agent-harness-plugins/issues/826),
 which also tracks per-variant node selection. The README records both limits.
+
+### Critical round 2
+
+One read-only Codex source review completed at `e8982580` against
+`origin/main` at `1463d12d`. It reconfirmed the two deferred paths and found
+incorrect local plant credit or records, below the Critical threshold. The
+completion event and the reviewed base and head were verified. The generated
+mirror was excluded from source review and is checked by the build and validation.
+
+**End state: clean at Critical.** Cumulative counts are one Nit, two Important
+and two Critical rounds. No behavioral changes followed this round.
