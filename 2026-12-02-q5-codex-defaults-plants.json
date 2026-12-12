@@ -139,7 +139,7 @@
       "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-exec.patch",
       "red": {
         "exit_code": 50,
-        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: anti-exec"],
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: anti-exec\n"],
         "excludes": ["Error:"]
       }
     },
@@ -148,7 +148,7 @@
       "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-exec-handoff.patch",
       "red": {
         "exit_code": 50,
-        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: anti-exec-handoff"],
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: anti-exec-handoff\n"],
         "excludes": ["Error:"]
       }
     },
@@ -157,7 +157,7 @@
       "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-native.patch",
       "red": {
         "exit_code": 50,
-        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: anti-native"],
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: anti-native\n"],
         "excludes": ["Error:"]
       }
     },
@@ -166,7 +166,7 @@
       "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/anti-native-handoff.patch",
       "red": {
         "exit_code": 50,
-        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: anti-native-handoff"],
+        "contains": ["0 succeeded, 1 failed and 0 skipped", "override instruction missing: anti-native-handoff\n"],
         "excludes": ["Error:"]
       }
     },
@@ -490,7 +490,7 @@
       "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/runner-pin-model.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["FAIL: review-anti-patterns-defaults", "FAIL: unexpected Codex arguments"],
+        "contains": ["FAIL: review-anti-patterns-defaults", "FAIL: unexpected Codex arguments", "Argument before prompt: --model\n"],
         "excludes": ["syntax error", "command not found"]
       }
     },
@@ -508,7 +508,7 @@
       "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/runner-pin-effort.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["FAIL: review-anti-patterns-defaults", "FAIL: unexpected Codex arguments"],
+        "contains": ["FAIL: review-anti-patterns-defaults", "FAIL: unexpected Codex arguments", "Argument before prompt: model_reasoning_effort=\"high\"\n"],
         "excludes": ["syntax error", "command not found"]
       }
     },
@@ -526,7 +526,7 @@
       "patch": "docs/reviews/2026-12-02-q5-codex-defaults-plants/runner-pin-window.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["FAIL: review-anti-patterns-defaults", "FAIL: unexpected Codex arguments"],
+        "contains": ["FAIL: review-anti-patterns-defaults", "FAIL: unexpected Codex arguments", "Argument before prompt: model_context_window=1000\n"],
         "excludes": ["syntax error", "command not found"]
       }
     },

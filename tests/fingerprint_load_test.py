@@ -437,7 +437,7 @@ class FingerprintTests(fixtures.GateFixture):
             if Path(directory.name).name.startswith("checked-plant-"):
                 raise OSError("fixture variant directory removal failed")
 
-        def variant(parent, manifest, contents, declaration, row):
+        def variant(parent, manifest, contents, declaration, row, markers):
             row.update(status="setup-error", reason="fixture variant assertion missing")
 
         def write(path, report):

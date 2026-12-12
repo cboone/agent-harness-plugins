@@ -32,7 +32,7 @@
       "patch": "docs/reviews/2026-11-30-shared-review-runner/physical-path-removed.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["FAIL: physical\n"],
+        "contains": ["FAIL: physical\n", "capture must be outside Git repositories"],
         "excludes": ["syntax error", "command not found"]
       }
     },
@@ -185,7 +185,7 @@
       "patch": "docs/reviews/2026-11-30-shared-review-runner/schema-path-missing.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["FAIL: physical\n"],
+        "contains": ["FAIL: physical\n", "missing, empty, unreadable or nonregular schema"],
         "excludes": ["syntax error", "command not found"]
       }
     },
@@ -320,7 +320,7 @@
       "patch": "docs/reviews/2026-11-30-shared-review-runner/stdin-redirect-removed.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["FAIL: physical\n"],
+        "contains": ["FAIL: physical\n", "Codex received caller stdin"],
         "excludes": ["syntax error", "command not found"]
       }
     },
@@ -383,7 +383,7 @@
       "patch": "docs/reviews/2026-11-30-shared-review-runner/output-text-scanned.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["FAIL: physical\n"],
+        "contains": ["FAIL: physical\n", "text resembles a service error"],
         "excludes": ["syntax error", "command not found"]
       }
     },
