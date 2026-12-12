@@ -97,7 +97,7 @@ concurrency:
 
 jobs:
   lint:
-    uses: cboone/gh-actions/.github/workflows/run-go-ci.yml@bbe15187a1a8c60caded9295d1d2d90338a0bb93 # v4.1.0
+    uses: cboone/gh-actions/.github/workflows/run-go-ci.yml@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
     with:
       go-version-file: go.mod
       run-lint: true
@@ -188,7 +188,7 @@ concurrency:
 
 jobs:
   lint:
-    uses: cboone/gh-actions/.github/workflows/run-rust-ci.yml@bbe15187a1a8c60caded9295d1d2d90338a0bb93 # v4.1.0
+    uses: cboone/gh-actions/.github/workflows/run-rust-ci.yml@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
     with:
       run-test: false
 ```
@@ -277,7 +277,7 @@ concurrency:
 
 jobs:
   lint:
-    uses: cboone/gh-actions/.github/workflows/lint-shell.yml@bbe15187a1a8c60caded9295d1d2d90338a0bb93 # v4.1.0
+    uses: cboone/gh-actions/.github/workflows/lint-shell.yml@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
 ```
 
 The workflow installs a pinned, checksum-verified ShellCheck 0.11.0 rather than using the runner image's, which is 0.9.0 on `ubuntu-latest`. A first run can report findings from checks added in 0.10.0 and 0.11.0, SC2327 to SC2332 among them. Fix them, add a `# shellcheck disable=` directive, or pin `shellcheck-version` together with that release's `shellcheck-checksums` while working through them.
@@ -444,7 +444,7 @@ Or as a reusable workflow job:
 
 ```yaml
 github-lint:
-  uses: cboone/gh-actions/.github/workflows/lint-github-actions.yml@bbe15187a1a8c60caded9295d1d2d90338a0bb93 # v4.1.0
+  uses: cboone/gh-actions/.github/workflows/lint-github-actions.yml@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
 ```
 
 actionlint shells out to ShellCheck for every `run:` block, so this workflow installs the same pinned ShellCheck 0.11.0 described above before running. With no ShellCheck on `PATH` it would skip every embedded script and still exit 0. The GHES limitation above applies to this workflow too.
@@ -499,14 +499,14 @@ As an inline step:
 
 ```yaml
 - name: cspell
-  uses: cboone/gh-actions/actions/run-cspell@bbe15187a1a8c60caded9295d1d2d90338a0bb93 # v4.1.0
+  uses: cboone/gh-actions/actions/run-cspell@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
 ```
 
 Or as a reusable workflow job (also covers markdownlint, prettier, yamllint):
 
 ```yaml
 text-lint:
-  uses: cboone/gh-actions/.github/workflows/lint-text.yml@bbe15187a1a8c60caded9295d1d2d90338a0bb93 # v4.1.0
+  uses: cboone/gh-actions/.github/workflows/lint-text.yml@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
   with:
     run-cspell: true
 ```
@@ -550,14 +550,14 @@ concurrency:
 
 jobs:
   go-lint:
-    uses: cboone/gh-actions/.github/workflows/run-go-ci.yml@bbe15187a1a8c60caded9295d1d2d90338a0bb93 # v4.1.0
+    uses: cboone/gh-actions/.github/workflows/run-go-ci.yml@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
     with:
       go-version-file: go.mod
       run-lint: true
       run-format-check: true
 
   rust-lint:
-    uses: cboone/gh-actions/.github/workflows/run-rust-ci.yml@bbe15187a1a8c60caded9295d1d2d90338a0bb93 # v4.1.0
+    uses: cboone/gh-actions/.github/workflows/run-rust-ci.yml@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
     with:
       run-test: false
 

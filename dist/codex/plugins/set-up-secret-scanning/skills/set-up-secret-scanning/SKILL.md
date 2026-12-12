@@ -14,11 +14,13 @@ The two tools are complementary:
 - **Gitleaks** performs fast pattern matching.
 - **TruffleHog** performs deeper verification-based scanning that confirms whether detected credentials are still live.
 
-Both run on pushes to `main`, on every pull request, and on manual `workflow_dispatch`.
+On GitHub.com, both run on pushes to `main`, on pull requests, and on manual `workflow_dispatch`.
 
 ## Workflow
 
 ### 1. Check for Existing Setup
+
+Confirm the repository uses GitHub.com before generating these workflows. Gitleaks pull request scans and all TruffleHog scans require workflow context fields unavailable on GitHub Enterprise Server. If the repository uses GitHub Enterprise Server, report the requirement and stop before generating workflows.
 
 Look for existing secret scanning workflows and configuration:
 
@@ -45,7 +47,7 @@ Ask the user which tools to set up:
 
 - **Both gitleaks and TruffleHog** (recommended): complementary coverage with fast pattern matching and deep verification
 - **Gitleaks only**: fast pattern matching on every push and PR
-- **TruffleHog only**: verification-based scanning on pushes to main
+- **TruffleHog only**: verification-based scanning on pushes and pull requests
 
 ### 3. Generate Gitleaks Workflow
 
@@ -73,7 +75,7 @@ Explain the inherited coverage limit in the reference. Default rules also includ
 
 Add a suppression only after reviewing a concrete finding and confirming it is a false positive. Use the narrowest scope possible: a finding fingerprint or a rule-specific content pattern. Before using a fingerprint, check all matches sharing its path, rule and starting line, and its commit when present; it does not distinguish content or columns. Use a content pattern when an unrelated credential shares that scope. Document the reason and rescan to confirm unrelated secrets remain detectable. A real credential, even if revoked, is not a false positive.
 
-Explain the PR configuration trust limitation in the reference: the reusable workflow currently scans with configuration from the PR checkout, including automatically discovered `.gitleaks.toml`. This starter does not prevent a PR from weakening its own scan; trusted-base configuration is tracked separately in [cboone/gh-actions issue 157](https://github.com/cboone/gh-actions/issues/157).
+Explain that the PR scan uses configuration and ignores from the exact base revision. Test proposed rules and suppressions separately before merging, when they take effect.
 
 If no, skip this step.
 
@@ -83,7 +85,7 @@ Print a summary of what was created:
 
 - List every file generated
 - Note that both workflows run on pushes to `main`, pull requests, and `workflow_dispatch`
-- Mention that gitleaks will automatically comment on PRs when secrets are detected
+- Mention that findings appear as metadata in the scan job logs
 
 ## Error Handling
 
@@ -106,4 +108,4 @@ SHA="$(gh api "repos/cboone/gh-actions/commits/${TAG}" --jq '.sha')"
 echo "${SHA} # ${TAG}"
 ```
 
-Replace each `cboone/gh-actions/.../<workflow>.yml@<old-sha> # <old-tag>` in the emitted workflow with the new SHA and tag. Dependabot in the user's repo keeps them in sync afterwards.
+Update the commit SHA and version comment on each `cboone/gh-actions` reference in the emitted workflow. Dependabot in the user's repo keeps them in sync afterwards.
