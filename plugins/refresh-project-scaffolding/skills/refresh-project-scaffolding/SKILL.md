@@ -80,6 +80,8 @@ Use Grep and Read to check file contents. Check action versions against the **Re
 
 For `set-up-review-config`, the reference section covers the structure of the installed config. Whether its checklists match the current style guides, and whether the repository has gained a file type since, is what its dry run reports, so its detection rules stay in one plugin: invoke the `set-up-review-config` skill with `--dry-run` and record any guide it would create, update or remove.
 
+For an existing GitHub repository, use the read-only checks in [GitHub release settings](./references/release-settings.md), including when the repository has no releases yet. Report missing immutable releases or release-tag protection as findings, with the exact repository-specific commands and ruleset payload from the reference for the user to apply. Report unverifiable settings with the reason. Include these findings in the report even when there are no local updates. Keep them out of the actionable list and never apply settings from this skill, even when the user approves all local updates.
+
 ### 4. Build and Present the Update Plan
 
 Present a table with all detected tools and their status:

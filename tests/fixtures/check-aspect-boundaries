@@ -17,6 +17,7 @@ function require_stub() {
 
 function fail_case() {
   printf 'FAIL: %s (exit %s)\n%s\n' "${scenario}" "${status}" "${diagnostic}" >&2
+  if [[ -n "${1:-}" ]]; then printf '%s\n' "$1" >&2; fi
   if [[ -f "${fixture}/status" ]]; then cat -- "${fixture}/status" >&2; fi
   if [[ -f "${fixture}/out/simplify.log" ]]; then cat -- "${fixture}/out/simplify.log" >&2; fi
   exit 1
@@ -215,7 +216,8 @@ function main() {
           grep -Fq 'source changed before applying simplify' <<< "${diagnostic}" || fail_case
           ;;
         apply-after)
-          [[ "${status}" == 1 && "$(git status --porcelain)" == ' M other.sh' ]] || fail_case
+          [[ "${status}" == 1 ]] || fail_case 'Apply returned success despite source drift'
+          [[ "$(git status --porcelain)" == ' M other.sh' ]] || fail_case 'Apply left the simplification in the worktree'
           grep -Fq 'reversed the simplify patch' <<< "${diagnostic}" || fail_case
           ;;
         apply-edit-line)

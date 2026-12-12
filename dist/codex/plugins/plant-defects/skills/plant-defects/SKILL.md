@@ -63,6 +63,7 @@ Four, not two. The third survives every coverage mode, because the code is not i
 1. **Confirm the unmodified tree passes, and stand up a positive control.** See `./references/ordered-assertions.md`. If nothing can be made to fail on purpose, fall back to a marker proving the instrument produced output, and record that the weaker form is what you have.
 1. **Isolate Python bytecode before planting.** Run Python plants with `PYTHONDONTWRITEBYTECODE=1` or a fresh, throwaway `PYTHONPYCACHEPREFIX`, inherited by every test subprocess. Disabling writes still reads existing `.pyc` files: first record and remove only the affected modules' cache files in an owned test copy, or use a fresh prefix for each source variant. Same-second, same-size edits and restores can leave timestamp-based bytecode valid for the wrong source.
 1. **Use the checked runner for every variant.** Invoke `${CLAUDE_PLUGIN_ROOT}/scripts/checked-plant` through `uv run --script`, following `./references/checked-runner.md`. Declare every assertion variant, green negative control and input in its manifest. Assertion variants require red; separately declared controls require green and are reported as controls. Do not build a worker-owned plant harness. Setup errors, skipped or unrun variants, missing inputs and failed restores fail the run.
+   Put the variant's own output evidence in `red.contains`, for example `["restored input should match its original digest"]`. Each variant needs at least one string with no substring overlap in either direction with any other variant's strings. Red credit requires the expected failing exit, all required strings, no excluded strings, and at least one of the variant's own strings wholly within stdout or stderr. Select the intended test in the check script where possible. A crash before the assertion can still receive credit when it produces the expected exit and output.
 1. **Plant one defect at a time**, restore between plants, and prefer the real code over a replica. A control that models the defect is not the subject exhibiting it.
 1. **Restore source and clear Python plant caches even on failure.** Remove recorded `.pyc` files and any `__pycache__` directories the plant created, leaving pre-existing directories and unrelated files alone; discard owned throwaway prefixes. Never delete caches by a broad search over a shared tree. Confirm restored behavior in a fresh interpreter with clean caches before running later checks. Restart long-lived Python test workers too: removing disk caches does not clear imported modules.
 1. **Generate records from the result only.** Use the runner's `render` command to write the ledger section and status lines from `results.json`; it refuses incomplete, failed or stale evidence. Quote its generated status verbatim. Confirm the named assertion fired rather than a neighbour catching it first. Never hand-write a plant success claim.
@@ -113,6 +114,8 @@ Related plugins in this catalog: `write-lean-code` for the compile-time API regr
 The runner's manifest supports `timeout` for setup/check execution and optional
 `git_timeout` for Git initialization, patch validation and patch application.
 Both default to 60 seconds when `timeout` is omitted; otherwise `git_timeout`
-defaults to `timeout`. Each fixed wall-clock limit includes cleanup. Nested helpers retain containment
-ownership; their declared limits cannot exceed their parent limits. See `./references/checked-runner.md` for the limits,
-execution plan and fail-closed group records.
+defaults to `timeout`. Setup and check phases use a process-tree CPU budget and
+a wall-clock backstop at three times that budget, plus bounded cleanup. Git
+limits are wall-clock limits that include cleanup. Nested helpers retain
+containment ownership. Their declared limits cannot exceed their parent limits.
+See `./references/checked-runner.md` for the execution plan and group records.

@@ -182,7 +182,11 @@ git add -A
 git commit -S -m "feat: scaffold new repository"
 ```
 
-### 12. Summary
+### 12. Configure GitHub Release Settings
+
+Use [GitHub release settings](./references/release-settings.md) to set up immutable releases and release-tag protection for the new GitHub repository. If the remote is pending, include the setup commands in the summary.
+
+### 13. Summary
 
 Print a summary of what was created:
 

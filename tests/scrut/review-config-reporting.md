@@ -62,9 +62,17 @@ absent workflow: not proof of inactivity
 ```scrut
 $ cd "${REPO_ROOT}" && skill=plugins/set-up-review-config/skills/set-up-review-config/SKILL.md &&
 >   grep -Fq 'Always report "Codex cloud review: unverifiable from the repository"' "${skill}" &&
->   grep -Fq 'If Codex cloud review is enabled and runs' "${skill}" &&
->   ! grep -Fq 'so from Codex expect the Important rules only' "${skill}" && echo 'Codex: external activation'
+>   echo 'Codex: external activation'
 Codex: external activation
+```
+
+## Codex finding severity is conditional on a review run
+
+```scrut
+$ cd "${REPO_ROOT}" && skill=plugins/set-up-review-config/skills/set-up-review-config/SKILL.md &&
+>   grep -Fq 'If Codex cloud review is enabled and runs' "${skill}" &&
+>   ! grep -Fq 'so from Codex expect the Important rules only' "${skill}" && echo 'Codex: conditional severity'
+Codex: conditional severity
 ```
 
 ## Copilot review depends on activation and a request
@@ -80,11 +88,27 @@ Copilot: conditional review
 
 ```scrut
 $ cd "${REPO_ROOT}" && skill=plugins/set-up-review-config/skills/set-up-review-config/SKILL.md &&
->   grep -Fq 'Separate **Confirmed repository wiring**' "${skill}" &&
->   grep -Fq 'from **Not confirmed**' "${skill}" &&
 >   grep -Fq 'Report "Copilot review: instructions installed; activation not confirmable from the repository"' "${skill}" &&
->   grep -Fq 'Installed instruction files alone do not confirm whether any reviewer is running.' "${skill}" && echo 'Copilot: installed instructions only'
+>   echo 'Copilot: installed instructions only'
 Copilot: installed instructions only
+```
+
+## Instruction files alone leave reviewer execution unconfirmed
+
+```scrut
+$ cd "${REPO_ROOT}" && skill=plugins/set-up-review-config/skills/set-up-review-config/SKILL.md &&
+>   grep -Fq 'Installed instruction files alone do not confirm whether any reviewer is running.' "${skill}" &&
+>   echo 'Reviewer execution: unconfirmed by instructions'
+Reviewer execution: unconfirmed by instructions
+```
+
+## The report separates wiring from unconfirmed reviewer status
+
+```scrut
+$ cd "${REPO_ROOT}" && skill=plugins/set-up-review-config/skills/set-up-review-config/SKILL.md &&
+>   grep -Fq 'Separate **Confirmed repository wiring**' "${skill}" &&
+>   grep -Fq 'from **Not confirmed**' "${skill}" && echo 'Review report: separate status sections'
+Review report: separate status sections
 ```
 
 ## The README qualifies the setup pull request

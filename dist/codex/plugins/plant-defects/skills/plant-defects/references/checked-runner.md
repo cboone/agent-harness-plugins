@@ -23,7 +23,14 @@ part of the result file.
 
 ```json
 {
-  "inputs": ["src/subject.py", "tests/check.sh", "tests/setup.sh", "plants/example.patch", "plants/ignored-control.patch"],
+  "inputs": [
+    "src/subject.py",
+    "tests/test_boundary.py",
+    "tests/check.sh",
+    "tests/setup.sh",
+    "plants/example.patch",
+    "plants/ignored-control.patch"
+  ],
   "setup": "tests/setup.sh",
   "check": "tests/check.sh",
   "timeout": 60,
@@ -34,7 +41,7 @@ part of the result file.
       "patch": "plants/example.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["FAIL: test_required_boundary", "Ran 1 test", "FAILED (failures=1)"],
+        "contains": ["restored input should match its original digest", "Ran 1 test"],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     }
@@ -45,7 +52,7 @@ part of the result file.
 }
 ```
 
-Assertion variants go in `variants` and must reach their declared red assertion.
+Assertion variants go in `variants` and must satisfy their declared red exit and output expectations.
 Negative controls that must stay green go in the separate `controls` list; each
 has a unique name and patch and must satisfy the manifest's `green` expectation
 after applying it. A control that goes red, skips, fails setup or never runs
@@ -53,10 +60,40 @@ fails publication. Its outcome is `control-green`, never a red plant. Either lis
 may be omitted; at least one declaration is required. Names are unique across both
 lists. The runner executes assertion variants first, then green controls.
 
-`timeout` is the positive finite wall-clock limit for each setup and check,
-in seconds, at most 3600. TERM, KILL and reap time is included in that limit.
+Each variant's `red.contains` must include its own output evidence. A literal
+is shared if it contains another variant's literal or appears within one.
+Each variant needs at least one literal that is neither. Shared progress
+markers can supplement it. The runner rejects a manifest if any variant has
+only shared literals.
+
+The red run must exit with the declared failing code and emit at least one
+unique literal in a single output stream. All literals and exclusions are
+also checked against the combined output.
+
+Select a single test in the shared check script where possible. For pytest,
+use a node ID such as `tests/test_boundary.py::test_required_boundary[restored]`.
+For unittest, use a dotted name such as
+`test_boundary.BoundaryTests.test_required_boundary`. The runner checks exit
+status and literal output. If the same test crashes before the assertion and
+the output contains the expected evidence, the runner can still credit the
+variant. Use `red.excludes` for known error markers.
+
+`timeout` gives each setup and check phase up to 3600 CPU seconds. On macOS and
+Linux the runner samples user and system time for the phase's process group
+and descendants, including CPU already charged to a parent by a child wait.
+When native counters are inaccessible, the process listing provides an
+estimate while a child is active. A phase whose final sample still has
+inaccessible counters is incomplete.
+CPU can go uncounted when orphaned workers leave the sampled tree, are reaped
+outside it, or when children finish without their CPU reaching a sampled parent.
+The CPU budget stops runaway work.
+The wall-clock backstop is three times the CPU budget, with a separate bounded
+reserve for TERM, KILL and reap. This allows scheduling delays while bounding
+phases with uncounted CPU or blocked on locks, I/O or sleep. Either cutoff makes
+the phase incomplete and starts the cleanup reserve. Neither cutoff can count
+as a pass or a defect detection.
 Optional `git_timeout` sets the inclusive limit for Git init, patch validation and
-patch application; it defaults to `timeout` and has the same range. The execution
+patch application in wall-clock seconds. It defaults to `timeout` and has the same range. The execution
 plan names the actual calls and their fixed limits. A nested call's declared
 limit cannot exceed its parent's declared limit. This comparison uses durations,
 not remaining time; completed calls never consume a later call's allowance.
@@ -144,7 +181,9 @@ sets `output_truncated`, stops the owned process group and fails the step. On
 timeout or overflow, transports close without waiting for escaped descendants.
 Parent waits and final file reads are bounded, so neither inherited descriptors
 nor continuous output can prevent failure publication. Results record timeout, termination and
-reaping state as well as the exit code. Timed-out, unreaped or truncated steps
+reaping state as well as the exit code. When a plant phase reaches either
+limit, `deadline_exceeded` identifies the limit and records the sampled CPU
+and elapsed wall time in seconds. Timed-out, unreaped or truncated steps
 never count as assertion evidence. A timeout stops the step's process group;
 checks must clean up descendants that deliberately create separate sessions.
 Normally exiting steps also stop their remaining process group with bounded TERM
