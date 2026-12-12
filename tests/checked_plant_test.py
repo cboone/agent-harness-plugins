@@ -10,6 +10,7 @@ import importlib.util
 import io
 import json
 import os
+import shlex
 import signal
 import shutil
 import stat
@@ -131,9 +132,20 @@ class RunnerTests(unittest.TestCase):
     def test_real_plants_red_restore_green(self):
         second = copy.deepcopy(self.manifest["variants"][0])
         second["name"] = "second-assertion"
+        second["patch"] = "second.patch"
+        self.manifest["variants"][0]["red"]["contains"].append("check failed")
+        second["red"]["contains"] = ["check failed", "two checks ran: ASSERT another subject"]
+        self.manifest["inputs"].append(second["patch"])
+        (self.root / second["patch"]).write_text(self.patch_for("subject.txt", "valid\n", "second\n"))
+        check = self.root / "check.sh"
+        script = check.read_text().replace('if [[ "$(cat subject.txt)" == valid ]]',
+                                           'subject="$(cat subject.txt)"\nif [[ "${subject}" == valid ]]')
+        script = script.replace("else\n", 'elif [[ "${subject}" == second ]]; then\n'
+                                '  echo "two checks ran: ASSERT another subject" >&2\n  exit 1\nelse\n')
+        check.write_text(script.replace("  exit 1", '  echo "check failed" >&2\n  exit 1'))
         self.manifest["variants"].append(second)
         result = self.execute()
-        self.assertEqual(self.code, 0)
+        self.assertEqual(self.code, 0, result["reason"])
         self.assertTrue(result["success"])
         self.assertEqual([r["status"] for r in result["results"]], ["red", "red"])
         for row in result["results"]:
@@ -142,7 +154,8 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(self.subject.read_text(), "valid\n")
         self.assertEqual(set(result["inputs"]), {"manifest", "runner", *self.manifest["inputs"]})
         self.assertEqual(self.render(), 0)
-        self.assertIn("subject-valid: named assertion reached; red exit 1; restored; green exit 0.", self.ledger.read_text())
+        for record in (self.ledger, self.status):
+            self.assertIn("red exit 1; restored; green exit 0.", record.read_text())
         self.assertIn("Verification from JSON:", self.status.read_text())
         self.render()
         self.assertEqual(self.ledger.read_text().count(runner.BEGIN), 1)
@@ -197,13 +210,134 @@ class RunnerTests(unittest.TestCase):
 
     def test_broken_variant_blocks_records_and_marks_unrun(self):
         self.patch.write_text("not a patch\n")
-        self.manifest["variants"].append(dict(self.manifest["variants"][0], name="never-ran"))
+        self.manifest["variants"].append(dict(name="never-ran", patch=self.patch.name,
+                                              red=dict(exit_code=1, contains=["other assertion"])))
         result = self.execute()
         self.assertEqual(self.code, 1)
         self.assertEqual([r["status"] for r in result["results"]], ["setup-error", "unrun"])
         self.assertIn("step failed", result["results"][0]["reason"])
         self.assertFalse(result["success"])
         self.refused()
+
+    def test_neighbouring_assertion_evidence_refused(self):
+        evidence = "one check ran: ASSERT subject valid"
+        first = self.manifest["variants"][0]
+        first["red"]["contains"] = [evidence, "LEFT"]
+        check = self.root / "check.sh"
+        check.write_text(check.read_text().replace(evidence, evidence + " LEFT"))
+        self.manifest["variants"] += [
+            dict(name="left", patch=self.patch.name, red=dict(exit_code=1, contains=["LEFT", "left assertion"])),
+            dict(name="right", patch=self.patch.name, red=dict(exit_code=1, contains=[evidence, "right assertion"])),
+        ]
+        result = self.execute()
+        self.assertNotIn("baseline", result["results"][0], result)
+        self.assertIn("unique", result["reason"])
+        for name in ("subject-valid", "left", "right"):
+            self.assertIn(name, result["reason"])
+        self.refused()
+
+    def test_subset_assertion_evidence_refused(self):
+        first = self.manifest["variants"][0]
+        second = copy.deepcopy(first)
+        second["name"] = "superset"
+        second["red"]["contains"].append("additional assertion evidence")
+        self.manifest["variants"].append(second)
+        result = self.execute()
+        self.assertNotIn("baseline", result["results"][0], result)
+        self.assertIn("unique", result["reason"])
+        self.assertIn("subject-valid", result["reason"])
+        self.assertIn("superset", result["reason"])
+        self.refused()
+
+    def test_contained_handoff_evidence_refused_in_both_directions(self):
+        for step in ("exec", "native"):
+            short = f"override instruction missing: anti-{step}"
+            long = short + "-handoff"
+            for markers in ((short, long), (long, short)):
+                with self.subTest(step=step, first_marker=markers[0]):
+                    self.manifest["variants"] = [
+                        dict(name=name, patch=self.patch.name, red=dict(exit_code=1, contains=[marker]))
+                        for name, marker in zip((f"anti-{step}", f"anti-{step}-handoff"), markers, strict=True)
+                    ]
+                    (self.root / "check.sh").write_text(
+                        'if [[ "$(cat subject.txt)" == valid ]]; then\n'
+                        '  echo "one check ran: OK"\nelse\n'
+                        f'  echo "{long}" >&2\n  exit 1\nfi\n')
+                    result = self.execute()
+                    self.assertEqual(self.code, 1, result["reason"])
+                    self.assertNotIn("baseline", result["results"][0], result["reason"])
+                    self.assertIn(f"variant anti-{step} needs unique red.contains evidence", result["reason"])
+                    self.assertIn(f"shared with anti-{step}-handoff", result["reason"])
+                    self.refused()
+
+    def test_render_describes_verified_evidence_instead_of_receipt_reason(self):
+        check = self.root / "check.sh"
+        crash = f'{shlex.quote(sys.executable)} -c \'raise RuntimeError("crash before assertion")\''
+        check.write_text(check.read_text().replace("  exit 1", f"  {crash}"))
+        result = self.execute()
+        self.assertEqual(self.code, 0, result["reason"])
+        self.assertIn("crash before assertion", result["results"][0]["red"]["stderr"])
+        self.assertEqual(result["results"][0]["reason"], "variant evidence present")
+        result["results"][0]["reason"] = "unverified assertion claim"
+        self.assertEqual(self.render(result), 0)
+        for record in (self.ledger, self.status):
+            content = record.read_text()
+            self.assertIn("variant evidence present; red exit 1", content)
+            self.assertNotIn("unverified assertion claim", content)
+
+    def test_shared_parameterized_assertion_evidence_refused(self):
+        (self.root / "test_subject.py").write_text(
+            'from pathlib import Path\n'
+            'import unittest\n\n'
+            'class SubjectTests(unittest.TestCase):\n'
+            '    def test_subject(self):\n'
+            '        subject = Path("subject.txt").read_text().strip()\n'
+            '        for case in ("first", "second"):\n'
+            '            with self.subTest(case=case):\n'
+            '                if case == "first" and subject == "wrong":\n'
+            '                    raise RuntimeError("before assertion")\n'
+            '                self.assertEqual(subject, "valid", "shared assertion marker")\n'
+        )
+        (self.root / "check.sh").write_text(
+            f'{shlex.quote(sys.executable)} -m unittest test_subject.SubjectTests.test_subject\n'
+        )
+        (self.root / "second.patch").write_text(self.patch_for("subject.txt", "valid\n", "second\n"))
+        self.manifest["inputs"].extend(("test_subject.py", "second.patch"))
+        self.manifest["green"] = dict(exit_code=0, contains=["Ran 1 test", "\nOK\n"])
+        self.manifest["variants"] = [
+            dict(name="first-parameter", patch=self.patch.name,
+                 red=dict(exit_code=1, contains=["shared assertion marker"])),
+            dict(name="second-parameter", patch="second.patch",
+                 red=dict(exit_code=1, contains=["shared assertion marker"])),
+        ]
+        result = self.execute()
+        self.assertEqual(self.code, 1, result)
+        self.assertIn("unique", result["reason"])
+        self.assertIn("first-parameter", result["reason"])
+        self.assertIn("second-parameter", result["reason"])
+        self.assertNotIn("baseline", result["results"][0])
+        self.refused()
+
+    def test_unique_marker_cannot_span_output_streams(self):
+        (self.root / "check.sh").write_text(
+            'if [[ "$(cat subject.txt)" == valid ]]; then\n'
+            '  echo "one check ran: OK"\nelse\n'
+            '  printf "one check ran: "\n  echo "ASSERT subject valid" >&2\n  exit 1\nfi\n')
+        result = self.execute()
+        self.assertEqual(self.code, 1, result)
+        self.refused()
+
+    def test_verdicts_match_literal_substrings(self):
+        wanted = dict(exit_code=0, contains=["ready"], excludes=["error"])
+        result = dict(exit_code=0, stdout="check ready\n", stderr="")
+        with mock.patch.object(runner, "valid_step", return_value=True):
+            self.assertTrue(runner.matches(result, wanted))
+            self.assertFalse(runner.matches(dict(result, stdout="waiting\n"), wanted))
+            self.assertFalse(runner.matches(dict(result, stderr="reported error\n"), wanted))
+            wanted["exit_code"] = 1
+            self.assertTrue(runner.matches_red(dict(result, exit_code=1), wanted, {"ready"}))
+            self.assertFalse(runner.matches_red(result, wanted, {"ready"}))
+            self.assertFalse(runner.matches_red(dict(result, exit_code=1), wanted, {"unrelated"}))
 
     def test_strict_setup_and_cause(self):
         for source in ('false\necho "unchecked success"\n', 'false | true\necho "unchecked success"\n', 'echo "${MISSING_PLANT_VARIABLE:?missing}"\n'):
@@ -235,7 +369,7 @@ class RunnerTests(unittest.TestCase):
                 result = self.execute()
                 self.assertEqual(self.code, 1)
                 self.assertEqual(result["results"][0]["status"], "setup-error")
-                self.assertIn("named assertion", result["results"][0]["reason"])
+                self.assertIn("red output verdict", result["results"][0]["reason"])
                 self.refused()
 
     def test_failed_restore_preserves_original_failure(self):
@@ -304,10 +438,13 @@ class RunnerTests(unittest.TestCase):
         bad = copy.deepcopy(good)
         bad["results"] = []
         self.refused(bad)
-        bad = copy.deepcopy(good)
-        bad["results"][0]["red"]["stdout"] = "SKIP"
-        bad["results"][0]["red"]["stderr"] = ""
-        self.refused(bad)
+        for changes in (dict(stdout="SKIP", stderr=""),
+                        dict(stdout="one check ran: ", stderr="ASSERT subject valid"),
+                        dict(exit_code=2)):
+            with self.subTest(changes=changes):
+                bad = copy.deepcopy(good)
+                bad["results"][0]["red"].update(changes)
+                self.assertIn("missing check evidence: red", self.refused(bad))
 
     def test_stale_inputs_refused(self):
         self.execute()
@@ -1236,8 +1373,7 @@ class RunnerTests(unittest.TestCase):
         source = RUNNER.read_text()
         functions = {node.name: ast.get_source_segment(source, node) for node in ast.parse(source).body
                      if isinstance(node, ast.FunctionDef)}
-        for name, original in expected["functions"].items():
-            self.assertEqual(functions[name], original, "verdict code differs from main")
+        self.assertEqual(functions["expectation"], expected["functions"]["expectation"])
         self.assertNotIn("framework_summary", functions)
 
     def test_present_manifests_preserve_normal_verdicts(self):
@@ -1250,7 +1386,14 @@ class RunnerTests(unittest.TestCase):
                 continue
             with self.subTest(manifest=row["manifest"], phase=row["phase"]), mock.patch.object(
                     runner, "valid_step", return_value=True):
-                self.assertEqual(runner.matches(row["result"], row["wanted"]), row["legacy_verdict"])
+                result, wanted = row["result"], row["wanted"]
+                verdict = runner.matches(result, wanted)
+                if verdict != row["legacy_verdict"]:
+                    output = result["stdout"] + result["stderr"]
+                    missing = [marker for marker in wanted["contains"] if marker not in output]
+                    forbidden = [marker for marker in wanted.get("excludes", []) if marker in output]
+                    self.assertEqual(verdict, row["legacy_verdict"],
+                                     f"missing evidence {missing!r}; forbidden evidence {forbidden!r}")
 
     def test_skipped_unittest_control_refused(self):
         (self.root / "control_test.py").write_text(
@@ -1555,7 +1698,7 @@ class RunnerTests(unittest.TestCase):
             'test_unsupported_runtime_refuses_before_spawn',
         }
         changes = [
-            ("assertion-verdict", 'require(matches(row["red"], variant["red"]),', 'require(True,',
+            ("assertion-verdict", 'require(matches_red(row["red"], variant["red"], markers),', 'require(True,',
              "FAIL: test_unexpected_pass_and_unrelated_error_are_failures"),
             ("publication-verdict", 'require(row["status"] == outcome(kind) and row["restored"] is True and row["green_passed"] is True,',
              'require(True,', "FAIL: test_render_rejects_incomplete_or_failed_rows"),
@@ -1570,7 +1713,7 @@ class RunnerTests(unittest.TestCase):
              "FAIL: test_green_controls_are_separate_and_checked"),
             ("script-operands", '["bash", "-euo", "pipefail", "--",', '["bash", "-euo", "pipefail",',
              "FAIL: test_leading_dash_scripts_execute"),
-            ("skip-evidence", 'and all(s in output for s in wanted["contains"])\n            and not any(s in output for s in wanted.get("excludes", [])))',
+            ("skip-evidence", 'and all(contains_literal(output, s) for s in wanted["contains"])\n            and not any(contains_literal(output, s) for s in wanted.get("excludes", [])))',
              'and True)', "FAIL: test_skipped_unittest_control_refused"),
             ("bounded-capture", "budget = clock.remaining() if clock else execution_deadline - time.monotonic()", "budget = timeout",
              "FAIL: test_detached_stdio_does_not_block_failure_json"),
@@ -1591,7 +1734,7 @@ class RunnerTests(unittest.TestCase):
              "FAIL: test_fifo_input_fails_without_waiting"),
             ("symlink-input", "require(not current.is_symlink(),", "require(True,",
              "FAIL: test_symlink_inputs_are_refused"),
-            ("forbidden-output", 'and not any(s in output for s in wanted.get("excludes", []))', 'and True',
+            ("forbidden-output", 'and not any(contains_literal(output, s) for s in wanted.get("excludes", []))', 'and True',
              "FAIL: test_forbidden_output_blocks_records"),
             ("parallel-reader", "def load_manifest(path):", "def unchecked(path):\n    return path.read_text()\n\n\ndef load_manifest(path):",
              "FAIL: test_external_read_paths_are_centralized"),

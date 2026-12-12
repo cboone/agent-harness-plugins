@@ -26,7 +26,16 @@ class InventoryTests(unittest.TestCase):
             if is_manifest(record):
                 problems.append(f"Runnable historical record: {path}")
         problems.extend(f"Unlisted plant manifest: {path}" for path in sorted(discovered - listed))
-        problems.extend(f"Missing plant manifest: {path}" for path in sorted(listed - discovered))
+        for path in sorted(listed - discovered):
+            try:
+                json.loads((ROOT / path).read_text())
+            except FileNotFoundError:
+                detail = "file absent"
+            except (UnicodeError, ValueError):
+                detail = "invalid JSON"
+            else:
+                detail = "missing manifest keys"
+            problems.append(f"Missing plant manifest: {path} ({detail})")
         self.assertFalse(problems, "\n".join(problems))
 
 

@@ -132,7 +132,8 @@ def check(root: Path) -> list[str]:
                 args = node.get("Args", [])
                 comparison = bool(args) and literal_word(args[0]) in ("test", "[")
             if comparison and ref_parameters(node):
-                errors.append(f"{path.relative_to(root)}: ref-based scope comparison")
+                form = "[[ expression ]]" if node.get("Type") == "BinaryTest" else "test command"
+                errors.append(f"{path.relative_to(root)}: ref-based scope comparison in {form}")
         digest = re.search(r'digest="\$\(jq\b.*?\| [^\n]*hash-object[^\n]*\)', text, re.S)
         if digest is None:
             errors.append(f"{path.relative_to(root)}: missing snapshot record")

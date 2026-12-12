@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0
+
+- Require each checked-plant variant to declare output evidence distinct from
+  other variants under substring matching.
+
 ## 1.4.0
 
 - Measure checked-plant setup and check deadlines in process-tree CPU seconds.

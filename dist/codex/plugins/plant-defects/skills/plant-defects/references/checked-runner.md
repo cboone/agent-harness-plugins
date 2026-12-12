@@ -23,7 +23,14 @@ part of the result file.
 
 ```json
 {
-  "inputs": ["src/subject.py", "tests/check.sh", "tests/setup.sh", "plants/example.patch", "plants/ignored-control.patch"],
+  "inputs": [
+    "src/subject.py",
+    "tests/test_boundary.py",
+    "tests/check.sh",
+    "tests/setup.sh",
+    "plants/example.patch",
+    "plants/ignored-control.patch"
+  ],
   "setup": "tests/setup.sh",
   "check": "tests/check.sh",
   "timeout": 60,
@@ -34,7 +41,7 @@ part of the result file.
       "patch": "plants/example.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["FAIL: test_required_boundary", "Ran 1 test", "FAILED (failures=1)"],
+        "contains": ["restored input should match its original digest", "Ran 1 test"],
         "excludes": ["ERROR:", "skipped", "SyntaxError", "ImportError"]
       }
     }
@@ -45,13 +52,31 @@ part of the result file.
 }
 ```
 
-Assertion variants go in `variants` and must reach their declared red assertion.
+Assertion variants go in `variants` and must satisfy their declared red exit and output expectations.
 Negative controls that must stay green go in the separate `controls` list; each
 has a unique name and patch and must satisfy the manifest's `green` expectation
 after applying it. A control that goes red, skips, fails setup or never runs
 fails publication. Its outcome is `control-green`, never a red plant. Either list
 may be omitted; at least one declaration is required. Names are unique across both
 lists. The runner executes assertion variants first, then green controls.
+
+Each variant's `red.contains` must include its own output evidence. A literal
+is shared if it contains another variant's literal or appears within one.
+Each variant needs at least one literal that is neither. Shared progress
+markers can supplement it. The runner rejects a manifest if any variant has
+only shared literals.
+
+The red run must exit with the declared failing code and emit at least one
+unique literal in a single output stream. All literals and exclusions are
+also checked against the combined output.
+
+Select a single test in the shared check script where possible. For pytest,
+use a node ID such as `tests/test_boundary.py::test_required_boundary[restored]`.
+For unittest, use a dotted name such as
+`test_boundary.BoundaryTests.test_required_boundary`. The runner checks exit
+status and literal output. If the same test crashes before the assertion and
+the output contains the expected evidence, the runner can still credit the
+variant. Use `red.excludes` for known error markers.
 
 `timeout` gives each setup and check phase up to 3600 CPU seconds. On macOS and
 Linux the runner samples user and system time for the phase's process group

@@ -32,7 +32,7 @@
       "patch": "docs/reviews/2026-11-24-compat-split/deleted-manifest.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["Missing plant manifest: review-scope-plants.json"],
+        "contains": ["Missing plant manifest: review-scope-plants.json (file absent)"],
         "excludes": ["skipped"]
       }
     },
@@ -41,7 +41,7 @@
       "patch": "docs/reviews/2026-11-24-compat-split/invalid-manifest.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["Missing plant manifest: review-scope-plants.json"],
+        "contains": ["Missing plant manifest: review-scope-plants.json (missing manifest keys)"],
         "excludes": ["skipped"]
       }
     },
@@ -50,7 +50,7 @@
       "patch": "docs/reviews/2026-11-24-compat-split/malformed-manifest.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["Missing plant manifest: review-scope-plants.json"],
+        "contains": ["Missing plant manifest: review-scope-plants.json (invalid JSON)"],
         "excludes": ["skipped"]
       }
     },

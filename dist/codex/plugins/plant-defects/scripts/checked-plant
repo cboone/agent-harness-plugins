@@ -24,6 +24,7 @@ from checked_core import (
 SCHEMA = 1
 BEGIN = "<!-- checked-plants:start -->"
 END = "<!-- checked-plants:end -->"
+SUCCESS_REASONS = {"red": "variant evidence present", "control-green": "green control verified"}
 
 
 def load_manifest(path):
@@ -69,6 +70,32 @@ def validate_manifest(manifest):
         else:
             require("red" not in variant, "a green control cannot declare a red expectation")
     expectation(manifest.get("green"), red=False)
+    return unique_evidence(manifest.get("variants", []))
+
+
+def contains_literal(text, literal):
+    return literal in text
+
+
+def unique_evidence(variants):
+    evidence = {}
+    for variant in variants:
+        name = variant["name"]
+        markers = set(variant["red"]["contains"])
+        shared = set()
+        neighbours = []
+        for other in variants:
+            if other["name"] == name:
+                continue
+            overlap = {marker for marker in markers for candidate in other["red"]["contains"]
+                       if contains_literal(marker, candidate) or contains_literal(candidate, marker)}
+            if overlap:
+                shared.update(overlap)
+                neighbours.append(other["name"])
+        evidence[name] = markers - shared
+        if not evidence[name]:
+            raise ValueError(f"variant {name} needs unique red.contains evidence; shared with {', '.join(sorted(neighbours))}")
+    return evidence
 
 
 def expectation(value, *, red):
@@ -134,8 +161,14 @@ def checked(argv, root, plan, step):
 def matches(result, wanted):
     output = result["stdout"] + result["stderr"]
     return (valid_step(result) and type(result["exit_code"]) is int and result["exit_code"] == wanted["exit_code"]
-            and all(s in output for s in wanted["contains"])
-            and not any(s in output for s in wanted.get("excludes", [])))
+            and all(contains_literal(output, s) for s in wanted["contains"])
+            and not any(contains_literal(output, s) for s in wanted.get("excludes", [])))
+
+
+def matches_red(result, wanted, markers):
+    return (matches(result, wanted)
+            and any(contains_literal(result[stream], marker) for stream in ("stdout", "stderr") for marker in markers))
+
 
 def check(root, manifest, row, phase, plan):
     if manifest.get("setup"):
@@ -146,7 +179,7 @@ def check(root, manifest, row, phase, plan):
     require(valid_step(row[phase]), f"{phase} check incomplete, timed out or truncated: {row[phase]}")
 
 
-def run_variant(parent, manifest, contents, variant, row):
+def run_variant(parent, manifest, contents, variant, row, markers):
     root = parent / "subject"
     root.mkdir()
     materialize(root, manifest, contents)
@@ -165,12 +198,12 @@ def run_variant(parent, manifest, contents, variant, row):
                      "apply", *args, str(patch)], root, plan, step)
         if row["kind"] == "plant":
             check(root, manifest, row, "red", plan)
-            require(matches(row["red"], variant["red"]), "plant did not satisfy its named assertion verdict")
-            row.update(status="red", reason="named assertion reached")
+            require(matches_red(row["red"], variant["red"], markers), "plant did not satisfy its red output verdict")
+            row.update(status="red", reason=SUCCESS_REASONS["red"])
         else:
             check(root, manifest, row, "control", plan)
             require(matches(row["control"], manifest["green"]), "green control failed")
-            row.update(status="control-green", reason="green control verified")
+            row.update(status="control-green", reason=SUCCESS_REASONS["control-green"])
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         row.update(status="setup-error", reason=failure_cause(error))
     finally:
@@ -199,7 +232,7 @@ def run(path, out):
         manifest, parsed = load_manifest(path)
         report["results"] = [dict(kind=kind, name=v["name"], status="unrun", reason="preceding variant/control did not complete",
                                   restored=False, green_passed=False) for kind, v in declarations(manifest)]
-        validate_manifest(manifest)
+        evidence = validate_manifest(manifest)
         with root_supervision(out):
             before, contents = snapshot(path, manifest, report["inputs"])
             require(all(v is not None for v in before.values()),
@@ -208,7 +241,7 @@ def run(path, out):
             for row, (_, variant) in zip(report["results"], declarations(manifest), strict=True):
                 cleanup = []
                 with temporary_directory(prefix="checked-plant-", cleanup_causes=cleanup) as work:
-                    run_variant(Path(work), manifest, contents, variant, row)
+                    run_variant(Path(work), manifest, contents, variant, row, evidence.get(variant["name"]))
                 if cleanup:
                     row.update(status="setup-error", reason="; ".join([row["reason"], *cleanup]))
                 if row["status"] != outcome(row["kind"]) or not row["restored"] or not row["green_passed"]:
@@ -253,7 +286,7 @@ def verified(value):
             and value["inputs_unchanged"] is True, "incomplete or failed result")
     path = Path(value["manifest"])
     manifest, parsed = load_manifest(path)
-    validate_manifest(manifest)
+    evidence = validate_manifest(manifest)
     current, failures = snapshot(path, manifest, retain=False)
     require(not failures, "; ".join(failures.values()))
     require(current["manifest"] == parsed, "manifest changed after parsing")
@@ -269,7 +302,9 @@ def verified(value):
         phase = "red" if kind == "plant" else "control"
         expected = variant["red"] if kind == "plant" else manifest["green"]
         for phase, wanted in (("baseline", manifest["green"]), (phase, expected), ("green", manifest["green"])):
-            require(matches(row[phase], wanted), "missing check evidence: " + phase)
+            passed = (matches_red(row[phase], wanted, evidence[variant["name"]]) if phase == "red"
+                      else matches(row[phase], wanted))
+            require(passed, "missing check evidence: " + phase)
             if manifest.get("setup"):
                 require(valid_step(row[phase + "_setup"])
                         and type(row[phase + "_setup"]["exit_code"]) is int and row[phase + "_setup"]["exit_code"] == 0,
@@ -287,7 +322,8 @@ def render(result, ledger, status):
     sentences = []
     for row in value["results"]:
         phase = "red" if row["kind"] == "plant" else "control"
-        sentences.append(f"{row['kind']} {row['name']}: {row['reason']}; {phase} exit {row[phase]['exit_code']}; "
+        reason = SUCCESS_REASONS[row["status"]]
+        sentences.append(f"{row['kind']} {row['name']}: {reason}; {phase} exit {row[phase]['exit_code']}; "
                          f"restored; green exit {row['green']['exit_code']}.")
     block = BEGIN + "\n\n## Verified plants and controls\n\n" + "\n\n".join(sentences) + f"\n\nEvidence: `{result}`.\n\n" + END
     with reserve_outputs([ledger, status], protected) as ((ledger_stream, status_stream), contents):

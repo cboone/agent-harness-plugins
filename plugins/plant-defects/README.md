@@ -23,12 +23,26 @@ Every measurement quoted in the references is real, drawn from an eleven-issue v
 
 Run plants with the bundled `scripts/checked-plant` helper through `uv run --script`.
 A manifest declares every input and variant. The runner checks baseline green,
-named assertion red, restoration and green in private copies, then writes one
+the red exit and output, restoration and green in private copies, then writes one
 JSON result. Its renderer generates ledger and status text only from complete,
 successful evidence with current fingerprints. Separate green negative controls
 use the same gate and are never counted as red plants. Setup failures and unrun variants
 fail the run. See the [runner reference](skills/plant-defects/references/checked-runner.md)
 for the manifest and commands.
+
+Give each variant its own output evidence in `red.contains`, such as
+`"contains": ["restored input should match its original digest"]`. Each variant
+needs at least one string with no substring overlap in either direction with any
+other variant's strings. Red credit requires the expected failing exit, all
+required strings, no excluded strings, and at least one of the variant's own
+strings wholly within stdout or stderr. Select the intended test in the check
+script where possible. A crash before the assertion can still receive credit
+when it produces the expected exit and output.
+
+Two neighbouring markers can jointly supply a third variant's evidence. When a
+receipt stores output as a list, rendering uses list membership where execution
+uses substring matching. Both cases are tracked in
+[issue #826](https://github.com/cboone/agent-harness-plugins/issues/826).
 
 ## Usage
 

@@ -95,7 +95,7 @@
       "patch": "docs/reviews/2026-11-24-compat-split/missing-required-stdout.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["manifest='review-scope-plants.json', phase='baseline'", "FAILED (failures=1)"],
+        "contains": ["manifest='review-scope-plants.json', phase='baseline'", "missing evidence ['PASS: base round validity"],
         "excludes": ["skipped", "ERROR:"]
       }
     },
@@ -104,7 +104,7 @@
       "patch": "docs/reviews/2026-11-24-compat-split/forbidden-stderr.patch",
       "red": {
         "exit_code": 1,
-        "contains": ["manifest='review-scope-plants.json', phase='baseline'", "FAILED (failures=1)"],
+        "contains": ["manifest='review-scope-plants.json', phase='baseline'", "forbidden evidence ['command not found']"],
         "excludes": ["skipped", "ERROR:"]
       }
     }
