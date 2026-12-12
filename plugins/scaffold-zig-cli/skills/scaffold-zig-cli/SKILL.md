@@ -296,6 +296,8 @@ No replacements needed (the workflow is project-name-independent).
 
 ### 15. Generate Release Workflow
 
+Use [GitHub release settings](./references/release-settings.md) for immutable releases and release-tag protection on the new GitHub repository. Release steps must attach every file before publishing, since immutable releases refuse later uploads. Include pending settings in the summary.
+
 Read `./references/release-workflow.md` for the template and create `.github/workflows/release.yml` from it.
 
 - Replace `PROJECT-NAME` with the project name

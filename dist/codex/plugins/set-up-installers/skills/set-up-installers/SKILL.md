@@ -232,7 +232,7 @@ The issue body should contain:
 gh repo create "${OWNER}/homebrew-tap" --public --description "Homebrew tap for ${OWNER}'s tools"
 ```
 
-Then offer to create the issue after the repo is created.
+After the tap is created, use [GitHub release settings](./references/release-settings.md) for the new tap before offering to create the issue.
 
 ### 6. Set Up Language-Specific Install Method
 
@@ -268,6 +268,8 @@ Check compatibility:
 Do not create any files for this installer type. The output is README content only.
 
 ### 7. Set Up Release Workflow
+
+When configuring release publishing, use [GitHub release settings](./references/release-settings.md) for immutable releases and release-tag protection. For a new GitHub project, follow its setup steps. For an existing project, report missing settings and give the user the commands to apply them. Release steps must attach every file before publishing, since immutable releases refuse later uploads.
 
 If the user selected Homebrew, the generated files depend on GitHub Releases with tarballs in a specific naming format. Offer to generate a release workflow.
 

@@ -30,6 +30,8 @@ $ function tree() {
 >   printf '%s\n' '# Shared review Git policy' > "${root}/plugins/review-until-clean/scripts/review-git.bash"
 >   mkdir -p -- "${root}/plugins/notify/scripts"
 >   printf '%s\n' 'def shows_refusal: false;' > "${root}/plugins/notify/scripts/claude-transcript.jq"
+>   mkdir -p -- "${root}/plugins/scaffold-new-repo/skills/scaffold-new-repo/references"
+>   printf '%s\n' '# GitHub release settings' > "${root}/plugins/scaffold-new-repo/skills/scaffold-new-repo/references/release-settings.md"
 >   printf '%s\n' "${root}"
 > }
 > source_file=plugins/publish-report-board/skills/publish-report-board/references/progress-model.md
@@ -40,7 +42,7 @@ $ function tree() {
 
 ```scrut
 $ cd "$(tree)" && "${BUILD_SHARED_REFERENCES_BIN}" && cmp "${source_file}" "${copy_file}" && echo identical
-Shared references: 17 copied (17 written).
+Shared references: 24 copied (24 written).
 identical
 ```
 
@@ -48,14 +50,14 @@ identical
 
 ```scrut
 $ cd "$(tree)" && "${BUILD_SHARED_REFERENCES_BIN}" > /dev/null && "${BUILD_SHARED_REFERENCES_BIN}"
-Shared references: 17 copied (0 written).
+Shared references: 24 copied (0 written).
 ```
 
 ## Rewrites a copy edited by hand
 
 ```scrut
 $ cd "$(tree)" && "${BUILD_SHARED_REFERENCES_BIN}" > /dev/null && printf '%s\n' 'edited' >> "${copy_file}" && "${BUILD_SHARED_REFERENCES_BIN}" && cmp "${source_file}" "${copy_file}" && echo identical
-Shared references: 17 copied (1 written).
+Shared references: 24 copied (1 written).
 identical
 ```
 
@@ -87,7 +89,14 @@ $ cd "$(tree)" && { "${BUILD_SHARED_REFERENCES_BIN}" --check; echo "exit ${?}"; 
 ::error::Shared reference copy 'plugins/review-pr-with-codex/scripts/run-codex-review' is missing; run make build
 ::error::Shared reference copy 'plugins/review-until-clean/scripts/run-codex-review' is missing; run make build
 ::error::Shared reference copy 'plugins/attention-log/scripts/claude-transcript.jq' is missing; run make build
-17 shared reference error(s) found.
+::error::Shared reference copy 'plugins/scaffold-go-cli/skills/scaffold-go-cli/references/release-settings.md' is missing; run make build
+::error::Shared reference copy 'plugins/scaffold-go-library/skills/scaffold-go-library/references/release-settings.md' is missing; run make build
+::error::Shared reference copy 'plugins/scaffold-lean-library/skills/scaffold-lean-library/references/release-settings.md' is missing; run make build
+::error::Shared reference copy 'plugins/scaffold-rust-cli/skills/scaffold-rust-cli/references/release-settings.md' is missing; run make build
+::error::Shared reference copy 'plugins/scaffold-zig-cli/skills/scaffold-zig-cli/references/release-settings.md' is missing; run make build
+::error::Shared reference copy 'plugins/set-up-installers/skills/set-up-installers/references/release-settings.md' is missing; run make build
+::error::Shared reference copy 'plugins/refresh-project-scaffolding/skills/refresh-project-scaffolding/references/release-settings.md' is missing; run make build
+24 shared reference error(s) found.
 exit 1
 not written
 ```
@@ -133,5 +142,5 @@ $ cd "$(tree)" && "${BUILD_SHARED_REFERENCES_BIN}" > /dev/null \
 >   && chmod -x plugins/trim-comments/scripts/run-codex-review \
 >   && "${BUILD_SHARED_REFERENCES_BIN}" \
 >   && test -x plugins/trim-comments/scripts/run-codex-review
-Shared references: 17 copied (1 written).
+Shared references: 24 copied (1 written).
 ```

@@ -95,6 +95,8 @@ Read `./references/goreleaser/goreleaser-base.md` for the base GoReleaser templa
 
 ### 8. Generate Release Workflow
 
+Use [GitHub release settings](../release-settings.md) to check immutable releases and release-tag protection. For a new GitHub project, follow its setup steps. For an existing project, report missing settings and give the user the commands to apply them. Release steps must attach every file before publishing, since immutable releases refuse later uploads.
+
 Read `./references/goreleaser/release-workflow.md` for the release workflow template and create `.github/workflows/release.yml` from it.
 
 - If the project is macOS-only, use the macOS-only variant (`runs-on: macos-latest`)
