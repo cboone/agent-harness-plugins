@@ -426,3 +426,17 @@ remain recorded. The shared predicate implements the approved contract.
 **End state: stopped: recurring defect.** Counts are one Nit round, two
 Important rounds and one Critical round. The third recurrence halts the
 workstream. The focused review and trim passes did not start.
+
+## Run d release scope
+
+The December 12 decision keeps the shared substring matcher, the refusal of
+duplicate, contained or overlapping evidence when a variant lacks an own
+marker, and status wording limited to the checked exit and output.
+
+- Neighbouring markers can jointly supply a third variant's evidence.
+- Receipt rendering uses list membership when receipt output is a list.
+  Execution uses substring matching on text.
+
+Both cases are deferred to
+[issue #826](https://github.com/cboone/agent-harness-plugins/issues/826),
+which also tracks per-variant node selection. The README records both limits.

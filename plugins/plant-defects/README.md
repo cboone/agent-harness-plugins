@@ -39,6 +39,11 @@ strings wholly within stdout or stderr. Select the intended test in the check
 script where possible. A crash before the assertion can still receive credit
 when it produces the expected exit and output.
 
+Two neighbouring markers can jointly supply a third variant's evidence. When a
+receipt stores output as a list, rendering uses list membership where execution
+uses substring matching. Both cases are tracked in
+[issue #826](https://github.com/cboone/agent-harness-plugins/issues/826).
+
 ## Usage
 
 ```text
