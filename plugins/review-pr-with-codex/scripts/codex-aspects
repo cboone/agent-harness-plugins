@@ -1105,7 +1105,10 @@ function physical_dir() {
 function scope_matches() {
   local current
   current="$(cd "${top_level}" && TMPDIR="${TMP_DIR}" "${SCRIPT_DIR}/review-scope" ${base_args[@]+"${base_args[@]}"})" || return 1
-  jq -e --slurpfile expected "${scope}" '. == $expected[0]' <<< "${current}" > /dev/null
+  jq -e --slurpfile expected "${scope}" '
+    def identity: {base, head, tree, raw_tree, index, files, membership, submodules, snapshot};
+    identity == ($expected[0] | identity)
+  ' <<< "${current}" > /dev/null
 }
 
 function run_aspect_worker() {
@@ -1342,7 +1345,7 @@ function cmd_run() {
   local tree
   tree="$(git -C "${top_level}" rev-parse "${head}^{tree}")" || die "cannot resolve the committed tree"
   jq -e --arg tree "${tree}" '
-    .committed_covered and (.membership | length > 0 and all(.buckets == ["committed"]))
+    .base != null and (.membership | length > 0 and all(.buckets == ["committed"]))
     and .tree == $tree and .raw_tree == $tree
   ' "${scope}" > /dev/null || die "scope requires a committed checkpoint or a disclosed fallback"
 
