@@ -2,6 +2,10 @@
 
 ## Baseline audit
 
+The paths below record the original checkouts. See the historical
+[load-timeout plant record](2026-11-05-733-load-timeouts-plants.json) and
+[verdict compatibility plant record](2026-11-24-779-verdicts-plants.json).
+
 The original compatibility test had one manifest baseline caller among 18
 tracked `*-plants.json` files at `1f87b1c0`. The audit followed each of the 11
 checked-runner manifests' check scripts and test dispatch. The other seven files
@@ -213,7 +217,7 @@ the input bytes. Every red phase produced its manifest's named diagnostic.
 | `missing-required-stdout`   | 0             | 1            | 0             | 0.243 s       |
 | `forbidden-stderr`          | 0             | 1            | 0             | 0.281 s       |
 
-[plant-gate.json](2026-11-24-compat-split/plant-gate.json) sets deadlines of
+[The round 2 gate](https://github.com/cboone/agent-harness-plugins/blob/513f68bdee365cb1d633bee218b5f33537ea8e4e/docs/reviews/2026-11-24-compat-split/plant-gate.json) set deadlines of
 24 s for the inventory manifest, 42 s for the verdict manifest and 3 s for
 the final `true` action. The verdict manifest includes both new plants.
 The round 2 direct runs measured totals of 1.205 s and 2.582 s for the

@@ -79,6 +79,7 @@ plant trim-comments-launch: named assertion reached; red exit 50; restored; gree
 
 plant trim-text-launch: named assertion reached; red exit 50; restored; green exit 0.
 
-Fixtures: [plant manifest](../../2026-12-02-788-direct-helper-calls-plants.json) and [patches and checker](2026-12-02-788-direct-helper-calls-plants/).
-
 <!-- checked-plants:end -->
+
+See the [historical plant record](2026-12-02-788-direct-helper-calls-plants.json)
+and the [patches and checker](2026-12-02-788-direct-helper-calls-plants/).

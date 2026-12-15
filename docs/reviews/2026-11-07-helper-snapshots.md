@@ -7,6 +7,10 @@ Helper snapshot work resumed on the relayed design decision in message `75167f86
 
 ## Evidence and launch history
 
+The runnable paths below record the original checkouts. The
+[load-timeout plant record](2026-11-05-733-load-timeouts-plants.json) and
+[verdict compatibility plant record](2026-11-24-779-verdicts-plants.json) are now historical.
+
 The restart plant gate was verified against the frozen tree before this record was written. Receipt: `/Users/ctm/.local/state/codex-mailboxes/tooling/729-helper-snapshots/worker/plants-1/gate/receipt.json`. Its declared checks run and render `helper-snapshot-plants.json`. The producing runner remains the worker's complete installed **plant-defects 1.3.0** copy under `worker/helpers/plant-defects`, checked against its separate SHA-256/mode manifest before every invocation. Existing receipts remain with that copy.
 
 The initial structural launches had no prepared prompt and reached no repository reading. TOOLING authorized corrected launches in message `a63a7ea5-348c-4b8f-a7df-b9eff1058972`, treating the malformed attempts as no review round. The corrected launches used the frozen head above, base `0c91d2cefc254ee02da8dafb31424fc93ca63f3c`, successful scope collection, nonempty prompts and SHA-256 records checked in each strict launch. Both used Codex `gpt-6.1-sol`, high effort, window `872000`, read-only, from the worktree with closed stdin and no trust-bypass flag. Raw output is preserved in the adjacent structural JSON records. The simplify aspect used its four inline cleanup angles and reported only.
