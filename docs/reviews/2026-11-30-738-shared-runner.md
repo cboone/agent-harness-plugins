@@ -6,6 +6,7 @@ no behavior** after the launch-settings audit and test fixes.
 
 ## Review scope
 
+- [Historical plant record](2026-11-30-shared-review-runner-plants.json).
 - Branch `fix/738-anti-patterns-runner`, reviewed HEAD
   `2fad406efd9284ffc96401f9f94f9e6b9e3c1da4`, fixed merge base
   `f720e2f83ee8526d2b4a3b9fe7494a8133821d35` from `origin/main`.

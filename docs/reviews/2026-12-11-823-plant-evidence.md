@@ -20,6 +20,11 @@ the block cannot substitute for a unique marker outside it.
 
 ## Manifest migration
 
+The migration notes and line references describe the reviewed revisions.
+The [load-timeout plant record](2026-11-05-733-load-timeouts-plants.json),
+[verdict compatibility plant record](2026-11-24-779-verdicts-plants.json) and
+[shared runner plant record](2026-11-30-shared-review-runner-plants.json) are now historical.
+
 - `2026-11-05-733-load-timeouts-plants.json`. Assertion details from retained
   final-9 receipts and detector diagnostics distinguish individual failures.
 - `2026-11-07-reviewer-confirmation-plants.json`. Existing Scrut assertions use
