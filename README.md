@@ -16,6 +16,9 @@ GitHub keeps traffic data for 14 days. This branch keeps it indefinitely: `daily
 
 | Date | Clones | Unique cloners | CI checkouts | Dynamic jobs | Est. external clones | Views | Unique visitors |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2026-12-16 | 361 | 23 | 315 | 4 | 42 | 3 | 3 |
+| 2026-12-15 | 347 | 13 | 316 | 0 | 31 | 5 | 3 |
+| 2026-12-14 | 62 | 27 | 2 | 0 | 60 | 4 | 4 |
 | 2026-12-13 | 85 | 22 | 1 | 0 | 84 | 3 | 3 |
 | 2026-12-12 | 1005 | 32 | 944 | 0 | 61 | 2 | 2 |
 | 2026-12-11 | 141 | 15 | 1 | 0 | 140 | 7 | 3 |
@@ -27,9 +30,6 @@ GitHub keeps traffic data for 14 days. This branch keeps it indefinitely: `daily
 | 2026-12-05 | 756 | 23 | 313 | 0 | 443 | 5 | 5 |
 | 2026-12-04 | 561 | 26 | 470 | 0 | 91 | 3 | 3 |
 | 2026-12-03 | 687 | 26 | 623 | 4 | 60 | 26 | 11 |
-| 2026-12-02 | 1162 | 17 | 1085 | 3 | 74 | 9 | 8 |
-| 2026-12-01 | 329 | 13 | 308 | 0 | 21 | 5 | 5 |
-| 2026-11-30 | 672 | 20 | 611 | 2 | 59 | 8 | 5 |
 
 ## Weekly totals
 
@@ -37,6 +37,7 @@ Weeks start on Monday. An asterisk marks a week with clones on days not yet coun
 
 | Week of | Clones | Automation clones | Est. external clones | Views |
 | --- | ---: | ---: | ---: | ---: |
+| 2026-12-14 | 770 | 637 | 133 | 12 |
 | 2026-12-07 | 2399 | 1892 | 507 | 19 |
 | 2026-11-30 | 6018 | 4359 | 1659 | 56 |
 | 2026-11-23 | 177 | 6 | 171 | 23 |
