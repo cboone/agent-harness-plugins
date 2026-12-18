@@ -1,0 +1,62 @@
+[
+  {
+    "path": "/cboone/agent-harness-plugins",
+    "title": "Overview",
+    "count": 7,
+    "uniques": 6
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/blob/main/plugins/review-colleague-pr/README.md",
+    "title": "/blob/main/plugins/review-colleague-pr/README.md",
+    "count": 2,
+    "uniques": 1
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/blob/main/docs/plans/done/2026-03-08-create-update-review-skill.md",
+    "title": "/blob/main/docs/plans/done/2026-03-08-create-update-review-skill.md",
+    "count": 1,
+    "uniques": 1
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/blob/main/docs/reviews/2026-09-15-feature-add-review-plan-skill.md",
+    "title": "/blob/main/docs/reviews/2026-09-15-feature-add-review-plan-skill.md",
+    "count": 1,
+    "uniques": 1
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/blob/main/docs/reviews/2026-10-30-dots-ledger.md",
+    "title": "/blob/main/docs/reviews/2026-10-30-dots-ledger.md",
+    "count": 1,
+    "uniques": 1
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/blob/main/plugins/manage-repo-licensing/skills/manage-repo-licensing/references/verification.md",
+    "title": "/blob/main/plugins/manage-repo-licensing/skills/manage-repo-licensing/references/verification.md",
+    "count": 1,
+    "uniques": 1
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/blob/main/plugins/pin-everything/skills/pin-everything/references/github-actions.md",
+    "title": "/blob/main/plugins/pin-everything/skills/pin-everything/references/github-actions.md",
+    "count": 1,
+    "uniques": 1
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/blob/main/plugins/release/README.md",
+    "title": "/blob/main/plugins/release/README.md",
+    "count": 1,
+    "uniques": 1
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/blob/main/plugins/review-colleague-pr/skills/review-colleague-pr/SKILL.md",
+    "title": "/blob/main/plugins/review-colleague-pr/skills/review-colleague-pr/SKILL.md",
+    "count": 1,
+    "uniques": 1
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/blob/main/plugins/set-up-review-config/skills/set-up-review-config/references/review-md.md",
+    "title": "/blob/main/plugins/set-up-review-config/skills/set-up-review-config/references/review-md.md",
+    "count": 1,
+    "uniques": 1
+  }
+]
