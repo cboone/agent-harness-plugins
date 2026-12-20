@@ -1,0 +1,62 @@
+[
+  {
+    "path": "/cboone/agent-harness-plugins",
+    "title": "Overview",
+    "count": 7,
+    "uniques": 7
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/tree/main/plugins/write-math/skills/write-math/references",
+    "title": "/tree/main/plugins/write-math/skills/write-math/references",
+    "count": 3,
+    "uniques": 2
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/tree/main/plugins/write-math/skills/write-math",
+    "title": "/tree/main/plugins/write-math/skills/write-math",
+    "count": 2,
+    "uniques": 2
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/blob/main/plugins/review-colleague-pr/README.md",
+    "title": "/blob/main/plugins/review-colleague-pr/README.md",
+    "count": 2,
+    "uniques": 1
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/blob/main/docs/plans/done/2026-03-08-create-update-review-skill.md",
+    "title": "/blob/main/docs/plans/done/2026-03-08-create-update-review-skill.md",
+    "count": 1,
+    "uniques": 1
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/blob/main/docs/reviews/2026-09-15-feature-add-review-plan-skill.md",
+    "title": "/blob/main/docs/reviews/2026-09-15-feature-add-review-plan-skill.md",
+    "count": 1,
+    "uniques": 1
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/blob/main/docs/reviews/2026-10-30-dots-ledger.md",
+    "title": "/blob/main/docs/reviews/2026-10-30-dots-ledger.md",
+    "count": 1,
+    "uniques": 1
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/blob/main/plugins/manage-repo-licensing/skills/manage-repo-licensing/references/verification.md",
+    "title": "/blob/main/plugins/manage-repo-licensing/skills/manage-repo-licensing/references/verification.md",
+    "count": 1,
+    "uniques": 1
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/blob/main/plugins/pin-everything/skills/pin-everything/references/github-actions.md",
+    "title": "/blob/main/plugins/pin-everything/skills/pin-everything/references/github-actions.md",
+    "count": 1,
+    "uniques": 1
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/blob/main/plugins/release/README.md",
+    "title": "/blob/main/plugins/release/README.md",
+    "count": 1,
+    "uniques": 1
+  }
+]
