@@ -16,6 +16,7 @@ GitHub keeps traffic data for 14 days. This branch keeps it indefinitely: `daily
 
 | Date | Clones | Unique cloners | CI checkouts | Dynamic jobs | Est. external clones | Views | Unique visitors |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2026-12-20 | 29 | 17 | 1 | 0 | 28 | 4 | 4 |
 | 2026-12-19 | 38 | 18 | 1 | 0 | 37 | 8 | 2 |
 | 2026-12-18 | 41 | 9 | 1 | 0 | 40 | 11 | 5 |
 | 2026-12-17 | 26 | 16 | 1 | 0 | 25 | 4 | 4 |
@@ -29,7 +30,6 @@ GitHub keeps traffic data for 14 days. This branch keeps it indefinitely: `daily
 | 2026-12-09 | 354 | 6 | 313 | 4 | 37 | 1 | 1 |
 | 2026-12-08 | 85 | 15 | 1 | 0 | 84 | 1 | 1 |
 | 2026-12-07 | 525 | 21 | 471 | 0 | 54 | 2 | 2 |
-| 2026-12-06 | 1851 | 19 | 940 | 0 | 911 | 0 | 0 |
 
 ## Weekly totals
 
@@ -37,7 +37,7 @@ Weeks start on Monday. An asterisk marks a week with clones on days not yet coun
 
 | Week of | Clones | Automation clones | Est. external clones | Views |
 | --- | ---: | ---: | ---: | ---: |
-| 2026-12-14 | 875 | 640 | 235 | 35 |
+| 2026-12-14 | 904 | 641 | 263 | 39 |
 | 2026-12-07 | 2399 | 1892 | 507 | 19 |
 | 2026-11-30 | 6018 | 4359 | 1659 | 56 |
 | 2026-11-23 | 177 | 6 | 171 | 23 |
