@@ -1,0 +1,62 @@
+[
+  {
+    "path": "/cboone/agent-harness-plugins",
+    "title": "Overview",
+    "count": 12,
+    "uniques": 11
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/tree/main/plugins/write-math/skills/write-math",
+    "title": "/tree/main/plugins/write-math/skills/write-math",
+    "count": 5,
+    "uniques": 4
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/tree/main/plugins/write-math/skills/write-math/references",
+    "title": "/tree/main/plugins/write-math/skills/write-math/references",
+    "count": 4,
+    "uniques": 3
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/tree/main/plugins/write-math",
+    "title": "/tree/main/plugins/write-math",
+    "count": 3,
+    "uniques": 2
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/blob/main/plugins/write-math/skills/write-math/references/essential/checklist.md",
+    "title": "/blob/main/plugins/write-math/skills/write-math/references/essential/checklist.md",
+    "count": 2,
+    "uniques": 2
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/tree/main/plugins/write-math/skills/write-math/references/comprehensive",
+    "title": "/tree/main/plugins/write-math/skills/write-math/references/comprehensive",
+    "count": 2,
+    "uniques": 2
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/tree/main/plugins/write-math/skills/write-math/references/essential",
+    "title": "/tree/main/plugins/write-math/skills/write-math/references/essential",
+    "count": 2,
+    "uniques": 2
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/blob/main/plugins/review-colleague-pr/README.md",
+    "title": "/blob/main/plugins/review-colleague-pr/README.md",
+    "count": 2,
+    "uniques": 1
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/blob/main/.gitignore",
+    "title": "/blob/main/.gitignore",
+    "count": 1,
+    "uniques": 1
+  },
+  {
+    "path": "/cboone/agent-harness-plugins/blob/main/README.md",
+    "title": "/blob/main/README.md",
+    "count": 1,
+    "uniques": 1
+  }
+]
